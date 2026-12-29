@@ -121,6 +121,8 @@ jobs:
           PESACAST_TEST_POSTGRES_URL: postgres://postgres@localhost:5432/postgres
       - run: docker build -f server/deploy/Dockerfile .
         working-directory: .
+      # The Compose file as the setup guide has people use it, in each of its ways.
+      - run: sh ./test-compose.sh
 
   server-ui:
     name: Server pages (lint, types, browser tests)
