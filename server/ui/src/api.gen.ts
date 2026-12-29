@@ -515,6 +515,266 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/businesses/{business}/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        /** The webhooks and API keys of a business */
+        get: operations["getIntegrations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make an API key */
+        post: operations["addKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/keys/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an API key. It stops at once */
+        delete: operations["removeKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a webhook. It waits until it is started */
+        post: operations["addWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/webhooks/{webhook}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        /** One webhook, and how it is doing */
+        get: operations["getWebhook"];
+        put?: never;
+        post?: never;
+        /** Remove a webhook, and what was waiting for it */
+        delete: operations["removeWebhook"];
+        options?: never;
+        head?: never;
+        /** Change a webhook. A new address has to be started again */
+        patch: operations["changeWebhook"];
+        trace?: never;
+    };
+    "/api/businesses/{business}/webhooks/{webhook}/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the signing secret. The webhook waits until it is started again */
+        post: operations["replaceSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/webhooks/{webhook}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test, and start the webhook if that is accepted */
+        post: operations["startWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/webhooks/{webhook}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop sending. Payments keep waiting */
+        post: operations["pauseWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/webhooks/{webhook}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        /** The newest 50 payments for a webhook */
+        get: operations["listDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/webhooks/{webhook}/send-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a payment again, or every one that failed */
+        post: operations["sendAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List or find payments
+         * @description Without `after`, the newest come first. To follow along, or to catch up after your system was
+         *     down, ask with `after` and keep `next` for the next time. Nothing is skipped that way, also when
+         *     a phone delivers an old payment late.
+         *
+         *     `409` with the code `after_too_high` means that no payment has had this `seq` yet, so an older
+         *     database was put back. Start again from 0, and skip the payments that you already have.
+         */
+        get: operations["v1ListPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments/{payment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment: string;
+            };
+            cookie?: never;
+        };
+        /** One payment, by its id */
+        get: operations["v1GetPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The M-PESA numbers this key may see */
+        get: operations["v1ListNumbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -661,16 +921,147 @@ export interface components {
             /** @description In bytes. */
             size: number;
         };
+        Integrations: {
+            /** @description Where the API is. Empty if the server was not told its address. */
+            address: string;
+            webhooks: components["schemas"]["Webhook"][];
+            keys: components["schemas"]["Key"][];
+        };
+        Key: {
+            id: string;
+            name: string;
+            /** @description The key's last characters. */
+            end: string;
+            every_number: boolean;
+            /** @description Ids, if not every number. */
+            numbers: string[];
+            money_out: boolean;
+            balances: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description To a few minutes. Left out if never.
+             */
+            used_at?: string;
+        };
+        NewKey: {
+            id: string;
+            token: string;
+        };
+        NewSecret: {
+            id: string;
+            secret: string;
+        };
+        /**
+         * @description Why a try failed. With answer, status says what came back.
+         * @enum {unknown}
+         */
+        Problem: "answer" | "timeout" | "name" | "certificate" | "not_allowed" | "unreachable";
+        Webhook: {
+            id: string;
+            name: string;
+            url: string;
+            every_number: boolean;
+            /** @description Ids, if not every number. */
+            numbers: string[];
+            money_out: boolean;
+            balances: boolean;
+            /**
+             * @description Why nothing is sent. Payments wait. Left out if it is running.
+             * @enum {unknown}
+             */
+            paused?: "new" | "person" | "refused" | "gave_up" | "restored";
+            problem?: components["schemas"]["Problem"];
+            status?: number;
+            /** Format: date-time */
+            failing_since?: string;
+            /**
+             * Format: date-time
+             * @description When it is tried again, if it is failing.
+             */
+            next_at?: string;
+            /**
+             * Format: date-time
+             * @description When the last payment arrived.
+             */
+            delivered_at?: string;
+            /** @description How many payments wait. */
+            waiting: number;
+            /** @description How many payments were refused for good. */
+            failed: number;
+            /** @description False if the server's key was lost. */
+            has_secret: boolean;
+        };
+        Started: {
+            started: boolean;
+            problem?: components["schemas"]["Problem"];
+            status?: number;
+        };
+        Delivery: {
+            payment: components["schemas"]["Payment"];
+            /** @enum {unknown} */
+            state: "waiting" | "delivered" | "failed";
+            tries: number;
+            problem?: components["schemas"]["Problem"];
+            status?: number;
+            /** Format: date-time */
+            tried_at?: string;
+        };
+        PaymentPage: {
+            payments: components["schemas"]["PublicPayment"][];
+            /** @description What to give as after or before, whichever you used, for what comes next. */
+            next: number;
+            /** @description Whether there are more right now. */
+            more: boolean;
+        };
+        /** @description The same as a transaction in a webhook. Money is in shillings. */
+        PublicPayment: {
+            id: string;
+            /** @description Grows with each payment that a business gets. There can be gaps. */
+            seq: number;
+            /** @description The M-PESA code. */
+            ref: string;
+            /**
+             * Format: date-time
+             * @description When it happened, in Kenya's time.
+             */
+            time: string;
+            /** @example mpesa_txn */
+            type: string;
+            /** @description received, sent, paid, withdrawn, airtime, fuliza, or a new one. Only received is money in. */
+            direction: string;
+            currency: string;
+            /** @example 1200.5 */
+            amount: number;
+            /** @description Who it came from or went to. Can be empty. */
+            from: string;
+            /** @description Only if this key may see balances and the message said it. */
+            balance?: number;
+            transaction_cost?: number;
+            number: components["schemas"]["PublicNumber"];
+        };
+        PublicNumber: {
+            id: string;
+            name: string;
+            /** @description The M-PESA number or till, as it was typed. */
+            phone: string;
+            /**
+             * Format: date-time
+             * @description When its phone last made contact. It does so only when a payment arrives.
+             */
+            heard_at?: string;
+        };
         Refusal: {
             /** @enum {unknown} */
-            code: "already_set_up" | "bad_request" | "busy" | "confirm" | "failed" | "fixed" | "invalid" | "link_ended" | "not_allowed" | "not_found" | "other_site" | "signed_out" | "slow_down" | "wrong_password";
+            code: "after_too_high" | "already_set_up" | "bad_request" | "busy" | "confirm" | "failed" | "fixed" | "invalid" | "link_ended" | "no_key" | "no_secret" | "not_allowed" | "not_found" | "other_site" | "signed_out" | "slow_down" | "wrong_password";
             /** @description Can be shown as it is. */
             message: string;
             /**
              * @description What to correct.
              * @enum {unknown}
              */
-            field?: "name" | "email" | "password" | "current" | "phone" | "address";
+            field?: "name" | "email" | "password" | "current" | "phone" | "address" | "url" | "numbers";
         };
     };
     responses: {
@@ -1652,6 +2043,492 @@ export interface operations {
             401: components["responses"]["Refused"];
             403: components["responses"]["Refused"];
             404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    getIntegrations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Oldest first. Secrets and keys are never in it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integrations"];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    addKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @description Also numbers that are added later. */
+                    every_number: boolean;
+                    /** @description Ids, if not every number. */
+                    numbers?: string[];
+                    /** @description If not, only money that came in. */
+                    money_out: boolean;
+                    /** @description If not, balances are left out. */
+                    balances: boolean;
+                    /** @description Your password. */
+                    current: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The key. It is never shown again. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewKey"];
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    removeKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    addWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    url: string;
+                    /** @description Also numbers that are added later. */
+                    every_number: boolean;
+                    /** @description Ids, if not every number. */
+                    numbers?: string[];
+                    /** @description If not, only money that came in. */
+                    money_out: boolean;
+                    /** @description If not, balances are left out. */
+                    balances: boolean;
+                    /** @description Your password. */
+                    current: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Its signing secret. It is never shown again. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewSecret"];
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    getWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The webhook. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    removeWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    changeWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    url: string;
+                    /** @description Also numbers that are added later. */
+                    every_number: boolean;
+                    /** @description Ids, if not every number. */
+                    numbers?: string[];
+                    /** @description If not, only money that came in. */
+                    money_out: boolean;
+                    /** @description If not, balances are left out. */
+                    balances: boolean;
+                    /** @description Your password. */
+                    current: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    replaceSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Your password. */
+                    current: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The new secret. It is never shown again. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewSecret"];
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    startWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether it started, or why not. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Started"];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    pauseWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paused. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    listDeliveries: {
+        parameters: {
+            query?: {
+                /** @description Only those that failed. */
+                show?: "failed";
+            };
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Delivery"][];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    sendAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                webhook: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Its id. Left out for every one that failed. */
+                    payment?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description It is waiting to be sent. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    v1ListPayments: {
+        parameters: {
+            query?: {
+                /** @description Only payments with a higher seq, oldest first. Start with 0, then pass `next`. */
+                after?: number;
+                /** @description Only payments with a lower seq, newest first. Pass `next` for the page after this one. Not together with after. */
+                before?: number;
+                /** @description How many at most. */
+                limit?: number;
+                /** @description Only this M-PESA code. A transfer between two of your own numbers has two payments with one code. */
+                ref?: string;
+                /** @description Only this number, by its id. */
+                number?: string;
+                /** @description Only this kind, like received. */
+                direction?: string;
+                /** @description From this time on: 2026-12-29 (in Kenya) or 2026-12-29T14:03:00+03:00. */
+                from?: string;
+                /** @description Before this time. A day given here is not included. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What this key may see. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPage"];
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    v1GetPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The payment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPayment"];
+                };
+            };
+            401: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    v1ListNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The numbers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        numbers: components["schemas"]["PublicNumber"][];
+                    };
+                };
+            };
+            401: components["responses"]["Refused"];
+            429: components["responses"]["SlowDown"];
             503: components["responses"]["Refused"];
         };
     };

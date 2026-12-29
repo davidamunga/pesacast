@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/davidamunga/pesacast/server/internal/auth"
+	"github.com/davidamunga/pesacast/server/internal/deliver"
 	"github.com/davidamunga/pesacast/server/internal/store"
 )
 
@@ -21,7 +22,8 @@ type Options struct {
 	Log     *slog.Logger
 	In      http.Handler // takes payments
 	Store   *store.Store
-	Pages   http.Handler // the admin's pages
+	Deliver *deliver.Sender // tests webhooks
+	Pages   http.Handler    // the admin's pages
 	Version string
 	// PublicURL is the server's own address from the environment, or empty.
 	PublicURL string
@@ -42,6 +44,7 @@ func New(o Options) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthz(o.Log, o.Store.Ping))
 	mux.Handle("/api/", admin)
+	mux.Handle("/v1/", newPublic(o, from))
 	mux.Handle("/", o.Pages)
 	in := refusals(from, &auth.Limit{Burst: 100, Every: time.Second}, o.Now, o.In)
 	return observe(o.Log, headers(payments(in, mux))), nil

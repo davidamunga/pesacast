@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: PesaCast webhook receiver
   version: "1"
-  summary: What your HTTPS endpoint must accept from the PesaCast phone or desktop app.
+  summary: What your HTTPS endpoint must accept from the PesaCast phone app, desktop app or server.
   description: |
     PesaCast calls **your** server; this file describes the endpoint you implement, not an API
     hosted by PesaCast. Delivery is at-least-once, so the same transaction can arrive more than
@@ -29,7 +29,8 @@ paths:
           required: false
           description: >
             `<ref>@<time>` for a transaction, identical on every retry and the same whether the
-            phone or the desktop sent it. Use it (or `ref` plus `time`) to de-duplicate. Starts with
+            phone or the desktop sent it. From the server it is `<ref>@<time>@<direction>`. To store a
+            payment once whoever sends it, de-duplicate on `ref`, `time` and `direction`. Starts with
             `test-` on the connectivity check.
           schema: { type: string }
         - name: X-PesaCast-Device-Id

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/davidamunga/pesacast/blob/main/docs/webhook-payload.schema.json",
   "title": "PesaCast webhook payload",
-  "description": "The JSON body the PesaCast phone or desktop app POSTs to your webhook. Receivers must ignore unknown properties; new optional properties may be added without changing schema_version.",
+  "description": "The JSON body that the PesaCast phone app, desktop app or server POSTs to your webhook. Receivers must ignore unknown properties; new optional properties may be added without changing schema_version.",
   "type": "object",
   "required": ["schema_version", "source", "device_id", "exported_at", "transactions", "count"],
   "properties": {
@@ -12,7 +12,7 @@
       "const": 1
     },
     "source": {
-      "description": "Which app sent it.",
+      "description": "Which app read the message. The server passes on what the phone or desktop said.",
       "enum": ["android", "desktop"]
     },
     "device_id": {
@@ -27,7 +27,7 @@
       "format": "date-time"
     },
     "test": {
-      "description": "Present and true on the connectivity check sent by the app's \"Save & send test\" button. Such a request has no transactions and must not be recorded.",
+      "description": "Present and true on the connectivity check sent by \"Save & send test\" in the app, or by starting a webhook on the server. Such a request has no transactions and must not be recorded.",
       "type": "boolean"
     },
     "transactions": {
@@ -38,12 +38,21 @@
       "description": "Number of items in transactions.",
       "type": "integer",
       "minimum": 0
+    },
+    "business": {
+      "description": "Only from the server: the business that the payment belongs to.",
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" }
+      }
     }
   },
   "$defs": {
     "transaction": {
       "type": "object",
-      "required": ["type", "direction", "amount", "currency", "from", "ref", "time", "balance"],
+      "required": ["type", "direction", "amount", "currency", "from", "ref", "time"],
       "properties": {
         "type": { "type": "string", "examples": ["mpesa_txn"] },
         "direction": {
@@ -55,8 +64,20 @@
         "from": { "description": "Sender name or merchant.", "type": "string" },
         "ref": { "description": "M-PESA reference code.", "type": "string" },
         "time": { "description": "When the transaction happened (ISO-8601).", "type": "string" },
-        "balance": { "description": "Balance after the transaction.", "type": "number" },
-        "transaction_cost": { "type": "number" }
+        "balance": { "description": "Balance after the transaction. The apps always send it. The server leaves it out unless the webhook was allowed to see balances.", "type": "number" },
+        "transaction_cost": { "type": "number" },
+        "id": { "description": "Only from the server: its own id for the payment, as in its API.", "type": "string" },
+        "seq": { "description": "Only from the server: grows with each payment of a business. Give the last one you have to the API to get what came after it.", "type": "integer" },
+        "number": {
+          "description": "Only from the server: the M-PESA number or till that the payment is for.",
+          "type": "object",
+          "required": ["id", "name"],
+          "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "phone": { "description": "As it was typed.", "type": "string" }
+          }
+        }
       }
     }
   }

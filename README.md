@@ -230,7 +230,9 @@ Identity is `(ref, time)`; see [CONTEXT.md](CONTEXT.md).
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | Components, data flow and trust boundaries |
 | [docs/protocol.md](docs/protocol.md) | Wire format: BLE, the encrypted WiFi channel and the webhook |
-| [docs/webhooks.md](docs/webhooks.md) | Receiving payments on your server, with examples and a test server |
+| [docs/server/setup.md](docs/server/setup.md) | Setting up your own PesaCast server, on a shop computer or a rented one |
+| [docs/server/integrate.md](docs/server/integrate.md) | Connecting your software to that server: webhooks and the API |
+| [docs/webhooks.md](docs/webhooks.md) | Receiving payments straight from a phone, without a PesaCast server |
 | [docs/phone-setup.md](docs/phone-setup.md) and [docs/phone-setup-script.md](docs/phone-setup-script.md) | Installing and provisioning a phone |
 | [docs/adr](docs/adr/README.md) | Why the code is the way it is |
 | [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) | Working on the project |

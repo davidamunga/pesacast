@@ -4,8 +4,8 @@ import { useState, type ReactNode } from "react"
 import { address, ask, type Backup, type Settings as All } from "../api"
 import { Act } from "../components/act"
 import { Form } from "../components/form"
-import { Heading, Line, Lines, Panel, Part, Said, Up } from "../components/frame"
-import { Globe, Save, Warning } from "../components/icons"
+import { Heading, Line, Lines, Panel, Part, Said, Up, Warn } from "../components/frame"
+import { Globe, Save } from "../components/icons"
 import { Command } from "../components/page"
 import { Button, ButtonLink } from "../components/ui/button"
 import { fileSize, lastContact } from "../format"
@@ -41,12 +41,6 @@ export function Settings() {
 }
 
 const Text = ({ children }: { children: ReactNode }) => <p className="px-1 text-muted">{children}</p>
-const Warn = ({ children }: { children: ReactNode }) => (
-  <p className="flex gap-2.5 rounded-xl bg-warn-tint px-4 py-3 text-warn">
-    <Warning />
-    <span className="min-w-0 flex-1">{children}</span>
-  </p>
-)
 
 function Backups({ all: { backups, backup_problem } }: { all: All }) {
   const [every, showEvery] = useState(false)
@@ -159,7 +153,7 @@ function Address({ all }: { all: All }) {
   )
 }
 
-const current = { name: "current" as const, label: "Current password", type: "password", autoComplete: "current-password", missing: "Enter your current password." }
+export const current = { name: "current" as const, label: "Current password", type: "password", autoComplete: "current-password", missing: "Enter your current password." }
 
 function Change({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (

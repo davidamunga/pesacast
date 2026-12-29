@@ -19,6 +19,7 @@ const prefix = "PESACAST_"
 
 // Every setting the server knows, so a misspelled one can be pointed out.
 var known = []string{
+	"PESACAST_ALLOW_PRIVATE_WEBHOOKS",
 	"PESACAST_DATABASE_URL",
 	"PESACAST_DATA_DIR",
 	"PESACAST_LISTEN",
@@ -41,6 +42,8 @@ type Config struct {
 	SecretKeyFile string
 	// TrustedProxies may say where a request came from. This computer always may.
 	TrustedProxies []netip.Prefix
+	// AllowPrivateWebhooks lets webhooks go to this computer and its network, and there without HTTPS.
+	AllowPrivateWebhooks bool
 }
 
 // Load reads settings from environ (the form of os.Environ). The second result names settings that
@@ -93,6 +96,11 @@ func Load(environ []string) (Config, []string, error) {
 			return Config{}, unknown, errors.New("PESACAST_TRUSTED_PROXIES must be addresses or ranges with commas between, like 172.16.0.0/12")
 		}
 		c.TrustedProxies = append(c.TrustedProxies, p)
+	}
+	if v := env["PESACAST_ALLOW_PRIVATE_WEBHOOKS"]; v != "" {
+		if c.AllowPrivateWebhooks, err = strconv.ParseBool(v); err != nil {
+			return Config{}, unknown, errors.New("PESACAST_ALLOW_PRIVATE_WEBHOOKS must be true or false")
+		}
 	}
 	return c, unknown, nil
 }

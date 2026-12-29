@@ -89,3 +89,14 @@ func TestTrustedProxies(t *testing.T) {
 		}
 	}
 }
+
+func TestPrivateWebhooksAreOffUnlessAsked(t *testing.T) {
+	for value, want := range map[string]bool{"": false, "true": true, "1": true, "false": false} {
+		if c, _, err := Load([]string{"PESACAST_ALLOW_PRIVATE_WEBHOOKS=" + value}); err != nil || c.AllowPrivateWebhooks != want {
+			t.Error(value, c.AllowPrivateWebhooks, err)
+		}
+	}
+	if _, _, err := Load([]string{"PESACAST_ALLOW_PRIVATE_WEBHOOKS=yes please"}); err == nil {
+		t.Error("nonsense was accepted")
+	}
+}

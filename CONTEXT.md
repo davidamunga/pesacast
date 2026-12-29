@@ -25,5 +25,7 @@ Shared vocabulary. Use these terms exactly in code, docs and commits.
 | **Number** | On the server: one M-PESA number or till, fed by one phone. |
 | **Payment** | A transaction as stored on the server. Identity is `(business, ref, time, direction)`. |
 | **Subscriber** | On the server: a phone, computer, webhook or API key that gets a business's payments, limited to the numbers it was given. |
+| **Webhook** | On the server: an address of someone else's software that is sent each payment. Unlike the *phone webhook*, which the phone sends by itself. |
+| **API key** | On the server: lets a script read a business's payments under `/v1`, limited to what the owner chose. |
 | **Delivery** | On the server: one payment going to one subscriber, with its attempts and result. |
 | **Changeset** | A pending version bump in `.changeset/`. |

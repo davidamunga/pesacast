@@ -5,10 +5,14 @@ package secret
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -97,4 +101,13 @@ func (k *Key) Open(place, sealed string) (string, error) {
 		return "", ErrWrongKey
 	}
 	return string(text), nil
+}
+
+// Sign makes the signature that phones put on what they send here, and that this server puts on what
+// it sends on (docs/webhooks.md).
+func Sign(secret, timestamp string, body []byte) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	io.WriteString(mac, timestamp+".")
+	mac.Write(body)
+	return "v1=" + hex.EncodeToString(mac.Sum(nil))
 }

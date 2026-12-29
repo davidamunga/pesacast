@@ -8,8 +8,6 @@ package ingest
 
 import (
 	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"io"
 	"log/slog"
@@ -19,6 +17,7 @@ import (
 	"time"
 
 	"github.com/davidamunga/pesacast/server/internal/payment"
+	"github.com/davidamunga/pesacast/server/internal/secret"
 	"github.com/davidamunga/pesacast/server/internal/store"
 )
 
@@ -99,7 +98,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	saved, err := h.Store.Record(r.Context(), sender.Business, store.Event{
-		SenderID: sender.SenderID, At: now, Body: body, Signed: signed, Problem: message.Problem, Payments: message.Payments,
+		SenderID: sender.SenderID, Source: message.Source, Device: message.Device, At: now, Body: body, Signed: signed, Problem: message.Problem, Payments: message.Payments,
 	})
 	if err != nil {
 		h.notStored(w, sender, err)
@@ -152,7 +151,7 @@ func check(known []store.Credential, header http.Header, body []byte, now time.T
 
 	timestamp := header.Get("X-PesaCast-Timestamp")
 	for _, c := range known {
-		if !hmac.Equal([]byte(signature), []byte(sign(c.Secret, timestamp, body))) {
+		if !hmac.Equal([]byte(signature), []byte(secret.Sign(c.Secret, timestamp, body))) {
 			continue
 		}
 		// An old message with a good signature may be a copy that someone kept.
@@ -166,13 +165,6 @@ func check(known []store.Credential, header http.Header, body []byte, now time.T
 		return sender, false, saySecret
 	}
 	return sender, false, sayUnknown
-}
-
-func sign(secret, timestamp string, body []byte) string {
-	mac := hmac.New(sha256.New, []byte(secret))
-	io.WriteString(mac, timestamp+".")
-	mac.Write(body)
-	return "v1=" + hex.EncodeToString(mac.Sum(nil))
 }
 
 func say(w http.ResponseWriter, status int, text string) {

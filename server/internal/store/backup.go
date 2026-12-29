@@ -268,6 +268,7 @@ type RestoreOptions struct {
 type Restored struct {
 	Old          string // the folder that now holds what was replaced, or empty
 	Disconnected bool   // the phones have to be connected again
+	KeysRemoved  bool   // there were API keys, which have to be made again
 }
 
 // Restore puts a backup in the place of the database. The server must not be running. Everything is
@@ -333,7 +334,23 @@ func Restore(ctx context.Context, o Options, r RestoreOptions, now time.Time) (d
 	}
 	err = s.write(ctx, func(t tx) error {
 		// Someone who was signed out since then must not be signed in again.
-		return errors.Join(t.exec(`DELETE FROM sessions`), t.exec(`DELETE FROM links`))
+		err := errors.Join(t.exec(`DELETE FROM sessions`), t.exec(`DELETE FROM links`))
+		// Nothing is sent until someone says so: this can be a copy beside the real server.
+		err = errors.Join(err, t.exec(`UPDATE webhooks SET paused = ?`, PausedRestored))
+		if r.NewKey {
+			err = errors.Join(err, t.exec(`UPDATE webhooks SET sealed_secret = ''`))
+		}
+		// A script may have read further than the backup goes, and asks for what came after that. Going
+		// on from the time gives numbers above every one that was used, also by an earlier restore of
+		// the same backup: no business gets a payment every second.
+		err = errors.Join(err, t.exec(`UPDATE businesses SET last_seq = ? WHERE last_seq < ?`, now.Unix(), now.Unix()))
+		// A key that was removed since then, perhaps because it leaked, must not work again.
+		var keys int
+		failed := t.queryRow(`SELECT count(*) FROM subscribers WHERE kind = ?`, kindKey).Scan(&keys)
+		done.KeysRemoved = keys > 0
+		return errors.Join(err, failed,
+			t.exec(`DELETE FROM subscriber_numbers WHERE subscriber_id IN (SELECT id FROM subscribers WHERE kind = ?)`, kindKey),
+			t.exec(`DELETE FROM subscribers WHERE kind = ?`, kindKey))
 	})
 	if err := errors.Join(err, s.Close()); err != nil {
 		return done, err

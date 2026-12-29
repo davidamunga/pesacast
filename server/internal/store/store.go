@@ -57,15 +57,18 @@ type Payment = payment.Payment
 
 type StoredPayment struct {
 	Payment
-	ID         string
-	NumberID   string
-	NumberName string
-	Seq        int64 // counts up by one within a business
+	ID          string
+	NumberID    string
+	NumberName  string
+	NumberPhone string
+	Seq         int64 // counts up by one within a business
 }
 
 // Event is one request from a sender.
 type Event struct {
 	SenderID string
+	Source   string // what kind of app it says it is, and which one. Either can be empty
+	Device   string
 	At       time.Time
 	Body     []byte
 	Signed   bool
@@ -283,6 +286,12 @@ func (s *Store) Record(ctx context.Context, business BusinessID, e Event) ([]Rec
 		if err != nil {
 			return err
 		}
+		if e.Source != "" || e.Device != "" {
+			if err := t.exec(`UPDATE senders SET source = ?, device = ? WHERE id = ? AND business_id = ?`,
+				clean(e.Source), clean(e.Device), e.SenderID, business); err != nil {
+				return err
+			}
+		}
 		body := e.Body
 		if body == nil {
 			body = []byte{}
@@ -304,6 +313,12 @@ func (s *Store) Record(ctx context.Context, business BusinessID, e Event) ([]Rec
 				VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`, business, r.ID, e.SenderID, at); err != nil {
 				return err
 			}
+			// After its source, so that a webhook can say who sent it.
+			if r.New {
+				if err := t.queue(business, numberID, r.ID, p.Direction); err != nil {
+					return err
+				}
+			}
 			out = append(out, r)
 		}
 		return nil
@@ -313,6 +328,7 @@ func (s *Store) Record(ctx context.Context, business BusinessID, e Event) ([]Rec
 	}
 	// Also if nothing was new. The first try may have been saved after its sender stopped waiting.
 	s.watching.tell(business)
+	s.wake()
 	return out, nil
 }
 

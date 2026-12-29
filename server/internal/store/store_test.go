@@ -520,6 +520,9 @@ var serverWide = map[string]string{
 	"IsBrowserMark":    "a person is not part of a business",
 	"DeleteEnded":      "the same limit for all",
 	"Close":            "reads nothing",
+	"KeyByToken":       "finds the business that a key is for",
+	"DueWebhooks":      "for the sender of all of them, which then asks per business",
+	"Outbox":           "says only that there is something",
 }
 
 // apart has one case for each method that takes a business. It is given two shops, each with a
@@ -632,6 +635,112 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 			t.Fatal("told about another business")
 		default:
 		}
+	},
+	"AddKey": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, _, err := s.AddKey(t.Context(), mine.business, "x", Access{Numbers: []string{theirs.number}})
+		wantNotFound(t, err)
+		_, _, err = s.AddKey(t.Context(), "biz_none", "x", everything)
+		wantNotFound(t, err)
+	},
+	"Keys": func(t *testing.T, s *Store, mine, theirs shop) {
+		addKey(t, s, theirs, everything)
+		if k, err := s.Keys(t.Context(), mine.business); err != nil || len(k) != 0 {
+			t.Fatal(k, err)
+		}
+	},
+	"RemoveKey": func(t *testing.T, s *Store, mine, theirs shop) {
+		id, token := addKey(t, s, theirs, everything)
+		wantNotFound(t, s.RemoveKey(t.Context(), mine.business, id))
+		_, _, err := s.KeyByToken(t.Context(), token, noon)
+		must(t, err)
+	},
+	"PaymentsFor": func(t *testing.T, s *Store, mine, theirs shop) {
+		if p, err := s.PaymentsFor(t.Context(), mine.business, everything, Query{Ref: "EXP1"}, 10); err != nil || len(p) != 1 || p[0].NumberID != mine.number {
+			t.Fatal(p, err)
+		}
+		if p, err := s.PaymentsFor(t.Context(), mine.business, Access{Numbers: []string{theirs.number}}, Query{}, 10); err != nil || len(p) != 0 {
+			t.Fatal(p, err)
+		}
+	},
+	"LastSeq": func(t *testing.T, s *Store, mine, theirs shop) {
+		record(t, s, theirs, pay("MORE"))
+		if a, err := s.LastSeq(t.Context(), mine.business); err != nil || a != 1 {
+			t.Fatal(a, err)
+		}
+	},
+	"PaymentFor": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.PaymentFor(t.Context(), mine.business, everything, all(t, s, theirs.business)[0].ID)
+		wantNotFound(t, err)
+	},
+	"AddWebhook": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, _, err := s.AddWebhook(t.Context(), mine.business, "x", "https://x", Access{Numbers: []string{theirs.number}})
+		wantNotFound(t, err)
+	},
+	"Webhooks": func(t *testing.T, s *Store, mine, theirs shop) {
+		addWebhook(t, s, theirs, everything)
+		if w, err := s.Webhooks(t.Context(), mine.business); err != nil || len(w) != 0 {
+			t.Fatal(w, err)
+		}
+	},
+	"Webhook": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.Webhook(t.Context(), mine.business, addWebhook(t, s, theirs, everything))
+		wantNotFound(t, err)
+	},
+	"Target": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.Target(t.Context(), mine.business, addWebhook(t, s, theirs, everything))
+		wantNotFound(t, err)
+	},
+	"ChangeWebhook": func(t *testing.T, s *Store, mine, theirs shop) {
+		id := addWebhook(t, s, theirs, everything)
+		wantNotFound(t, s.ChangeWebhook(t.Context(), mine.business, id, "x", "https://mine", everything))
+		if w, err := s.Webhook(t.Context(), theirs.business, id); err != nil || w.URL != hook || w.Name != "Shop" {
+			t.Fatal(w, err)
+		}
+		own := addWebhook(t, s, mine, everything)
+		wantNotFound(t, s.ChangeWebhook(t.Context(), mine.business, own, "x", hook, Access{Numbers: []string{theirs.number}}))
+	},
+	"NewWebhookSecret": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.NewWebhookSecret(t.Context(), mine.business, addWebhook(t, s, theirs, everything))
+		wantNotFound(t, err)
+	},
+	"RemoveWebhook": func(t *testing.T, s *Store, mine, theirs shop) {
+		id := addWebhook(t, s, theirs, everything)
+		wantNotFound(t, s.RemoveWebhook(t.Context(), mine.business, id))
+		_, err := s.Webhook(t.Context(), theirs.business, id)
+		must(t, err)
+	},
+	"PauseWebhook": func(t *testing.T, s *Store, mine, theirs shop) {
+		wantNotFound(t, s.PauseWebhook(t.Context(), mine.business, addWebhook(t, s, theirs, everything)))
+	},
+	"StartWebhook": func(t *testing.T, s *Store, mine, theirs shop) {
+		wantNotFound(t, s.StartWebhook(t.Context(), mine.business, addWebhook(t, s, theirs, everything), hook))
+	},
+	"NextOutgoing": func(t *testing.T, s *Store, mine, theirs shop) {
+		id := addWebhook(t, s, theirs, everything)
+		record(t, s, theirs, pay("EXP2"))
+		_, err := s.NextOutgoing(t.Context(), mine.business, id)
+		wantNotFound(t, err)
+	},
+	"Settle": func(t *testing.T, s *Store, mine, theirs shop) {
+		id := addWebhook(t, s, theirs, everything)
+		record(t, s, theirs, pay("EXP2"))
+		o, err := s.NextOutgoing(t.Context(), theirs.business, id)
+		must(t, err)
+		w, err := s.Webhook(t.Context(), theirs.business, id)
+		must(t, err)
+		must(t, s.Settle(t.Context(), mine.business, w, o.ID, Outcome{At: noon, State: Delivered}))
+		if w, err := s.Webhook(t.Context(), theirs.business, id); err != nil || w.Waiting != 1 || !w.DeliveredAt.IsZero() {
+			t.Fatal(w, err)
+		}
+	},
+	"Deliveries": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.Deliveries(t.Context(), mine.business, addWebhook(t, s, theirs, everything), false, 10)
+		wantNotFound(t, err)
+	},
+	"SendAgain": func(t *testing.T, s *Store, mine, theirs shop) {
+		id := addWebhook(t, s, theirs, everything)
+		wantNotFound(t, s.SendAgain(t.Context(), mine.business, id, ""))
+		wantNotFound(t, s.SendAgain(t.Context(), mine.business, id, record(t, s, theirs, pay("EXP2"))[0].ID))
 	},
 	"PaymentsAfter": func(t *testing.T, s *Store, mine, theirs shop) {
 		// Both have a payment with the same code, as when one shop pays the other.

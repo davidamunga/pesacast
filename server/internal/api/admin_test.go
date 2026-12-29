@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/davidamunga/pesacast/server/internal/auth"
+	"github.com/davidamunga/pesacast/server/internal/deliver"
 	"github.com/davidamunga/pesacast/server/internal/logs"
 	"github.com/davidamunga/pesacast/server/internal/store"
 )
@@ -54,7 +55,9 @@ func newSiteAt(t *testing.T, address string) *site {
 	s.store, err = store.Open(t.Context(), store.Options{DataDir: s.dir, KeyFile: filepath.Join(s.dir, "secret.key")})
 	must(t, err)
 	t.Cleanup(func() { s.store.Close() })
-	s.handler, err = New(Options{Log: logs.New(&s.log, slog.LevelInfo), In: in, Store: s.store, Pages: pages, PublicURL: address, Version: "1.2.3",
+	log := logs.New(&s.log, slog.LevelInfo)
+	out := &deliver.Sender{Store: s.store, Log: log, AllowPrivate: true, Now: time.Now}
+	s.handler, err = New(Options{Log: log, Deliver: out, In: in, Store: s.store, Pages: pages, PublicURL: address, Version: "1.2.3",
 		Proxies: []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}, Now: func() time.Time { return s.now }})
 	must(t, err)
 	return s

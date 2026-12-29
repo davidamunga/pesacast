@@ -4,8 +4,12 @@ info:
   version: "0"
   summary: What the self-hosted PesaCast server answers.
   description: |
+    **Build on `/v1`.** It is for your own scripts, with an API key from Integrations in the admin.
+    Things can be added to it, so ignore what you do not know. Nothing in it is renamed, removed or
+    changed in meaning. `docs/server/integrate.md` is the guide.
+
     Everything under `/api` is for the server's own web admin. It ships with that admin and can
-    change at any time, so do not build on it. An API for scripts will be under `/v1`.
+    change at any time, so do not build on it.
 
     Requests that change something must be `application/json` and must not come from another
     website. The address that receives payments, `/in/{number}`, is described in
@@ -642,6 +646,330 @@ paths:
         "403": { $ref: "#/components/responses/Refused" }
         "404": { $ref: "#/components/responses/Refused" }
         "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/integrations:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+    get:
+      operationId: getIntegrations
+      summary: The webhooks and API keys of a business
+      responses:
+        "200":
+          description: Oldest first. Secrets and keys are never in it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Integrations" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/keys:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+    post:
+      operationId: addKey
+      summary: Make an API key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, every_number, money_out, balances, current]
+              additionalProperties: false
+              properties:
+                name: { type: string }
+                every_number: { type: boolean, description: Also numbers that are added later. }
+                numbers: { type: array, items: { type: string }, description: "Ids, if not every number." }
+                money_out: { type: boolean, description: "If not, only money that came in." }
+                balances: { type: boolean, description: "If not, balances are left out." }
+                current: { type: string, description: Your password. }
+      responses:
+        "200":
+          description: The key. It is never shown again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NewKey" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/keys/{key}:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: key, in: path, required: true, schema: { type: string } }
+    delete:
+      operationId: removeKey
+      summary: Remove an API key. It stops at once
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/webhooks:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+    post:
+      operationId: addWebhook
+      summary: Make a webhook. It waits until it is started
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, url, every_number, money_out, balances, current]
+              additionalProperties: false
+              properties:
+                name: { type: string }
+                url: { type: string }
+                every_number: { type: boolean, description: Also numbers that are added later. }
+                numbers: { type: array, items: { type: string }, description: "Ids, if not every number." }
+                money_out: { type: boolean, description: "If not, only money that came in." }
+                balances: { type: boolean, description: "If not, balances are left out." }
+                current: { type: string, description: Your password. }
+      responses:
+        "200":
+          description: Its signing secret. It is never shown again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NewSecret" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/webhooks/{webhook}:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: webhook, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getWebhook
+      summary: One webhook, and how it is doing
+      responses:
+        "200":
+          description: The webhook.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Webhook" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+    patch:
+      operationId: changeWebhook
+      summary: Change a webhook. A new address has to be started again
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, url, every_number, money_out, balances, current]
+              additionalProperties: false
+              properties:
+                name: { type: string }
+                url: { type: string }
+                every_number: { type: boolean, description: Also numbers that are added later. }
+                numbers: { type: array, items: { type: string }, description: "Ids, if not every number." }
+                money_out: { type: boolean, description: "If not, only money that came in." }
+                balances: { type: boolean, description: "If not, balances are left out." }
+                current: { type: string, description: Your password. }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+    delete:
+      operationId: removeWebhook
+      summary: Remove a webhook, and what was waiting for it
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/webhooks/{webhook}/secret:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: webhook, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: replaceSecret
+      summary: Replace the signing secret. The webhook waits until it is started again
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current]
+              additionalProperties: false
+              properties:
+                current: { type: string, description: Your password. }
+      responses:
+        "200":
+          description: The new secret. It is never shown again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NewSecret" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/webhooks/{webhook}/start:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: webhook, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: startWebhook
+      summary: Send a test, and start the webhook if that is accepted
+      responses:
+        "200":
+          description: Whether it started, or why not.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Started" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/webhooks/{webhook}/pause:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: webhook, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: pauseWebhook
+      summary: Stop sending. Payments keep waiting
+      responses:
+        "204": { description: Paused. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/webhooks/{webhook}/deliveries:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: webhook, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: listDeliveries
+      summary: The newest 50 payments for a webhook
+      parameters:
+        - { name: show, in: query, description: Only those that failed., schema: { enum: [failed] } }
+      responses:
+        "200":
+          description: Newest first.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Delivery" } }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/webhooks/{webhook}/send-again:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: webhook, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: sendAgain
+      summary: Send a payment again, or every one that failed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              additionalProperties: false
+              properties:
+                payment: { type: string, description: Its id. Left out for every one that failed. }
+      responses:
+        "204": { description: It is waiting to be sent. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /v1/payments:
+    get:
+      operationId: v1ListPayments
+      summary: List or find payments
+      description: |
+        Without `after`, the newest come first. To follow along, or to catch up after your system was
+        down, ask with `after` and keep `next` for the next time. Nothing is skipped that way, also when
+        a phone delivers an old payment late.
+
+        `409` with the code `after_too_high` means that no payment has had this `seq` yet, so an older
+        database was put back. Start again from 0, and skip the payments that you already have.
+      security: [{ key: [] }]
+      parameters:
+        - { name: after, in: query, schema: { type: integer, minimum: 0 }, description: "Only payments with a higher seq, oldest first. Start with 0, then pass `next`." }
+        - { name: before, in: query, schema: { type: integer, minimum: 1 }, description: "Only payments with a lower seq, newest first. Pass `next` for the page after this one. Not together with after." }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 }, description: "How many at most." }
+        - { name: ref, in: query, schema: { type: string }, description: "Only this M-PESA code. A transfer between two of your own numbers has two payments with one code." }
+        - { name: number, in: query, schema: { type: string }, description: "Only this number, by its id." }
+        - { name: direction, in: query, schema: { type: string }, description: "Only this kind, like received." }
+        - { name: from, in: query, schema: { type: string }, description: "From this time on: 2026-12-29 (in Kenya) or 2026-12-29T14:03:00+03:00." }
+        - { name: to, in: query, schema: { type: string }, description: "Before this time. A day given here is not included." }
+      responses:
+        "200":
+          description: What this key may see.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentPage" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /v1/payments/{payment}:
+    parameters:
+      - { name: payment, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: v1GetPayment
+      summary: One payment, by its id
+      security: [{ key: [] }]
+      responses:
+        "200":
+          description: The payment.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicPayment" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /v1/numbers:
+    get:
+      operationId: v1ListNumbers
+      summary: The M-PESA numbers this key may see
+      security: [{ key: [] }]
+      responses:
+        "200":
+          description: The numbers.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [numbers]
+                properties:
+                  numbers: { type: array, items: { $ref: "#/components/schemas/PublicNumber" } }
+        "401": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
 components:
   parameters:
     business: { name: business, in: path, required: true, schema: { type: string } }
@@ -656,6 +984,10 @@ components:
       type: apiKey
       in: cookie
       name: __Host-pesacast
+    key:
+      type: http
+      scheme: bearer
+      description: An API key from Integrations in the admin. Keep it on your server, never in a web page or an app.
   requestBodies:
     Code:
       required: true
@@ -856,6 +1188,124 @@ components:
         name: { type: string }
         at: { type: string, format: date-time }
         size: { type: integer, description: In bytes. }
+    Integrations:
+      type: object
+      required: [address, webhooks, keys]
+      additionalProperties: false
+      properties:
+        address: { type: string, description: Where the API is. Empty if the server was not told its address. }
+        webhooks: { type: array, items: { $ref: "#/components/schemas/Webhook" } }
+        keys: { type: array, items: { $ref: "#/components/schemas/Key" } }
+    Key:
+      type: object
+      required: [id, name, end, every_number, numbers, money_out, balances, created_at]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        end: { type: string, description: "The key's last characters." }
+        every_number: { type: boolean }
+        numbers: { type: array, items: { type: string }, description: "Ids, if not every number." }
+        money_out: { type: boolean }
+        balances: { type: boolean }
+        created_at: { type: string, format: date-time }
+        used_at: { type: string, format: date-time, description: To a few minutes. Left out if never. }
+    NewKey:
+      type: object
+      required: [id, token]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        token: { type: string }
+    NewSecret:
+      type: object
+      required: [id, secret]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        secret: { type: string }
+    Problem:
+      description: Why a try failed. With answer, status says what came back.
+      enum: [answer, timeout, name, certificate, not_allowed, unreachable]
+    Webhook:
+      type: object
+      required: [id, name, url, every_number, numbers, money_out, balances, waiting, failed, has_secret]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        url: { type: string }
+        every_number: { type: boolean }
+        numbers: { type: array, items: { type: string }, description: "Ids, if not every number." }
+        money_out: { type: boolean }
+        balances: { type: boolean }
+        paused:
+          description: Why nothing is sent. Payments wait. Left out if it is running.
+          enum: [new, person, refused, gave_up, restored]
+        problem: { $ref: "#/components/schemas/Problem" }
+        status: { type: integer }
+        failing_since: { type: string, format: date-time }
+        next_at: { type: string, format: date-time, description: "When it is tried again, if it is failing." }
+        delivered_at: { type: string, format: date-time, description: When the last payment arrived. }
+        waiting: { type: integer, description: How many payments wait. }
+        failed: { type: integer, description: How many payments were refused for good. }
+        has_secret: { type: boolean, description: False if the server's key was lost. }
+    Started:
+      type: object
+      required: [started]
+      additionalProperties: false
+      properties:
+        started: { type: boolean }
+        problem: { $ref: "#/components/schemas/Problem" }
+        status: { type: integer }
+    Delivery:
+      type: object
+      required: [payment, state, tries]
+      additionalProperties: false
+      properties:
+        payment: { $ref: "#/components/schemas/Payment" }
+        state: { enum: [waiting, delivered, failed] }
+        tries: { type: integer }
+        problem: { $ref: "#/components/schemas/Problem" }
+        status: { type: integer }
+        tried_at: { type: string, format: date-time }
+    PaymentPage:
+      type: object
+      required: [payments, next, more]
+      properties:
+        payments: { type: array, items: { $ref: "#/components/schemas/PublicPayment" } }
+        next: { type: integer, description: "What to give as after or before, whichever you used, for what comes next." }
+        more: { type: boolean, description: Whether there are more right now. }
+    PublicPayment:
+      description: The same as a transaction in a webhook. Money is in shillings.
+      type: object
+      required: [id, seq, ref, time, type, direction, currency, amount, from, number]
+      properties:
+        id: { type: string }
+        seq: { type: integer, description: Grows with each payment that a business gets. There can be gaps. }
+        ref: { type: string, description: The M-PESA code. }
+        time: { type: string, format: date-time, description: "When it happened, in Kenya's time." }
+        type: { type: string, examples: [mpesa_txn] }
+        direction:
+          type: string
+          description: "received, sent, paid, withdrawn, airtime, fuliza, or a new one. Only received is money in."
+        currency: { type: string }
+        amount: { type: number, examples: [1200.50] }
+        from: { type: string, description: "Who it came from or went to. Can be empty." }
+        balance: { type: number, description: Only if this key may see balances and the message said it. }
+        transaction_cost: { type: number }
+        number: { $ref: "#/components/schemas/PublicNumber" }
+    PublicNumber:
+      type: object
+      required: [id, name, phone]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string, description: "The M-PESA number or till, as it was typed." }
+        heard_at:
+          type: string
+          format: date-time
+          description: When its phone last made contact. It does so only when a payment arrives.
     Refusal:
       type: object
       required: [code, message]
@@ -863,7 +1313,7 @@ components:
       properties:
         code:
           enum:
-            [already_set_up, bad_request, busy, confirm, failed, fixed, invalid, link_ended, not_allowed, not_found,
-             other_site, signed_out, slow_down, wrong_password]
+            [after_too_high, already_set_up, bad_request, busy, confirm, failed, fixed, invalid, link_ended, no_key, no_secret,
+             not_allowed, not_found, other_site, signed_out, slow_down, wrong_password]
         message: { type: string, description: Can be shown as it is. }
-        field: { enum: [name, email, password, current, phone, address], description: What to correct. }
+        field: { enum: [name, email, password, current, phone, address, url, numbers], description: What to correct. }

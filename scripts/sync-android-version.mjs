@@ -36,3 +36,15 @@ const lockEntry = /(\[\[package\]\]\nname = "pesacast"\nversion = ")[^"]+(")/;
 if (!lockEntry.test(lock)) throw new Error('Could not find the pesacast entry in Cargo.lock');
 writeFileSync(lockPath, lock.replace(lockEntry, `$1${version}$2`));
 console.log(`Synced version ${version} → desktop/src-tauri/Cargo.lock`);
+
+// Sync → server/deploy/.env.example
+// The server has a version of its own. People who install it copy this file.
+const server = JSON.parse(readFileSync(resolve(root, 'server/package.json'), 'utf8')).version;
+if (server !== '0.0.0') {
+  const envPath = resolve(root, 'server/deploy/.env.example');
+  const env = readFileSync(envPath, 'utf8');
+  const line = /^PESACAST_VERSION=.*$/m;
+  if (!line.test(env)) throw new Error('Could not find PESACAST_VERSION in server/deploy/.env.example');
+  writeFileSync(envPath, env.replace(line, `PESACAST_VERSION=${server}`));
+  console.log(`Synced version ${server} → server/deploy/.env.example`);
+}

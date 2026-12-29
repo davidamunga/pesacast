@@ -1,0 +1,9 @@
+# Builds the server from this repository in place of downloading it:
+#   docker compose -f compose.yaml -f compose.source.yaml up -d --build
+services:
+  server:
+    image: pesacast-server:source
+    pull_policy: build
+    build:
+      context: ../..
+      dockerfile: server/deploy/Dockerfile

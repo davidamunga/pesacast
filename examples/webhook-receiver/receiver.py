@@ -7,11 +7,13 @@ What it demonstrates (docs/webhooks.md, docs/openapi/pesacast-webhook.yaml):
   * authenticate with the HMAC signature (phone) and/or the bearer token (phone or desktop),
   * reject stale timestamps,
   * answer test pings without recording anything,
-  * de-duplicate in the database: PRIMARY KEY (ref, time) means a retry, or the same transaction
-    sent by both the phone and the desktop, is stored once,
+  * de-duplicate in the database: PRIMARY KEY (ref, time, direction) means a retry, or the same
+    transaction sent by both the phone and the desktop, is stored once. The direction is needed
+    because a payment between two of your own numbers has one ref and time on both sides,
   * keep the raw event for audit and replay,
   * pick status codes on purpose: 2xx accepted, 401 bad credentials (the phone pauses and keeps its
-    queue), 400 only for a body that can never be processed (the phone drops that item).
+    queue), 400 only for a body that can never be processed (the phone drops that item), 503 for our
+    own problems (it is sent again).
 
 This is a starting point, not a hardened service: put it behind HTTPS (the phone refuses http://),
 add rate limiting, and run it as an unprivileged user.
@@ -66,6 +68,17 @@ def authenticated(headers, body: bytes, config: Config, now: float) -> bool:
     return False
 
 
+def columns(t: dict) -> tuple:
+    """The transaction's values. Raises if it can never be stored, before the database is asked."""
+    for name in ("ref", "time", "direction"):
+        if not isinstance(t[name], str) or not t[name]:
+            raise ValueError(name)
+    values = tuple(t.get(name) for name in ("ref", "time", "direction", "amount", "currency", "from", "balance", "transaction_cost"))
+    if any(isinstance(v, (dict, list)) for v in values):
+        raise TypeError("a value is not plain")
+    return values
+
+
 class Store:
     def __init__(self, path: str):
         self._lock = threading.Lock()
@@ -80,13 +93,28 @@ class Store:
             );
             CREATE TABLE IF NOT EXISTS transactions (
                 ref TEXT NOT NULL, time TEXT NOT NULL,
-                direction TEXT, amount REAL, currency TEXT, counterparty TEXT,
+                direction TEXT NOT NULL, amount REAL, currency TEXT, counterparty TEXT,
                 balance REAL, transaction_cost REAL,
                 first_source TEXT, first_device_id TEXT, received_at REAL NOT NULL,
-                PRIMARY KEY (ref, time)
+                PRIMARY KEY (ref, time, direction)
             );
             """
         )
+        self._update()
+
+    def _update(self):
+        """Databases from before the direction was in the key would still drop one side of a payment
+        between two of your own numbers."""
+        key = [row[1] for row in self._db.execute("PRAGMA table_info(transactions)") if row[5]]
+        if "direction" in key:
+            return
+        create = self._db.execute("SELECT sql FROM sqlite_master WHERE name = 'transactions'").fetchone()[0]
+        with self._db:
+            self._db.execute("BEGIN")
+            self._db.execute("ALTER TABLE transactions RENAME TO transactions_old")
+            self._db.execute(create.replace("PRIMARY KEY (ref, time)", "PRIMARY KEY (ref, time, direction)"))
+            self._db.execute("INSERT INTO transactions SELECT * FROM transactions_old")
+            self._db.execute("DROP TABLE transactions_old")
 
     def record(self, raw: str, payload: dict, now: float, idempotency_key=None, parse=True) -> int:
         """Stores the raw event and each new transaction. Returns how many transactions were new."""
@@ -100,11 +128,7 @@ class Store:
                 for t in payload.get("transactions", []):
                     cur = self._db.execute(
                         "INSERT OR IGNORE INTO transactions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                        (
-                            t["ref"], t["time"], t.get("direction"), t.get("amount"), t.get("currency"),
-                            t.get("from"), t.get("balance"), t.get("transaction_cost"),
-                            payload.get("source"), payload.get("device_id"), now,
-                        ),
+                        (*columns(t), payload.get("source"), payload.get("device_id"), now),
                     )
                     inserted += cur.rowcount
         return inserted
@@ -136,17 +160,20 @@ def process(headers, body: bytes, store: Store, config: Config, now: float | Non
     raw = body.decode("utf-8", "replace")
     key = headers.get("Idempotency-Key")
 
-    if payload.get("schema_version") != SUPPORTED_SCHEMA_VERSION:
-        # A newer format we do not understand yet: keep it for later instead of rejecting it
-        # (a 4xx would make the phone drop the transaction).
-        store.record(raw, payload, now, key, parse=False)
-        return 200, "stored unparsed (unknown schema_version)"
-
+    # A newer format we do not understand yet is kept for later instead of rejected (a 4xx would make
+    # the phone drop the transaction).
+    parse = payload.get("schema_version") == SUPPORTED_SCHEMA_VERSION
     try:
-        new = store.record(raw, payload, now, key)
-    except (KeyError, TypeError, sqlite3.Error):
+        new = store.record(raw, payload, now, key, parse)
+    except (KeyError, TypeError, ValueError, OverflowError):
         # Malformed transaction inside a valid envelope: nothing we can do on a retry.
         return 400, "malformed transaction"
+    except sqlite3.Error as e:
+        # Our own problem, like a full disk. Never a 400: the sender would drop the payment.
+        print("could not store a payment:", type(e).__name__, file=sys.stderr)
+        return 503, "could not store it, try again"
+    if not parse:
+        return 200, "stored unparsed (unknown schema_version)"
     return 200, f"{new} new transaction(s)"
 
 

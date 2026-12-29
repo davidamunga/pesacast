@@ -117,6 +117,23 @@ The "Save & send test" button sends the same envelope with `"test": true`, an em
 | `401`, `403` | Delivery pauses and the queue is kept until settings change or the user retries |
 | `3xx`, other `4xx` | That item is dropped and the error shown in the app |
 
+## Server webhook (optional)
+
+[ADR-0023](adr/0023-server-webhooks-and-api.md). A [PesaCast server](../server/README.md) `POST`s each payment to the addresses its owner added, with the same envelope, headers and signature as the phone. `source` and `device_id` are those of the app that read the message. What differs:
+
+- `Idempotency-Key` is `<ref>@<time>@<direction>`. When one of a business's numbers pays another, both sides share the first two.
+- The envelope also has `business`, and each transaction `id`, `seq` and `number`.
+- `balance` is left out unless the owner allowed it.
+- It is always signed, and never has an `Authorization` header.
+- One transaction in each request.
+
+| Response | Behaviour |
+|---|---|
+| `2xx` | Delivered |
+| `404`, `405`, `408`, `410`, `425`, `429`, `3xx`, `5xx`, network error | Tried again: 5 s, doubling to 15 min. Paused after 24 hours and at least 20 tries |
+| `401`, `403` | Paused; the queue is kept |
+| Other `4xx` | That payment is marked failed, and the next one is sent. It can be sent again by hand |
+
 ## Local broadcast (desktop, optional)
 
 `ws://127.0.0.1:7878` (configurable, off by default). Server-to-client only: every ingested transaction as the JSON above. Handshakes with an `Origin` header are rejected with `403`.

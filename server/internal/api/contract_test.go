@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"strconv"
@@ -128,6 +129,7 @@ func (c *contract) check(t *testing.T, r *http.Request, sent []byte, res *http.R
 func TestEveryRouteIsInTheOpenAPIFileAndTheOtherWayRound(t *testing.T) {
 	c := loadContract(t)
 	routes := (&admin{}).routes()
+	maps.Copy(routes, (&public{}).routes())
 	for route := range routes {
 		method, path, _ := strings.Cut(route, " ")
 		if op, _ := c.at("#/paths", path, strings.ToLower(method)); op == nil {

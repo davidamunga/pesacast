@@ -21,6 +21,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
@@ -58,6 +59,7 @@ type Store struct {
 	key      *secret.Key
 	visiting bool // beside a running server, without the lock
 	watching watchers
+	outbox   chan struct{} // see Outbox
 
 	dir       string // the data folder
 	backingUp sync.Mutex
@@ -75,7 +77,7 @@ func Open(ctx context.Context, o Options) (_ *Store, err error) {
 	if err := os.MkdirAll(o.DataDir, 0o700); err != nil {
 		return nil, fmt.Errorf("could not make the data folder: %w", err)
 	}
-	s := &Store{dir: o.DataDir, jobs: make(chan job), quit: make(chan struct{}), done: make(chan struct{})}
+	s := &Store{dir: o.DataDir, outbox: make(chan struct{}, 1), jobs: make(chan job), quit: make(chan struct{}), done: make(chan struct{})}
 	defer func() {
 		if err != nil {
 			s.release()
@@ -242,16 +244,27 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	version, err := p.GetDBVersion(ctx)
+	if err != nil {
+		return err
+	}
+	pending, err := p.HasPending(ctx)
+	if err != nil {
+		return err
+	}
 	if s.visiting {
-		pending, err := p.HasPending(ctx)
-		if err == nil && pending {
-			err = errors.New("the running server is an older version. Restart it with this version first")
+		if pending {
+			return errors.New("the running server is an older version. Restart it with this version first")
 		}
-		if err != nil {
+	} else if pending {
+		if version > 0 && !s.postgres {
+			// If it cannot be made the update goes on: it only adds to the tables, and a server that does
+			// not start receives nothing. Settings shows the problem.
+			s.Backup(ctx, time.Now())
+		}
+		if _, err := p.Up(ctx); err != nil {
 			return err
 		}
-	} else if _, err := p.Up(ctx); err != nil {
-		return err
 	}
 	if s.conn == nil {
 		return s.connect(ctx)

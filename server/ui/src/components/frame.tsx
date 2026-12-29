@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router"
 import { cloneElement, useEffect, type ReactElement, type ReactNode } from "react"
 import type { Business, Person } from "../api"
 import logo from "../logo.png"
-import { Back, Check, Gear, Money, Phone } from "./icons"
+import { Back, Check, Gear, Money, Phone, Plug, Warning } from "./icons"
 import { Title } from "./page"
 import { Picker } from "./ui/picker"
 
@@ -61,7 +61,7 @@ function Menu({ business, owner }: { business: string; owner: boolean }) {
     activeOptions: exactly,
     "aria-current": part === name ? ("page" as const) : undefined,
     className:
-      "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] px-2 text-sm font-medium text-muted hover:text-ink aria-[current]:bg-tab aria-[current]:text-ink aria-[current]:shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.06)] aria-[current]:[&>span]:text-green",
+      "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] px-1 text-sm font-medium max-[359px]:text-xs sm:px-2 text-muted hover:text-ink aria-[current]:bg-tab aria-[current]:text-ink aria-[current]:shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.06)] aria-[current]:[&>span]:text-green",
   })
   return (
     <nav aria-label="Menu" className="flex gap-1 rounded-[14px] bg-track p-1">
@@ -73,6 +73,12 @@ function Menu({ business, owner }: { business: string; owner: boolean }) {
         <span className="hidden sm:block"><Phone /></span>
         Numbers
       </Link>
+      {owner && (
+        <Link to="/b/$business/integrations" params={{ business }} {...tab("integrations")}>
+          <span className="hidden sm:block"><Plug /></span>
+          Integrations
+        </Link>
+      )}
       {owner && (
         <Link to="/settings" {...tab("settings")}>
           <span className="hidden sm:block"><Gear /></span>
@@ -186,5 +192,13 @@ export function Fact({ name, children }: { name: string; children: ReactNode }) 
     </div>
   )
 }
+
+/** Something that can lose money or payments if nobody reads it. */
+export const Warn = ({ children }: { children: ReactNode }) => (
+  <p className="flex gap-2.5 rounded-xl bg-warn-tint px-4 py-3 text-warn">
+    <Warning />
+    <span className="min-w-0 flex-1">{children}</span>
+  </p>
+)
 
 export const Caution = () => <p className="px-1 text-[13px] text-muted">A message isn’t proof of payment. For large amounts, check your M-PESA balance.</p>
