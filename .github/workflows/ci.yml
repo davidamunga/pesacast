@@ -141,7 +141,26 @@ jobs:
       - run: pnpm --filter pesacast-server lint:ui
       - run: pnpm --filter pesacast-server build:ui
       - run: pnpm --filter pesacast-server exec playwright install --with-deps --only-shell chromium
-      - run: pnpm --filter pesacast-server test:ui
+      - run: pnpm --filter pesacast-server test:ui --project wide --project wide-dark --project phone --project phone-dark
+
+  server-ui-browsers:
+    name: Server pages (Firefox and Safari)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter pesacast-server build:ui
+      - run: pnpm --filter pesacast-server exec playwright install --with-deps firefox webkit
+      - run: pnpm --filter pesacast-server test:ui --project firefox --project safari --project iphone
 
   android:
     name: Android (compile, lint, test)

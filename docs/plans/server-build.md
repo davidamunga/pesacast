@@ -196,7 +196,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 **PR 2.2, the look.** React app embedded in the binary. Colours, type, light and dark, logo rings, the wrapped ui-sdk parts, page frame with top menu, sign-in and setup screens. TypeScript types generated from the OpenAPI file, with a CI check that they are current. The sign-in page says so when it is opened without HTTPS, where the cookie cannot work. A strict content security policy from day one, with a new nonce for each page, which ui-sdk needs.
 - The logo's moving rings wait for PR 2.3, the first page that has a use for them.
-- Pages are tested in Chromium. **Before release 2:** try them in Safari and Firefox, and with a screen reader.
+- Pages are tested in Chromium, Firefox and WebKit, the engine of Safari. On 29 December 2026 they were also tried in Safari on a simulated iPhone: signing in, live payments, a payment that came while it was locked, and both downloads. **Before release 2:** try them with a screen reader.
 
 **PR 2.3, Payments.** The page, one payment, search, filters, CSV, live updates. The live event carries only "something changed"; the page then asks again, so permissions are checked in one place.
 - States: loading, empty, first payment, nothing found, connection lost.
@@ -291,7 +291,7 @@ Then a security review by someone who did not build it, and fixes.
 | Contracts | Webhook schema, OpenAPI, signature examples shared with Android and the receiver | Every PR |
 | Hostile | Wrong business, wrong role, replayed, oversized, broken input. Fuzzing on the payload parser | Every PR |
 | Whole path | Real binary, fake phone in, fake webhook and fake subscriber out, with restarts between | Every PR |
-| Screens | Playwright at 1280 and 390, light and dark, with an accessibility check | Every PR from release 2 |
+| Screens | Playwright at 1280 and 390, light and dark, with an accessibility check, in Chromium, Firefox and the engine of Safari | Every PR from release 2 |
 | Upgrade | Start from the previous release's database | Every release |
 | Real phones | A written list, with who tried it and on what | Releases 1, 3 and 6 |
 

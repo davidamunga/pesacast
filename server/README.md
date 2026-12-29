@@ -117,7 +117,7 @@ pnpm --filter pesacast-server lint:ui
 pnpm --filter pesacast-server types           # after a change to the OpenAPI file
 ```
 
-Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself, and Node 24. The browser tests need `pnpm --filter pesacast-server exec playwright install chromium` once. Set `PICTURES` to a folder to keep a picture of every screen.
+Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself, and Node 24. The browser tests need `pnpm --filter pesacast-server exec playwright install chromium firefox webkit` once. `webkit` is the engine of Safari. For one browser only, add `--project firefox`, `safari`, `iphone` or `wide`. Set `PICTURES` to a folder to keep a picture of every screen.
 
 | Folder | What |
 |---|---|
