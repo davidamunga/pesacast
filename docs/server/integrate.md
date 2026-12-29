@@ -12,6 +12,8 @@ Most systems use both: a webhook for speed, and the API once a day to be sure th
 
 > **An SMS is not proof of payment.** A message can be faked, late or missing. Before you hand over goods or credit an account by itself, confirm the payment with Safaricom's Daraja API. [More](../webhooks.md#sms-is-not-proof-of-payment).
 
+> **Not every message is read yet.** Payments to a phone's own M-PESA number are. The messages of business tills and paybills, with a "Utility balance", and reversals are not: such a payment does not arrive, and a payment that was reversed stays `received`. The phone app counts what it could not read.
+
 1. [Try it without a phone](#try-it-without-a-phone)
 2. [Get payments by webhook](#get-payments-by-webhook)
 3. [Ask for payments with the API](#ask-for-payments-with-the-api)
@@ -95,20 +97,24 @@ X-PesaCast-Signature: v1=5257a869e7ec...
 1. Check the signature **on the raw body**, before you read it as JSON.
 2. Refuse a timestamp that is more than 5 minutes off.
 3. If `test` is `true`, answer `204` and store nothing.
-4. Save each transaction, with a unique key on `ref`, `time` and `direction`.
-5. Answer `200` within 10 seconds. Do slow work after that.
+4. Save each transaction, with a unique key on `ref`, `time` and `direction`. If it is new, mark the order as paid **in the same database transaction**. Then a crash halfway undoes both, and the server sends the payment again.
+5. Answer `200` within 10 seconds. If anything failed, answer `500`.
+6. Do slow work, like sending an email, after that. It cannot be undone, so save that it still has to be done, and let a separate job do it.
 
-These examples do all five. They store in memory or a small file; use your own database.
+These examples do the first five. They store in a small file; use your own database.
 
 <details>
-<summary><strong>Node</strong> (no packages needed)</summary>
+<summary><strong>Node</strong> 22.13 or newer (no packages needed)</summary>
 
 ```js
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
+import { DatabaseSync } from "node:sqlite";
 
 const SECRET = process.env.PESACAST_SECRET;
-const saved = new Map(); // use a database table with a unique key
+const db = new DatabaseSync("payments.db");
+db.exec("CREATE TABLE IF NOT EXISTS payments (ref, time, direction, amount, payer, UNIQUE (ref, time, direction))");
+const add = db.prepare("INSERT OR IGNORE INTO payments VALUES (?, ?, ?, ?, ?)");
 
 function real(headers, body) {
   const time = headers["x-pesacast-timestamp"] ?? "";
@@ -117,22 +123,38 @@ function real(headers, body) {
   return given.length === right.length && timingSafeEqual(given, right) && Math.abs(Date.now() / 1000 - Number(time)) < 300;
 }
 
-createServer(async (req, res) => {
-  const parts = [];
-  for await (const part of req) parts.push(part);
-  const body = Buffer.concat(parts);
-  if (!real(req.headers, body)) return res.writeHead(401).end();
-
-  const event = JSON.parse(body);
-  if (event.test) return res.writeHead(204).end();
-
-  for (const t of event.transactions) {
-    const key = `${t.ref}@${t.time}@${t.direction}`;
-    if (saved.has(key)) continue;
-    saved.set(key, t);
-    if (t.direction === "received") console.log(`${t.from} paid ${t.amount} (${t.ref})`);
+function save(transactions) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    for (const t of transactions) {
+      const isNew = add.run(t.ref, t.time, t.direction, t.amount, t.from).changes === 1;
+      if (isNew && t.direction === "received") {
+        // Mark the order as paid here, in this same database.
+        console.log(`${t.from} paid ${t.amount} (${t.ref})`);
+      }
+    }
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
   }
-  res.writeHead(200).end();
+}
+
+createServer(async (req, res) => {
+  try {
+    const parts = [];
+    for await (const part of req) parts.push(part);
+    const body = Buffer.concat(parts);
+    if (!real(req.headers, body)) return res.writeHead(401).end();
+
+    const event = JSON.parse(body);
+    if (event.test) return res.writeHead(204).end();
+    save(event.transactions);
+    res.writeHead(200).end();
+  } catch (e) {
+    console.error(e);
+    res.writeHead(500).end(); // it is sent again
+  }
 }).listen(3000);
 ```
 
@@ -166,11 +188,12 @@ def pesacast():
     event = request.get_json()
     if event.get("test"):
         return "", 204
-    with db() as c:
+    with db() as c:  # one transaction: if anything fails, nothing is saved and it is sent again
         for t in event["transactions"]:
             new = c.execute("INSERT OR IGNORE INTO payments VALUES (?,?,?,?,?)",
                             (t["ref"], t["time"], t["direction"], t["amount"], t["from"])).rowcount
             if new and t["direction"] == "received":
+                # Mark the order as paid here, with the same connection.
                 print(f"{t['from']} paid {t['amount']} ({t['ref']})")
     return "", 200
 ```
@@ -182,6 +205,7 @@ def pesacast():
 
 ```php
 <?php
+http_response_code(500); // the answer until everything is saved: PHP can answer 200 after an error
 $secret = getenv('PESACAST_SECRET');
 $body = file_get_contents('php://input');
 $time = $_SERVER['HTTP_X_PESACAST_TIMESTAMP'] ?? '';
@@ -201,12 +225,15 @@ if (!empty($event['test'])) {
 $db = new PDO('sqlite:' . __DIR__ . '/payments.db');
 $db->exec('CREATE TABLE IF NOT EXISTS payments (ref, time, direction, amount, payer, UNIQUE (ref, time, direction))');
 $add = $db->prepare('INSERT OR IGNORE INTO payments VALUES (?, ?, ?, ?, ?)');
+$db->beginTransaction(); // if anything fails, nothing is saved, the answer is 500, and it is sent again
 foreach ($event['transactions'] as $t) {
     $add->execute([$t['ref'], $t['time'], $t['direction'], $t['amount'], $t['from']]);
     if ($add->rowCount() === 1 && $t['direction'] === 'received') {
+        // Mark the order as paid here, with the same $db.
         error_log("{$t['from']} paid {$t['amount']} ({$t['ref']})");
     }
 }
+$db->commit();
 http_response_code(200);
 ```
 
@@ -222,6 +249,8 @@ A fuller one, with tests: [examples/webhook-receiver](../../examples/webhook-rec
 | `404`, `405`, `408`, `410`, `425`, `429`, `5xx`, a redirect, or nothing within 10 seconds | Tries again after 5 seconds, then longer each time, up to 15 minutes. Later payments wait, so the order stays the same. After 24 hours, and at least 20 tries, it pauses the webhook |
 | `401`, `403` | Pauses the webhook and keeps the payments. Someone must press start |
 | Other `4xx` | Marks this payment as refused and goes on with the next. An owner can send it again |
+
+A payment that is waiting is dropped if an owner changes the webhook so that it no longer gets it. The API still has it.
 
 So never answer `400` for a problem on your side. A pause is shown on **Payments** and on the webhook's page. Nobody is emailed.
 
@@ -275,6 +304,10 @@ An empty list means that no message has arrived yet, not that the customer did n
 
 **Twice:** the server sends a payment again when it is not sure that you got it. Make `ref`, `time` and `direction` a unique key in your database, or use `Idempotency-Key`, which is the three together. Do not use `ref` alone.
 
+**The save and the credit belong together.** Crediting an order after the payment was saved loses the credit if your program stops in between, because the payment is then no longer new. Crediting before can do it twice. One database transaction for both does neither.
+
+**A second `received` payment with a `ref` you already have** is suspicious, for example with another time or amount: M-PESA uses a code once. Do not credit it by itself. Let a person look.
+
 If a phone also sends payments straight to you, its `Idempotency-Key` has no direction in it. The three fields are the same from both, so use those.
 
 **Missing:** each payment has a `seq` that is higher than the last one. Remember the `next` you got, and ask for what came after it. Start with `0`:
@@ -302,12 +335,15 @@ while True:
 
 Run it every few minutes in place of a webhook, or once a day next to one. There can be gaps in `seq`: payments that the key may not see.
 
+**`409` with `after_too_high`** means that the server was put back to an older backup. Start again from `0`: your unique key skips what you already have.
+
 A payment can arrive late, with an old `time` and a new `seq`, because a phone was off. So use `after`, not `from`, to find what is new.
 
 ## Before you go live
 
 - [ ] The webhook checks the signature, and answers `401` to a request without one
 - [ ] The same request sent twice gives one payment
+- [ ] If your program is stopped halfway, the order is credited once when the payment comes again
 - [ ] `sent` and `paid` are not counted as money received
 - [ ] The amount is checked, not only the code
 - [ ] The secret and the key are not in your code, your logs or a web page

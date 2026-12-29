@@ -29,7 +29,7 @@ import crypto from "node:crypto";
 import express from "express";
 
 const SECRET = process.env.PESACAST_SECRET;
-const seen = new Set(); // use a database or Redis in production
+const seen = new Set(); // use a database table with a unique key, see below
 
 const app = express();
 // Keep the raw bytes: the signature covers the body exactly as sent.
@@ -50,12 +50,12 @@ app.post("/hook", (req, res) => {
   const payload = JSON.parse(req.body.toString("utf8"));
   if (payload.test) return res.sendStatus(204);
 
-  const key = req.get("idempotency-key");
-  if (key && seen.has(key)) return res.sendStatus(200);
-  if (key) seen.add(key);
-
   for (const txn of payload.transactions) {
-    console.log("received", txn.ref, txn.amount);
+    const key = `${txn.ref}@${txn.time}@${txn.direction}`;
+    if (seen.has(key)) continue;
+    // Money that goes out is sent too: sent, paid, withdrawn, airtime and fuliza.
+    if (txn.direction === "received") console.log("received", txn.ref, txn.amount);
+    seen.add(key);
   }
   res.sendStatus(200);
 });
@@ -70,7 +70,7 @@ import hashlib, hmac, os, time
 from flask import Flask, request, abort
 
 SECRET = os.environ["PESACAST_SECRET"].encode()
-seen = set()  # use a database in production
+seen = set()  # use a database table with a unique key, see below
 app = Flask(__name__)
 
 @app.post("/hook")
@@ -89,19 +89,21 @@ def hook():
     if payload.get("test"):
         return "", 204
 
-    key = request.headers.get("Idempotency-Key")
-    if key and key in seen:
-        return "", 200
-    if key:
-        seen.add(key)
-
     for txn in payload["transactions"]:
-        print("received", txn["ref"], txn["amount"])
+        key = (txn["ref"], txn["time"], txn["direction"])
+        if key in seen:
+            continue
+        # Money that goes out is sent too: sent, paid, withdrawn, airtime and fuliza.
+        if txn["direction"] == "received":
+            print("received", txn["ref"], txn["amount"])
+        seen.add(key)
     return "", 200
 ```
 
 ## Notes
 
+- **These two forget everything when they stop.** For real use, save the payment and mark the order as paid in one database transaction, and answer `500` if it fails. Then nothing is lost or counted twice. The [server's guide](server/integrate.md#what-to-do-with-it) has examples that do this, and they work for the phone's requests too.
+- **Desktop apps up to 0.10 with auto-push on also send the phone's test**, as a payment of 500 with the `ref` `TEST001XYZ` from `Test Sender`. Ignore it. The PesaCast server does.
 - Your URL **must be HTTPS** with a certificate the phone trusts. For a receiver on your own network, put a TLS-terminating reverse proxy or tunnel in front; Android cannot allow plain HTTP for just a LAN.
 - The bearer token and the signature are independent; use either or both. The signature is the stronger option because the secret is never sent.
 - Keep the signing secret out of logs and source control. Rotate it by changing it in the app and on your receiver, then sending a test.

@@ -84,6 +84,8 @@ You do not need it. SQLite is the default, and only with SQLite does the server 
 
 The page says when the phone is connected. The next payment shows on **Payments**.
 
+> **Not every M-PESA message is read yet.** The messages of business tills and paybills, with a "Utility balance", and reversals are missing. The phone app counts what it could not read. Send yourself a payment and see that it shows up before you rely on it.
+
 To send payments on to a website, a till system or a script, open **Integrations** and give your developer the [integration guide](integrate.md).
 
 ## Keep it safe
