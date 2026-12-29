@@ -37,6 +37,7 @@ pnpm --filter pesacast-server test:ui          # the pages in a real browser (ru
 pnpm --filter pesacast-site build              # build the website (site/dist)
 pnpm --filter pesacast-site dev                # run the website locally
 python3 site/check.py                          # check the built site (run the build first)
+python3 site/live.py http://localhost:8787     # compare a running copy with the build (`pnpm --filter pesacast-site host`)
 pnpm --filter pesacast-site test               # the built site in real browsers
 pnpm test:scripts                              # tests for scripts/setup-phone.sh (fake adb and curl, no phone)
 ```
