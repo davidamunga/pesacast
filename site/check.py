@@ -7,10 +7,13 @@ Checks the built site in site/dist, which is what gets published.
 - internal links, anchors, images, fonts, scripts and stylesheets exist, also in the plain-text pages;
 - nothing is inline and nothing loads from other websites, because the Content-Security-Policy in
   _headers forbids both;
+- every page has structured data that names its own address, and a picture of its own for shared links;
 - no line of code in the docs is longer than 80 characters;
 - the code samples are the same as in docs/server/integrate.md.
 """
+import json
 import re
+import struct
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -39,6 +42,8 @@ class Page(HTMLParser):
         self.links = []  # (kind, url) for things that load or navigate
         self.ids = set()
         self.code = [""]
+        self.facts = ""
+        self.canonical = None
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -57,7 +62,9 @@ class Page(HTMLParser):
             self.code.append("")
         if tag == "meta" and (a.get("property") or a.get("name")):
             self.meta[a.get("property") or a.get("name")] = a.get("content", "")
-        if tag == "style" or (tag == "script" and not a.get("src")):
+        if tag == "script" and a.get("type") == "application/ld+json":  # data, which never runs
+            self.inside = "facts"
+        elif tag == "style" or (tag == "script" and not a.get("src")):
             fail(self.name, f"has an inline <{tag}>")
         if "style" in a:
             fail(self.name, "has an inline style attribute")
@@ -67,6 +74,8 @@ class Page(HTMLParser):
             if k.startswith("on"):
                 fail(self.name, f"has an event handler attribute ({k})")
         if tag == "link" and a.get("href"):
+            if a.get("rel") == "canonical":
+                self.canonical = a["href"]
             # a canonical link names this page's own address; it loads nothing
             self.links.append(("nav" if a.get("rel") == "canonical" else "load", a["href"]))
         if tag in ("img", "source", "script") and (a.get("src") or a.get("srcset")):
@@ -77,12 +86,14 @@ class Page(HTMLParser):
             self.links.append(("nav", a["href"]))
 
     def handle_endtag(self, tag):
-        if tag == self.inside:
+        if tag == self.inside or (tag == "script" and self.inside == "facts"):
             self.inside = None
 
     def handle_data(self, data):
         if self.inside == "title":
             self.title += data
+        if self.inside == "facts":
+            self.facts += data
         if self.inside == "pre":
             self.code[-1] += data
 
@@ -105,6 +116,7 @@ parsed = {path: read(path) for path in sorted(ROOT.rglob("*.html"))}
 if len(parsed) < 10:
     sys.exit("pages are missing from the build")
 titles = {}
+pictures = {}
 for p in parsed.values():
     if p.lang != "en":
         fail(p.name, "missing lang=en")
@@ -120,6 +132,25 @@ for p in parsed.values():
             fail(p.name, f"missing {key}")
     if len(p.meta.get("description", "")) > 200:
         fail(p.name, "meta description is longer than 200 characters")
+    if p.canonical:  # not on the "not found" page
+        image = p.meta.get("og:image", "")
+        file = ROOT / image.split("/", 3)[-1]
+        if not file.is_file():
+            fail(p.name, f"the picture for shared links is missing: {image}")
+        elif struct.unpack(">II", file.read_bytes()[16:24]) != (1200, 630):
+            fail(p.name, f"the picture for shared links is not 1200 by 630: {image}")
+        if image in pictures:
+            fail(p.name, f"shares its picture with {pictures[image]}")
+        pictures[image] = p.name
+        try:
+            facts = json.loads(p.facts)["@graph"]
+        except ValueError:
+            fail(p.name, "has no structured data, or it is not JSON")
+            continue
+        named = {f.get("url") for f in facts}
+        named |= {f["itemListElement"][-1]["item"] for f in facts if f["@type"] == "BreadcrumbList"}
+        if p.canonical not in named:
+            fail(p.name, f"the structured data doesn't name {p.canonical}")
     for block in p.code:
         for line in block.splitlines():
             if len(line) > 80:
@@ -183,6 +214,9 @@ for needle in ("default-src 'none'", "script-src 'self';", "style-src 'self';", 
         fail("_headers", f"missing {needle}")
 if "unsafe" in headers or "http" in headers:
     fail("_headers", "allows inline content or another website")
+
+if "/docs/*.md\n  X-Robots-Tag: noindex" not in headers:
+    fail("_headers", "lets search engines list the plain-text copies")
 
 # Vercel ignores _headers and _redirects and reads vercel.json, so they must say the same.
 vercel = (SITE / "vercel.json").read_text(encoding="utf-8")

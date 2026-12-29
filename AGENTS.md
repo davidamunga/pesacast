@@ -64,7 +64,7 @@ Run the commands for every side you touched before saying work is done. Say plai
 - **Server admin API**: every `/api` route and answer is described in `docs/openapi/pesacast-server.yaml` (a test enforces it). A route needs an owner unless a test lists it as open ([ADR-0021](docs/adr/0021-server-sign-in.md)).
 - **Server `/v1` is a promise to other people's code**: add to it, never rename, remove or change a meaning ([ADR-0023](docs/adr/0023-server-webhooks-and-api.md)). The same goes for what webhooks send. Every request to an address that someone typed goes through `server/internal/deliver`, which refuses private ones when it connects.
 - **Server pages** run under a strict content security policy (`server/ui/ui.go`): no inline scripts or styles, nothing from other websites. After a change to the OpenAPI file, run `pnpm --filter pesacast-server types`.
-- **The website** loads only our own files, with nothing inline, and every page must work without scripts. The code samples in its docs are also in `docs/server/integrate.md`: change both (`site/check.py` compares them).
+- **The website** loads only our own files, with nothing inline except structured data (`site/src/facts.ts`), and every page must work without scripts. The code samples in its docs are also in `docs/server/integrate.md`: change both (`site/check.py` compares them).
 - Security-sensitive defaults stay conservative: local broadcast server is off by default and refuses browser origins.
 
 ## Pull requests

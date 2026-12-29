@@ -4,10 +4,23 @@ import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import "../styles/site.css";
 
-interface Props { title: string; description: string; wide?: boolean; hidden?: boolean }
-const { title, description, wide, hidden } = Astro.props;
+interface Props {
+  title: string;
+  description: string;
+  /** The picture for shared links, and what it says. */
+  picture?: string;
+  pictureSays?: string;
+  /** Structured data for search engines, from facts.ts */
+  facts?: object[];
+  wide?: boolean;
+  hidden?: boolean;
+}
+const { title, description, facts, wide, hidden } = Astro.props;
+const { picture = "/og.png", pictureSays = "PesaCast: see M-PESA payments without holding the phone." } = Astro.props;
 const full = (path: string) => new URL(path, Astro.site).href;
 const address = full(Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/"));
+// It is data and never runs, so the security policy lets it be inline. "<" could end the element.
+const data = facts && JSON.stringify({ "@context": "https://schema.org", "@graph": facts }).replaceAll("<", "\\u003c");
 ---
 <!doctype html>
 <html lang="en">
@@ -28,12 +41,13 @@ const address = full(Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$
     <meta property="og:url" content={address}>
     <meta property="og:title" content={title}>
     <meta property="og:description" content={description}>
-    <meta property="og:image" content={full("/og.png")}>
+    <meta property="og:image" content={full(picture)}>
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="PesaCast: see M-PESA payments without holding the phone.">
+    <meta property="og:image:alt" content={pictureSays}>
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:creator" content="@davidamunga_">
+    {data && <script is:inline type="application/ld+json" set:html={data} />}
     <script is:inline src="/js.js"></script>
   </head>
   <body>

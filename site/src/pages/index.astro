@@ -4,6 +4,7 @@ import payments from "../assets/payments.png";
 import paymentsPhone from "../assets/payments-phone.png";
 import Demo from "../components/Demo.astro";
 import Base from "../layouts/Base.astro";
+import { home } from "../facts";
 import { ISSUES } from "../links";
 import "../styles/home.css";
 
@@ -15,11 +16,13 @@ const compare = [
   ["You need", "The phone, and a Mac or Windows computer", "The phone, a domain name, Docker, and a computer that stays on or a rented server"],
   ["Cost", "Free", "Free, but you pay for the domain and any rented server"],
 ];
+const description = "Put PesaCast on the Android phone that gets your M-PESA messages. Each payment then shows on the shop computer, in your browser or in your own software. Free and open source.";
 const mail = `mailto:?subject=${encodeURIComponent("Set up PesaCast")}&body=${encodeURIComponent(Astro.site!.origin)}`;
 ---
 <Base
   title="PesaCast: M-PESA payments on your computer"
-  description="Put PesaCast on the Android phone that gets your M-PESA messages. Each payment then shows on the shop computer, in your browser or in your own software. Free and open source."
+  {description}
+  facts={home(Astro.site!, description)}
 >
   <main id="content" tabindex="-1">
     <section class="wrap hero">

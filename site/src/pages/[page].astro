@@ -1,13 +1,15 @@
 ---
 import { getCollection, render } from "astro:content";
 import Base from "../layouts/Base.astro";
+import { trail } from "../facts";
 import "../styles/prose.css";
 export const getStaticPaths = async () =>
   (await getCollection("pages")).map((entry) => ({ params: { page: entry.id }, props: { entry } }));
 const { entry } = Astro.props;
+const facts = [trail(Astro.site!, [[entry.data.title, `/${entry.id}`]])];
 const { Content } = await render(entry);
 ---
-<Base title={`${entry.data.title} - PesaCast`} description={entry.data.description}>
+<Base title={`${entry.data.title} - PesaCast`} description={entry.data.description} picture={`/og/${entry.id}.png`} pictureSays={`PesaCast: ${entry.data.title}`} {facts}>
   <div class="band-plain">
     <main id="content" tabindex="-1" class="plain wrap">
       <h1>{entry.data.title}</h1>

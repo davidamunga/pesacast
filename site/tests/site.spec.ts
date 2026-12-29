@@ -43,6 +43,13 @@ test("a page that isn't there says so", async ({ request }) => {
   expect(await answer.text()).toContain("That page isn’t here.")
 })
 
+test("only the pages are for search engines, not the plain-text copies", async ({ request }) => {
+  expect((await request.get("/docs/webhook")).headers()["x-robots-tag"]).toBeUndefined()
+  const copy = await request.get("/docs/webhook.md")
+  expect(copy.headers()["x-robots-tag"]).toBe("noindex")
+  expect(await copy.text()).toMatch(/^# Get payments by webhook/)
+})
+
 test.describe("the demo", () => {
   test("shows each payment everywhere, and starts again", async ({ page }) => {
     await page.goto("/")

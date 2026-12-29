@@ -42,9 +42,11 @@ The webhook and API samples are also in [docs/server/integrate.md](../docs/serve
 
 Each docs page is also built as plain Markdown (`/docs/<name>.md`) and listed in `/llms.txt`, for AI assistants.
 
-## The picture for shared links
+## Search engines and shared links
 
-`public/og.png` is 1200 by 630. Its source is `design/og.html`: open it in a browser of that size and save a picture.
+- **Pictures for shared links** are drawn during the build, from each page's title and intro (`src/picture.ts`). Only the homepage has a picture made by hand: `public/og.png`, 1200 by 630. Its source is `design/og.html`: open it in a browser of that size and save a picture.
+- **Structured data** is in `src/facts.ts`. It says only what the pages say, so no ratings.
+- **The plain-text copies** of the docs carry `X-Robots-Tag: noindex`, so that they don't appear next to the pages. Don't block them in `robots.txt`: a search engine then never sees the header.
 
 ## Put it online
 

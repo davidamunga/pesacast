@@ -1,6 +1,7 @@
 ---
 import { render } from "astro:content";
 import { address, menu, plain, type Doc } from "../docs";
+import { article, trail } from "../facts";
 import Base from "../layouts/Base.astro";
 import "../styles/prose.css";
 import "../styles/docs.css";
@@ -13,9 +14,15 @@ const { Content, headings } = await render(doc);
 const parts = headings.filter((h) => h.depth === 2);
 const all = (await menu()).flatMap((g) => g.pages);
 const at = all.findIndex((d) => d.id === doc.id);
+const path = address(doc.id);
+const { title, description, intro } = doc.data;
+const picture = `/og/docs/${doc.id}.png`;
+const steps: [string, string][] = [["Docs", "/docs/"]];
+if (doc.id !== "index") steps.push([title, path]);
+const facts = [article(Astro.site!, path, title, description, picture), trail(Astro.site!, steps)];
 const near = [["Previous", all[at - 1]], ["Next", all[at + 1]]] as const;
 ---
-<Base title={`${doc.data.title} - PesaCast docs`} description={doc.data.description} wide>
+<Base title={`${title} - PesaCast docs`} {description} {picture} pictureSays={`PesaCast docs: ${title}`} {facts} wide>
   <div class="docs"><div class="wrap wide">
     <nav class="side" aria-label="Docs">
       <div class="find needs-js">
@@ -27,8 +34,8 @@ const near = [["Previous", all[at - 1]], ["Next", all[at + 1]]] as const;
     </nav>
     <main id="content" tabindex="-1">
       <p class="sr" role="status" data-said></p>
-      <h1>{doc.data.title}</h1>
-      <p class="intro">{doc.data.intro.replaceAll("'", "’")}</p>
+      <h1>{title}</h1>
+      <p class="intro">{intro.replaceAll("'", "’")}</p>
       <div class="toc-small">
         <details><summary>On this page</summary><nav aria-label="On this page">{parts.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}</nav></details>
         <button class="copy-page needs-js" type="button" data-copy-page><Icon name="copy" size={16} /><span>Copy page for AI</span></button>

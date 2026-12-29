@@ -12,7 +12,7 @@ The site tells people to trust an app with their payment messages, so it should 
 ## Decision
 
 1. **Astro builds the site** to plain HTML files. The docs are Markdown.
-2. **Scripts are allowed, but only our own files.** The Content-Security-Policy has `script-src 'self'` and `style-src 'self'`, with nothing inline and nothing from other websites. There are still no cookies and no analytics.
+2. **Scripts are allowed, but only our own files.** The Content-Security-Policy has `script-src 'self'` and `style-src 'self'`, with nothing inline and nothing from other websites. Structured data for search engines is the one inline block: it is data, never runs, and the policy does not apply to it. There are still no cookies and no analytics.
 3. **Every page works without scripts.** They add only the demo, tabs, copying and finding a page. Buttons that need them are hidden without them.
 4. **Every docs page is also published as Markdown**, and `llms.txt` lists them.
 
