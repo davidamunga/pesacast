@@ -1,5 +1,12 @@
 # pesacast
 
+## 0.10.0
+
+### Minor Changes
+
+- 631a324: The Android app's Connect tab is now Destinations: your computer and your server each have one switch, a plain state, a test and a way to remove them. A new server address is used only after a test succeeds, so a typing mistake no longer switches off a server that works. Setup opens by itself on a new phone and takes you through one step at a time, and a new screen checks this phone and offers a fix for each problem. Switching computers off now disconnects them. There is also an optional sound for money received (off by default).
+- c5c37f4: The Android app now opens on a Payments screen that keeps your history (up to 1,000 payments, 90 days), shows whether each payment reached your computer or server, and lets you search and send a payment again. One status line says plainly whether payments are being caught and sent, including on phones that only use a webhook, and warns about M-PESA messages it could not read. The app is now light, for use in daylight. Opening the app no longer disconnects a desktop on WiFi, and Bluetooth sending works again after the service restarts.
+
 ## 0.9.0
 
 ### Minor Changes
