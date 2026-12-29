@@ -34,6 +34,9 @@ data class WebhookStatus(
     val lastError: String? = null,
     /** True while delivery is stopped waiting for the user to fix something (bad credential or URL). */
     val paused: Boolean = false,
+    /** When the current run of failures started, and when the next attempt is due. Null if there is none. */
+    val failingSince: Long? = null,
+    val nextTryAt: Long? = null,
 )
 
 sealed class TestResult {
@@ -90,6 +93,18 @@ class WebhookDelivery(
         if (worker?.isActive != true) worker = scope.launch { run() }
     }
 
+    /** Forgets problems with an earlier address or token, and tries what is waiting with the new one. */
+    fun settingsChanged() {
+        _status.value = WebhookStatus(pending = queue.size())
+        kick()
+    }
+
+    /** Drops everything still waiting, because the user removed the server it was meant for. */
+    fun discardAll() {
+        queue.clear()
+        _status.value = WebhookStatus()
+    }
+
     /** Sends a payload with no transaction to check the URL, token and secret. Does not touch the queue. */
     fun sendTest(cfg: WebhookConfig): TestResult {
         validateUrl(cfg.url)?.let { return TestResult.Failure(it) }
@@ -127,23 +142,32 @@ class WebhookDelivery(
                     onFinished(item.key, true)
                     _status.value = _status.value.copy(
                         pending = queue.size(), lastSuccessAt = clock(), lastError = null, paused = false,
+                        failingSince = null, nextTryAt = null,
                     )
                 }
                 is Outcome.Drop -> {
                     Log.w(TAG, "Dropping a transaction: ${outcome.reason}")
                     queue.remove(item.id)
                     onFinished(item.key, false)
-                    _status.value = _status.value.copy(pending = queue.size(), lastError = outcome.reason, paused = false)
+                    // The server did answer, so this is not an outage.
+                    _status.value = _status.value.copy(
+                        pending = queue.size(), lastError = outcome.reason, paused = false, failingSince = null, nextTryAt = null,
+                    )
                 }
                 is Outcome.Pause -> {
-                    _status.value = _status.value.copy(pending = queue.size(), lastError = outcome.reason, paused = true)
+                    _status.value = _status.value.copy(pending = queue.size(), lastError = outcome.reason, paused = true, nextTryAt = null)
                     wake.receive() // until the user changes settings or kicks
                 }
                 is Outcome.Retry -> {
                     queue.recordAttempt(item.id)
-                    _status.value = _status.value.copy(pending = queue.size(), lastError = outcome.reason, paused = false)
+                    val wait = backoffMs(item.attempts + 1)
+                    val at = clock()
+                    _status.value = _status.value.copy(
+                        pending = queue.size(), lastError = outcome.reason, paused = false,
+                        failingSince = _status.value.failingSince ?: at, nextTryAt = at + wait,
+                    )
                     // A kick (network back, settings changed) cuts the wait short.
-                    withTimeoutOrNull(backoffMs(item.attempts + 1)) { wake.receive() }
+                    withTimeoutOrNull(wait) { wake.receive() }
                 }
             }
         }

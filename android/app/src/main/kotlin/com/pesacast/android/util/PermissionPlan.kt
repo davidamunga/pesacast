@@ -30,16 +30,11 @@ object PermissionPlan {
         if (sdk >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
 
     /**
-     * Everything still worth asking for, in one prompt. Phones without Bluetooth hardware
-     * ([hasBluetooth] false) are never asked for it.
+     * Phones without Bluetooth hardware ([hasBluetooth] false) have nothing to grant, so Bluetooth
+     * never counts as denied on them.
      */
-    fun toRequest(granted: Set<String>, sdk: Int, hasBluetooth: Boolean = true): List<String> =
-        (smsPermissions() + (if (hasBluetooth) bluetoothPermissions(sdk) else emptyList()) +
-            notificationPermissions(sdk)).filter { it !in granted }
-
     fun evaluate(granted: Set<String>, sdk: Int, hasBluetooth: Boolean = true) = State(
         smsGranted = smsPermissions().all { it in granted },
-        // Nothing to grant on a phone without Bluetooth, so it never counts as "denied".
         bluetoothGranted = !hasBluetooth || bluetoothPermissions(sdk).all { it in granted },
         notificationsGranted = notificationPermissions(sdk).all { it in granted },
     )

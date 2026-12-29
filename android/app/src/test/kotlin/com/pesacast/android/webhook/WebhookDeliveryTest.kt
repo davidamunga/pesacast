@@ -278,4 +278,46 @@ class WebhookDeliveryTest {
         q.purgeExpired()
         assertEquals(listOf("a", "b", "c"), dropped)
     }
+
+    @Test
+    fun `an outage keeps its start time and says when the next try is, and ends with a success`() {
+        respondWith(500, 500)
+        val d = delivery(backoff = { 60_000 })
+        d.enqueue(txn)
+        eventually("first failure") { d.status.value.nextTryAt != null }
+        val first = d.status.value
+        assertTrue(first.nextTryAt!! > System.currentTimeMillis() + 30_000)
+
+        Thread.sleep(20)
+        d.kick()
+        eventually("second failure") { received.size == 2 && d.status.value.nextTryAt != first.nextTryAt }
+        assertEquals(first.failingSince, d.status.value.failingSince)
+
+        d.kick()
+        eventually("delivered") { d.status.value.pending == 0 }
+        assertNull(d.status.value.failingSince)
+        assertNull(d.status.value.nextTryAt)
+    }
+
+    @Test
+    fun `new settings clear the old problem and send what was waiting`() {
+        respondWith(401)
+        val d = delivery()
+        d.enqueue(txn)
+        eventually("paused") { d.status.value.paused }
+        d.settingsChanged()
+        eventually("delivered") { queue.size() == 0 && d.status.value.lastSuccessAt != null }
+        assertNull(d.status.value.lastError)
+    }
+
+    @Test
+    fun `removing the server drops what was waiting for it`() {
+        respondWith(401)
+        val d = delivery()
+        d.enqueue(txn)
+        eventually("paused") { d.status.value.paused }
+        d.discardAll()
+        assertEquals(0, queue.size())
+        assertEquals(WebhookStatus(), d.status.value)
+    }
 }

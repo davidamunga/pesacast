@@ -10,9 +10,7 @@ import com.pesacast.android.model.MpesaTransaction
 import com.pesacast.android.payments.Destination
 import com.pesacast.android.payments.NotSentReason
 import com.pesacast.android.payments.PaymentStore
-import com.pesacast.android.setup.EndToEnd
-import com.pesacast.android.setup.EndToEndSummary
-import com.pesacast.android.setup.WebhookOutcome
+import com.pesacast.android.setup.TestReport
 import com.pesacast.android.util.PermissionPlan
 import com.pesacast.android.util.PreferencesManager
 import com.pesacast.android.webhook.DeviceId
@@ -54,9 +52,8 @@ sealed class TransportState {
 /**
  * Manages both the [BleTransport] and [WifiTransport].
  *
- * BLE always runs when mirroring is enabled. WiFi runs only when [PreferencesManager.wifiEnabled]
- * is true. Both transports independently report connection state; [combinedState] merges them
- * so the UI reflects the overall picture. [sendTransaction] fans out to all active transports.
+ * Both run only while mirroring is enabled; WiFi also needs [PreferencesManager.wifiEnabled]. They
+ * report connection state independently; [combinedState] merges them so the UI reflects the overall picture. [sendTransaction] fans out to all active transports.
  */
 class TransportManager(private val context: Context) {
 
@@ -118,7 +115,8 @@ class TransportManager(private val context: Context) {
             var wasConnected = false
             combinedState.collect { state ->
                 val connected = state is TransportState.Connected
-                if (connected || wasConnected) prefs.desktopLastConnectedAt = System.currentTimeMillis()
+                // Not after the user switched computers off: removing them must stay forgotten.
+                if (connected || (wasConnected && prefs.mirroringEnabled)) prefs.desktopLastConnectedAt = System.currentTimeMillis()
                 wasConnected = connected
             }
         }
@@ -142,6 +140,12 @@ class TransportManager(private val context: Context) {
      * left alone, because restarting it would disconnect the desktop and drop what waits for it.
      */
     fun start() {
+        if (prefs.mirroringEnabled) startDesktopLinks()
+        // Deliver anything left in the webhook queue from before a restart or reboot.
+        if (webhookSettings.enabled) webhook.kick()
+    }
+
+    private fun startDesktopLinks() {
         if (ble.state.value is TransportState.Connected) {
             Log.d(TAG, "BLE already connected")
         } else if (PermissionPlan.evaluate(grantedPermissions(), Build.VERSION.SDK_INT).bluetoothGranted) {
@@ -152,13 +156,45 @@ class TransportManager(private val context: Context) {
             Log.w(TAG, "Bluetooth permissions not granted: BLE transport not started")
         }
         if (!prefs.wifiEnabled || wifi.state.value is TransportState.Disconnected) applyWifiSettings()
-        // Deliver anything left in the webhook queue from before a restart or reboot.
-        if (webhookSettings.enabled) webhook.kick()
+    }
+
+    /** True once a computer has connected or WiFi was switched on for one. */
+    fun computerSetUp(): Boolean = prefs.wifiEnabled || prefs.desktopLastConnectedAt > 0
+
+    /** Off means no computer can connect at all, over any link. */
+    fun setComputersEnabled(enabled: Boolean) {
+        prefs.mirroringEnabled = enabled
+        if (enabled) {
+            startDesktopLinks()
+        } else {
+            // First, so what the links drop as they stop is not reported as a fault.
+            payments.giveUp(Destination.Desktop, NotSentReason.TurnedOff)
+            stop()
+        }
+    }
+
+    fun setWifiEnabled(enabled: Boolean) {
+        prefs.wifiEnabled = enabled
+        if (enabled && !prefs.mirroringEnabled) setComputersEnabled(true) else applyWifiSettings()
+    }
+
+    /** Disconnects every computer and replaces the pairing token, so none can come back by itself. */
+    fun removeComputers() {
+        prefs.wifiEnabled = false
+        setComputersEnabled(false)
+        prefs.wifiToken = null
+        prefs.desktopLastConnectedAt = 0L
+    }
+
+    /** Replaces the pairing token, which disconnects every computer on WiFi until it gets the new one. */
+    fun renewPairingToken() {
+        prefs.wifiToken = WifiTransport.generateToken()
+        if (prefs.wifiEnabled) applyWifiSettings()
     }
 
     /** Starts or stops only the WiFi transport to match preferences; BLE is left untouched. */
     fun applyWifiSettings() {
-        if (prefs.wifiEnabled) {
+        if (prefs.wifiEnabled && prefs.mirroringEnabled) {
             val token = prefs.wifiTokenOrRegenerate(WifiTransport::generateToken)
             Log.i(TAG, "Starting WiFi transport on port ${prefs.wifiPort}")
             wifi.start(token, prefs.wifiPort)
@@ -172,38 +208,68 @@ class TransportManager(private val context: Context) {
         wifi.stop()
     }
 
-    fun restartWithNewSettings() {
-        stop()
-        start()
-    }
-
     /** One place that builds the webhook configuration, used by delivery and by the setup test. */
     private fun currentWebhookConfig() = webhookSettings.config()?.copy(deviceId = deviceId.get())
+
+    // MARK: - Your server
+
+    /**
+     * Tests [url] with these credentials and, only if that works, switches the server on with them
+     * (ADR-0013). A failed test changes nothing, so a typing mistake cannot stop a working server.
+     * Blocking.
+     */
+    fun saveServer(url: String, token: String, secret: String): TestResult {
+        val result = sendWebhookTest(WebhookConfig(true, url.trim(), token.ifBlank { null }, secret.ifBlank { null }))
+        if (result is TestResult.Success) {
+            webhookSettings.url = url
+            webhookSettings.token = token
+            webhookSettings.secret = secret
+            webhookSettings.markVerified()
+            webhookSettings.enabled = true
+            webhook.settingsChanged()
+        }
+        return result
+    }
+
+    /** False (and unchanged) if the server cannot be switched on because its settings were never tested. */
+    fun setServerEnabled(enabled: Boolean): Boolean {
+        if (enabled && !webhookSettings.canEnable()) return false
+        webhookSettings.enabled = enabled
+        if (enabled) webhook.kick()
+        return true
+    }
+
+    /** Forgets the address and credentials, and drops what was waiting so no later server gets it. */
+    fun removeServer() {
+        webhookSettings.enabled = false
+        webhookSettings.url = ""
+        webhookSettings.token = ""
+        webhookSettings.secret = ""
+        webhook.discardAll()
+        payments.giveUp(Destination.Server, NotSentReason.TurnedOff)
+    }
 
     // MARK: - Setup test
 
     /**
-     * Sends a clearly labelled test through every enabled destination and reports each result
-     * (setup checklist, ADR-0015). Blocking: the webhook check is a network call, so call it off
-     * the main thread. The webhook gets a `"test": true` ping with no transaction; a connected
-     * desktop gets the usual test transaction. Nothing is queued if no desktop is connected.
+     * Sends a clearly labelled test to every destination that is on, or to [only] one of them, and
+     * reports each result (ADR-0015). Blocking: the server check is a network call, so call it off
+     * the main thread. The server gets a `"test": true` ping with no transaction; a connected desktop
+     * gets the usual test transaction. Nothing is queued if no desktop is connected.
      */
-    fun runEndToEndTest(): EndToEndSummary {
+    fun runTest(only: Destination? = null): TestReport {
         val cfg = currentWebhookConfig()
-        val webhookOutcome = if (webhookSettings.enabled && cfg != null) {
-            when (val r = webhook.sendTest(cfg)) {
-                is TestResult.Success -> WebhookOutcome.Ok(r.httpCode)
-                is TestResult.Failure -> WebhookOutcome.Failed(r.message)
-            }
-        } else null
+        val server = if (only != Destination.Desktop && webhookSettings.enabled && cfg != null) webhook.sendTest(cfg) else null
 
-        val desktops = ((ble.state.value as? TransportState.Connected)?.deviceCount ?: 0) +
-            ((wifi.state.value as? TransportState.Connected)?.deviceCount ?: 0)
+        val testDesktop = only != Destination.Server && prefs.mirroringEnabled
+        val desktops = if (testDesktop) (combinedState.value as? TransportState.Connected)?.deviceCount ?: 0 else 0
         if (desktops > 0) sendTransaction(MpesaTransaction.makeTest())
 
-        val desktopLinkOn = prefs.wifiEnabled || ble.state.value !is TransportState.Disconnected
-        return EndToEnd.summarize(webhookOutcome, desktops, desktopLinkOn).also {
-            prefs.setupLastTestPassed = it.passed
+        return TestReport(server, desktops, desktopExpected = testDesktop && (prefs.wifiEnabled || desktopInUse())).also {
+            if (only == null && !it.nothingToTest) {
+                prefs.setupLastTestPassed = it.passed
+                prefs.setupLastTestAt = System.currentTimeMillis()
+            }
         }
     }
 
@@ -212,17 +278,21 @@ class TransportManager(private val context: Context) {
 
     // MARK: - Sending
 
-    /** Saves a payment read from an SMS, then sends it wherever the user has turned on. */
-    fun deliver(txn: MpesaTransaction, phone: String?) {
+    /**
+     * Saves a payment read from an SMS, then sends it wherever the user has turned on. Returns false
+     * if the same message was already saved.
+     */
+    fun deliver(txn: MpesaTransaction, phone: String?): Boolean {
         val mirror = prefs.mirroringEnabled
         val server = webhookSettings.enabled
-        payments.add(txn, phone, buildSet {
+        val isNew = payments.add(txn, phone, buildSet {
             if (desktopInUse()) add(Destination.Desktop)
             if (server) add(Destination.Server)
         })
         if (mirror) sendTransaction(txn)
         // Persisted before this returns; the sender delivers it from the service process.
         if (server) webhook.enqueue(Gson().toJson(txn))
+        return isNew
     }
 
     /** Sends one saved payment to one destination again. Receivers drop repeats by reference and time. */

@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:minHeight="64dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="20dp">
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/btnBack"
+            style="@style/IconButton"
+            android:contentDescription="@string/back"
+            app:srcCompat="@drawable/ic_back" />
+        <TextView
+            android:id="@+id/title"
+            style="@style/Text.Heading"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="@string/add_computer_title"
+            android:layout_weight="1"
+            android:accessibilityHeading="true" />
+    </LinearLayout>
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingBottom="24dp">
+            <LinearLayout
+                android:id="@+id/connected"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:background="@drawable/bg_panel"
+                android:gravity="center_vertical"
+                android:padding="16dp"
+                android:layout_marginBottom="12dp"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_check"
+                    app:tint="@color/brand" />
+                <TextView
+                    style="@style/Text.Body"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/add_computer_connected"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    app:fontFamily="@font/inter_bold"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            <TextView
+                style="@style/Text.Heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/add_computer_wifi"
+                android:paddingTop="8dp"
+                android:accessibilityHeading="true" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:minHeight="64dp">
+                <TextView
+                    style="@style/Text.Body"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/add_computer_allow_wifi"
+                    android:layout_weight="1"
+                    android:labelFor="@id/switchWifi"
+                    app:fontFamily="@font/inter_bold"
+                    android:textStyle="bold" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchWifi"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:layout_marginStart="12dp" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/wifiProblem"
+                style="@style/Text.Detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/problem"
+                android:paddingBottom="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone"
+                app:fontFamily="@font/inter_bold"
+                android:textStyle="bold" />
+            <LinearLayout
+                android:id="@+id/wifiSteps"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingVertical="6dp">
+                    <TextView
+                        style="@style/Text.Body"
+                        android:layout_width="28dp"
+                        android:layout_height="wrap_content"
+                        android:text="1"
+                        android:textColor="@color/brand"
+                        app:fontFamily="@font/inter_bold"
+                        android:textStyle="bold" />
+                    <TextView
+                        style="@style/Text.Body"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/add_computer_step1"
+                        android:layout_weight="1" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingVertical="6dp">
+                    <TextView
+                        style="@style/Text.Body"
+                        android:layout_width="28dp"
+                        android:layout_height="wrap_content"
+                        android:text="2"
+                        android:textColor="@color/brand"
+                        app:fontFamily="@font/inter_bold"
+                        android:textStyle="bold" />
+                    <TextView
+                        style="@style/Text.Body"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/add_computer_step2"
+                        android:layout_weight="1" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingVertical="6dp">
+                    <TextView
+                        style="@style/Text.Body"
+                        android:layout_width="28dp"
+                        android:layout_height="wrap_content"
+                        android:text="3"
+                        android:textColor="@color/brand"
+                        app:fontFamily="@font/inter_bold"
+                        android:textStyle="bold" />
+                    <TextView
+                        style="@style/Text.Body"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/add_computer_step3"
+                        android:layout_weight="1" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/token"
+                    style="@style/Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_token"
+                    android:layout_marginTop="8dp"
+                    android:padding="14dp"
+                    android:textIsSelectable="true" />
+                <LinearLayout
+                    android:id="@+id/tokenButtons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCopy"
+                        style="@style/Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/add_computer_copy"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnShare"
+                        style="@style/Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/add_computer_share"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp" />
+                </LinearLayout>
+                <TextView
+                    style="@style/Text.Detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/add_computer_token_note"
+                    android:layout_marginTop="8dp" />
+                <TextView
+                    android:id="@+id/address"
+                    style="@style/Text.Detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textIsSelectable="true" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNewToken"
+                    style="@style/Button.Link"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/add_computer_new_token" />
+            </LinearLayout>
+            <TextView
+                style="@style/Text.Heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/add_computer_bluetooth"
+                android:paddingTop="32dp"
+                android:accessibilityHeading="true" />
+            <TextView
+                style="@style/Text.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/add_computer_bluetooth_body"
+                android:layout_marginTop="8dp" />
+            <TextView
+                android:id="@+id/bluetoothState"
+                style="@style/Text.Detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone"
+                app:fontFamily="@font/inter_bold"
+                android:textStyle="bold" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBluetooth"
+                style="@style/Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/add_computer_use_bluetooth" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

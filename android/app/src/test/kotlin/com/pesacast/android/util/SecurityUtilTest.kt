@@ -171,21 +171,13 @@ class PermissionPlanTest {
 
     @Test
     fun `scan is never requested and bluetooth is only asked for on android 12 and up`() {
-        assertEquals(listOf(sms, btConnect, btAdvertise, notifications), PermissionPlan.toRequest(emptySet(), 34))
-        assertEquals(listOf(sms, btConnect, btAdvertise), PermissionPlan.toRequest(emptySet(), 31))
-        assertEquals(listOf(sms), PermissionPlan.toRequest(emptySet(), 30))
-        assertFalse(PermissionPlan.toRequest(emptySet(), 35).contains(Manifest.permission.BLUETOOTH_SCAN))
+        assertEquals(listOf(btConnect, btAdvertise), PermissionPlan.bluetoothPermissions(34))
+        assertEquals(listOf(btConnect, btAdvertise), PermissionPlan.bluetoothPermissions(31))
+        assertTrue(PermissionPlan.bluetoothPermissions(30).isEmpty())
     }
 
     @Test
-    fun `already granted permissions are not asked for again`() {
-        assertEquals(listOf(btAdvertise), PermissionPlan.toRequest(setOf(sms, btConnect, notifications), 34))
-        assertTrue(PermissionPlan.toRequest(setOf(sms, btConnect, btAdvertise, notifications), 34).isEmpty())
-    }
-
-    @Test
-    fun `a phone without bluetooth is never asked for it and never counts as denied`() {
-        assertEquals(listOf(sms, notifications), PermissionPlan.toRequest(emptySet(), 34, hasBluetooth = false))
+    fun `a phone without bluetooth never counts as having denied it`() {
         val state = PermissionPlan.evaluate(setOf(sms), 34, hasBluetooth = false)
         assertTrue(state.bluetoothGranted)
         assertTrue(state.canRunService)

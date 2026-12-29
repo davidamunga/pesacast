@@ -1,134 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PesaCast</string>
-    <string name="desktop_connection">Desktop Connection</string>
-    <string name="settings">Settings</string>
-    <string name="connect">Connect</string>
-    <string name="disconnect">Disconnect</string>
-    <string name="mirror_to_desktop">Mirror to Desktop</string>
-    <string name="send_test">Send Test Notification</string>
-    <string name="status_disconnected">Not connected</string>
-    <plurals name="status_connected_devices">
-        <item quantity="one">Connected (1 device)</item>
-        <item quantity="other">Connected (%d devices)</item>
-    </plurals>
 
     <!-- Foreground service notification -->
     <string name="notif_channel_name">Transport</string>
     <string name="notif_channel_desc">Keeps M-PESA mirroring active in the background</string>
     <string name="notif_transport_starting">Starting…</string>
     <string name="notif_action_stop">Stop</string>
-
-    <string name="bluetooth_le">Bluetooth LE</string>
-    <string name="ble_status">BLE</string>
-    <string name="status_ble_advertising">Advertising…</string>
-
-    <!-- WiFi transport -->
-    <string name="wifi_transport">WiFi Transport</string>
-    <string name="wifi_enable">Enable WiFi</string>
-    <string name="wifi_status">WiFi</string>
-    <string name="status_wifi_listening">Listening…</string>
-    <string name="status_wifi_error">Couldn\'t start — port in use?</string>
-    <string name="pairing_token">Pairing Token</string>
-    <string name="pairing_token_hint">Share this with the desktop app to pair</string>
-    <string name="copy_token">Copy</string>
-    <string name="regenerate_token">Regenerate Token</string>
-    <string name="wifi_port">Port</string>
-    <string name="wifi_security_note">WiFi transport uses a token to verify the desktop. Only share your token with trusted devices.</string>
-    <string name="your_ip">Your Phone\'s IP</string>
-    <string name="copy_ip">Copy</string>
-    <string name="share_ip">Share</string>
-    <string name="share_token">Share</string>
-    <string name="share_pairing_info">Share Pairing Info</string>
-    <string name="toast_copied">Copied</string>
-    <string name="toast_token_regenerated">Token regenerated — re-pair the desktop app</string>
-    <string name="pairing_info_title">PesaCast WiFi Pairing</string>
-    <string name="pairing_info_ip">IP: %1$s</string>
-    <string name="pairing_info_port">Port: %1$d</string>
-    <string name="pairing_info_token">Token: %1$s</string>
-    <string name="ip_unavailable">Not connected to WiFi</string>
-
-    <!-- Permissions -->
-    <string name="permission_needed_title">Permission needed</string>
-    <string name="permission_sms_message">PesaCast reads incoming M-PESA messages to mirror them. Without the SMS permission it cannot see any transactions.</string>
-    <string name="permission_allow">Allow</string>
-    <string name="permission_open_settings">Open settings</string>
-    <string name="permission_not_now">Not now</string>
-    <string name="permission_bluetooth_denied">Bluetooth is not allowed, so mirroring to a desktop over Bluetooth is off. WiFi and webhook still work. You can allow it in Settings.</string>
-
-    <!-- Setup checklist -->
-    <string name="setup_title">Set up this phone</string>
-    <string name="setup_summary">%1$d of %2$d done</string>
-    <string name="setup_summary_ready">Ready: %1$d of %2$d done</string>
-    <string name="setup_summary_blocked">Not ready yet: %1$d of %2$d done</string>
-    <string name="setup_open">Setup checklist</string>
-    <string name="setup_open_action">Open</string>
-    <string name="setup_run_test">Run end-to-end test</string>
-    <string name="setup_testing">Sending a test…</string>
-    <string name="setup_state_done">Done</string>
-    <string name="setup_state_required">Needed</string>
-    <string name="setup_state_recommended">Recommended</string>
-    <string name="setup_state_manual">Check yourself</string>
-    <string name="setup_menus_vary">Menu names vary between phones and software versions.</string>
-
-    <string name="setup_sms_title">Read M-PESA messages</string>
-    <string name="setup_sms_body">PesaCast needs the SMS permission to see incoming M-PESA messages. Nothing works without it.</string>
-    <string name="setup_sms_action">Allow</string>
-    <string name="setup_restricted_title">Allow restricted settings</string>
-    <string name="setup_restricted_body">On Android 13 and newer, an app installed outside a store can be blocked from the SMS permission. Open the app info, tap the three dots at the top right, choose “Allow restricted settings”, then come back and allow SMS.</string>
-    <string name="setup_restricted_action">Open app info</string>
-    <string name="setup_notifications_title">Show the status notification</string>
-    <string name="setup_notifications_body">Lets PesaCast show its “running” notification. It keeps working without it, but you will not see whether it is active.</string>
-    <string name="setup_notifications_action">Allow</string>
-    <string name="setup_battery_title">Don\'t let the battery saver stop PesaCast</string>
-    <string name="setup_battery_body">Phones often put background apps to sleep, which would delay or lose forwarded payments. Open the list, find PesaCast and choose “Don\'t optimise” (or “Unrestricted”).</string>
-    <string name="setup_battery_action">Open battery settings</string>
-    <string name="setup_oem_title">Allow auto-start on %1$s</string>
-    <string name="setup_oem_action">I\'ve done this</string>
-    <string name="setup_oem_transsion">%1$s phones close background apps aggressively. Open the Phone Master app (or Settings, then Battery or App management), find PesaCast, and allow auto-start and background activity. Also lock PesaCast in the recent-apps list. %2$s</string>
-    <string name="setup_oem_xiaomi">Open Settings, then Apps, Manage apps, PesaCast. Turn on Autostart, and set Battery saver to No restrictions. Lock PesaCast in the recent-apps list. %2$s</string>
-    <string name="setup_oem_oppo">Open Settings, then Battery, App battery management (or App management), PesaCast, and allow background activity and auto-launch. %2$s</string>
-    <string name="setup_oem_vivo">Open Settings, then Battery, Background power consumption (or i Manager, App manager), PesaCast, and allow background running and autostart. %2$s</string>
-    <string name="setup_oem_samsung">Open Settings, then Battery, Background usage limits, and add PesaCast to “Never sleeping apps”. %2$s</string>
-    <string name="setup_oem_huawei">Open Settings, then Battery, App launch, PesaCast, choose “Manage manually” and allow auto-launch, secondary launch and background activity. %2$s</string>
-    <string name="setup_service_title">PesaCast is running</string>
-    <string name="setup_service_body">The background service that watches for M-PESA messages and forwards them.</string>
-    <string name="setup_service_action">Start</string>
-    <string name="setup_delivery_title">Choose where payments go</string>
-    <string name="setup_delivery_body">Turn on at least one: the webhook (your own server), WiFi or Bluetooth to the desktop app.</string>
-    <string name="setup_delivery_action">Open Connect</string>
-    <string name="setup_test_title">Test it end to end</string>
-    <string name="setup_test_body">Sends a clearly labelled test to everything that is turned on and shows each result. A connected desktop shows a fake test payment.</string>
-    <string name="setup_test_action">Run test</string>
-    <string name="setup_test_passed">Test passed.</string>
-    <string name="setup_test_failed">Test did not pass.</string>
-    <string name="setup_need_sms_first">Allow the SMS permission first.</string>
-
-    <!-- Webhook -->
-    <string name="webhook_title">Webhook</string>
-    <string name="webhook_enable">Send to webhook</string>
-    <string name="webhook_note">When on, each M-PESA transaction (amount, sender name, reference and balance) is sent from this phone to the URL below. HTTPS only.</string>
-    <string name="webhook_url_hint">Webhook URL (https://…)</string>
-    <string name="webhook_token_hint">Bearer token (optional)</string>
-    <string name="webhook_secret_hint">Signing secret (optional)</string>
-    <string name="webhook_save_test">Save &amp; send test</string>
-    <string name="webhook_testing">Sending test…</string>
-    <string name="webhook_test_ok">Test succeeded (HTTP %1$d). You can turn the webhook on.</string>
-    <string name="webhook_needs_test">Press “Save &amp; send test” first. The switch turns on only after a test succeeds with these exact values.</string>
-    <string name="webhook_credentials_unreadable">The saved webhook token or secret could not be read (Android reset its secure storage), so the webhook is off. Enter them again and press “Save &amp; send test”.</string>
-    <string name="wifi_token_reset_notice">The WiFi pairing token had to be replaced because Android reset its secure storage. Pair the desktop app again with the new token.</string>
-    <string name="webhook_needs_url">Enter an https:// URL, then press “Save &amp; send test”.</string>
-    <string name="webhook_status_off">Off</string>
-    <string name="webhook_status_idle">Ready</string>
-    <string name="webhook_status_waiting">%1$d waiting to send</string>
-    <string name="webhook_status_paused">Paused: %1$s</string>
-    <string name="webhook_status_error">Last problem: %1$s</string>
-
-    <string name="footer_made_by">Made by David Amunga</string>
-    <string name="footer_github">github.com/davidamunga/pesacast</string>
-
-    <!-- Tab navigation -->
-    <string name="tab_connect">Connect</string>
 
     <!-- Payments -->
     <string name="tab_payments">Payments</string>
@@ -230,6 +108,7 @@
     <string name="delivery_waiting_server_off">Not sent. Your server is switched off.</string>
     <string name="delivery_refused">Not sent. Your server refused it.</string>
     <string name="delivery_expired">Not sent. It waited too long.</string>
+    <string name="delivery_turned_off">Not sent. You turned this destination off.</string>
     <string name="delivery_interrupted">Not sent. The link to your computer stopped first.</string>
     <string name="detail_send_again">Send again now</string>
 
@@ -258,4 +137,224 @@
     <string name="unread_no_messages_app">Couldn\'t open a messages app</string>
     <string name="unread_no_browser">Couldn\'t open a browser</string>
     <string name="url_report_message" translatable="false">https://github.com/davidamunga/pesacast/issues/new/choose</string>
+
+    <!-- Destinations -->
+    <string name="tab_destinations">Destinations</string>
+    <string name="destinations_intro">Each payment is sent to every destination that is on.</string>
+    <string name="destinations_add">Add a destination</string>
+    <string name="add_row_computer">A computer</string>
+    <string name="add_row_another_computer">Another computer</string>
+    <string name="add_row_computer_detail">See payments in the PesaCast desktop app</string>
+    <string name="add_row_server">Your server</string>
+    <string name="add_row_server_detail">Send each payment to your own website or system</string>
+    <string name="add_row_phones">Staff phones</string>
+    <string name="add_row_phones_detail">Planned. Not available yet.</string>
+    <string name="destination_send_here">Send payments here</string>
+    <string name="destination_switch">Send payments to %1$s</string>
+    <string name="destination_off">Off</string>
+    <string name="destination_off_detail">New payments are not sent here</string>
+    <string name="destination_nothing_sent">Nothing sent yet</string>
+    <string name="destination_last_sent">Last sent %1$s</string>
+    <plurals name="destination_waiting">
+        <item quantity="one">%d payment waiting</item>
+        <item quantity="other">%d payments waiting</item>
+    </plurals>
+    <plurals name="destination_waiting_trying">
+        <item quantity="one">%d payment waiting. Still trying.</item>
+        <item quantity="other">%d payments waiting. Still trying.</item>
+    </plurals>
+    <string name="field_last_sent">Last sent</string>
+    <string name="field_waiting">Waiting to send</string>
+    <string name="field_next_try">Next try</string>
+    <string name="field_never">Never</string>
+    <string name="field_saved">Saved</string>
+    <string name="field_none">None</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Tests -->
+    <string name="test_send">Send a test</string>
+    <string name="test_note">Uses a payment marked “Test”. No money moves.</string>
+    <string name="test_sending">Sending a test…</string>
+    <string name="test_server_ok">Your server accepted the test.</string>
+    <string name="test_server_failed">Your server did not accept the test. %1$s</string>
+    <plurals name="test_computer_ok">
+        <item quantity="one">Sent to your computer. Check that it shows a test payment.</item>
+        <item quantity="other">Sent to %d computers. Check that they show a test payment.</item>
+    </plurals>
+    <string name="test_computer_away">Your computer isn\'t connected, so it did not get the test. Open PesaCast on it and try again.</string>
+    <string name="test_nothing">Nowhere to send a test yet. Add a destination first.</string>
+
+    <!-- Your computer -->
+    <string name="computer_title">Your computer</string>
+    <string name="computer_connected_wifi">Connected over WiFi</string>
+    <string name="computer_connected_bluetooth">Connected over Bluetooth</string>
+    <string name="computer_connected_both">Connected over WiFi and Bluetooth</string>
+    <string name="computer_not_connected">Not connected</string>
+    <string name="computer_wifi_failed">WiFi connection couldn\'t start</string>
+    <string name="computer_wifi_failed_detail">Another app may be using the same port. Turn “Send payments here” off and on again, or restart this phone.</string>
+    <string name="computer_connection">Connection details</string>
+    <string name="computer_remove">Remove computers</string>
+    <string name="computer_remove_note">All computers stop getting payments straight away. Payments already on them stay there.</string>
+    <string name="computer_remove_confirm_title">Remove your computers?</string>
+    <string name="computer_remove_confirm_body">They stop getting payments, and the pairing token is replaced. If you turn computers on again later, one that used Bluetooth may reconnect by itself.</string>
+    <string name="computer_remove_confirm_action">Remove</string>
+
+    <!-- Add a computer -->
+    <string name="add_computer_title">Add a computer</string>
+    <string name="add_computer_connected">A computer is connected</string>
+    <string name="add_computer_wifi">Over WiFi</string>
+    <string name="add_computer_allow_wifi">Let computers connect over WiFi</string>
+    <string name="add_computer_step1">Connect the computer to the same WiFi as this phone.</string>
+    <string name="add_computer_step2">Open PesaCast on it, go to Connect, then WiFi, and press “Find my phone”.</string>
+    <string name="add_computer_step3">Send yourself this pairing token, paste it there and press Connect.</string>
+    <string name="add_computer_copy">Copy</string>
+    <string name="add_computer_share">Share</string>
+    <string name="add_computer_token_note">Only share it with computers you trust. Anyone on your WiFi who has it can see your payments.</string>
+    <string name="add_computer_address">If the computer can\'t find this phone, enter IP %1$s and port %2$d.</string>
+    <string name="add_computer_no_wifi">This phone is not on WiFi. Connect it first.</string>
+    <string name="add_computer_new_token">Get a new token</string>
+    <string name="add_computer_new_token_title">Replace the pairing token?</string>
+    <string name="add_computer_new_token_body">Computers connected over WiFi stop getting payments until you give them the new token.</string>
+    <string name="add_computer_new_token_action">Replace</string>
+    <string name="add_computer_bluetooth">Over Bluetooth</string>
+    <string name="add_computer_bluetooth_body">Turn on Bluetooth on both, then open PesaCast on the computer. It finds this phone by itself.</string>
+    <string name="add_computer_use_bluetooth">Use Bluetooth</string>
+    <string name="add_computer_bluetooth_waiting">Waiting for a computer nearby…</string>
+    <string name="add_computer_bluetooth_connected">Connected over Bluetooth</string>
+    <string name="add_computer_bluetooth_off">Bluetooth is off. Turn it on, then try again.</string>
+    <string name="add_computer_bluetooth_missing">This phone has no Bluetooth. Use WiFi instead.</string>
+    <string name="add_computer_bluetooth_denied">Bluetooth is not allowed for PesaCast. Allow “Nearby devices” in App info, or use WiFi.</string>
+    <string name="pairing_info">PesaCast pairing\nIP: %1$s\nPort: %2$d\nToken: %3$s</string>
+    <string name="toast_copied">Copied</string>
+    <string name="toast_token_replaced">New token ready. Paste it on your computer.</string>
+    <string name="wifi_token_reset_notice">The WiFi pairing token had to be replaced because Android reset its secure storage. Pair your computer again with the new token.</string>
+
+    <!-- Your server -->
+    <string name="server_title">Your server</string>
+    <string name="server_accepting">Accepting payments</string>
+    <string name="server_ready">Ready for the first payment</string>
+    <string name="server_failing">Not accepting payments</string>
+    <string name="server_failing_since">Not accepting payments since %1$s</string>
+    <string name="server_paused">Needs your attention</string>
+    <string name="server_refused">Refused the last payment</string>
+    <string name="server_credentials_lost">Switched off: enter the token again</string>
+    <string name="server_credentials_lost_detail">Android reset its secure storage, so the saved access token or signing secret can\'t be read. Enter them again to start sending.</string>
+    <string name="server_paused_detail">%1$s. PesaCast has stopped trying until you fix this.</string>
+    <string name="server_kept_note">Waiting payments are kept on this phone for 7 days, then dropped.</string>
+    <string name="server_try_again">Try again now</string>
+    <string name="server_change">Change address or token</string>
+    <string name="server_remove">Remove this server</string>
+    <string name="server_remove_note">It stops getting payments straight away. Its address, token and secret are deleted from this phone.</string>
+    <string name="server_remove_confirm_title">Remove this server?</string>
+    <string name="server_remove_confirm_body">Its address, token and secret are deleted from this phone.</string>
+    <plurals name="server_remove_confirm_waiting">
+        <item quantity="one">%d waiting payment will not be sent. It stays in your list on this phone.</item>
+        <item quantity="other">%d waiting payments will not be sent. They stay in your list on this phone.</item>
+    </plurals>
+    <string name="server_guide">Read the developer guide</string>
+    <string name="server_address">Address</string>
+    <string name="server_address_help">Must start with https://</string>
+    <string name="server_address_error">Use an address that starts with https:// so payments are encrypted.</string>
+    <string name="server_token">Access token (optional)</string>
+    <string name="server_token_help">Sent with every payment, so your server knows it\'s you.</string>
+    <string name="server_secret">Signing secret (optional)</string>
+    <string name="server_secret_help">Lets your server check that nothing was changed on the way.</string>
+    <string name="server_field_token">Access token</string>
+    <string name="server_field_secret">Signing secret</string>
+    <string name="server_edit_title">Your server</string>
+    <string name="server_edit_intro">PesaCast sends each payment to your server as it arrives: amount, name, M-PESA code and balance.</string>
+    <string name="server_save">Save and send test</string>
+    <string name="server_edit_note_new">Payments start going to your server once a test succeeds.</string>
+    <string name="server_edit_note_change">Nothing changes until the test succeeds.</string>
+    <string name="server_saved">Your server accepted the test. Payments are on.</string>
+    <string name="url_server_guide" translatable="false">https://github.com/davidamunga/pesacast/blob/main/docs/webhooks.md</string>
+    <string name="no_browser">Couldn\'t open a browser</string>
+
+    <!-- This phone -->
+    <string name="this_phone_title">This phone</string>
+    <string name="this_phone_row">Check this phone</string>
+    <string name="this_phone_row_detail">SMS access, battery, connection and sound</string>
+    <string name="check_sms_ok">Reads M-PESA messages</string>
+    <string name="check_sms_ok_detail">SMS permission is on</string>
+    <string name="check_sms_off">Can\'t read M-PESA messages</string>
+    <string name="check_sms_off_detail">SMS permission is off. It last worked at %1$s.</string>
+    <string name="check_sms_never_detail">SMS permission is off</string>
+    <string name="check_running">Running</string>
+    <string name="check_running_since">Since %1$s</string>
+    <string name="check_stopped">Stopped</string>
+    <string name="check_stopped_detail">Payments may not be sent to your destinations</string>
+    <string name="check_start">Start PesaCast</string>
+    <string name="check_awake">Kept awake</string>
+    <string name="check_awake_detail">Battery saver won\'t stop it</string>
+    <string name="check_asleep">May be put to sleep</string>
+    <string name="check_asleep_detail">Payments may arrive late or not at all</string>
+    <string name="check_online">Online</string>
+    <string name="check_online_wifi">WiFi</string>
+    <string name="check_online_mobile">Mobile data</string>
+    <string name="check_online_other">Connected</string>
+    <string name="check_offline">No internet or WiFi</string>
+    <string name="check_offline_detail">Nothing can be sent until it reconnects</string>
+    <string name="check_open_wifi">Open WiFi settings</string>
+    <string name="check_test_passed">Last test passed</string>
+    <string name="check_test_failed">Last test did not pass</string>
+    <string name="check_test_never">Not tested yet</string>
+    <string name="check_test_never_detail">Send a test to check your destinations</string>
+    <string name="missing_sms_since">Payments from after %1$s won\'t be added later. Check them in your Messages app.</string>
+    <string name="missing_sms">Payments that arrive while SMS is off won\'t be added later. Check them in your Messages app.</string>
+    <string name="missing_offline">New payments still show on this phone. They are sent to your destinations when it reconnects.</string>
+    <string name="this_phone_sound">Sound</string>
+    <string name="this_phone_sound_switch">Play a sound for money received</string>
+    <string name="this_phone_sound_note">Your Messages app may already make its own sound.</string>
+    <string name="this_phone_setup">Go through setup again</string>
+    <string name="this_phone_version">PesaCast %1$s</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Set up this phone</string>
+    <string name="setup_intro">%1$d short steps</string>
+    <string name="setup_summary">%1$d of %2$d done</string>
+    <string name="setup_state_done">Done</string>
+    <string name="setup_state_later">Later</string>
+    <string name="setup_step_description">Step %1$d, %2$s</string>
+    <string name="setup_later">Do this later</string>
+    <string name="setup_menus_vary">Menu names vary between phones and software versions.</string>
+    <string name="setup_open_app_info">Open app info</string>
+
+    <string name="setup_sms_title">Read M-PESA messages</string>
+    <string name="setup_sms_body">PesaCast reads your M-PESA messages as they arrive, so it can show each payment and send it on. Other messages are ignored.</string>
+    <string name="setup_sms_blocked">Android won\'t let me allow it</string>
+    <string name="setup_notifications_title">Show that it\'s running</string>
+    <string name="setup_notifications_body">A small notification stays on this phone while PesaCast is working, so you can see at a glance that it is on.</string>
+    <string name="setup_notifications_action">Allow notifications</string>
+    <string name="setup_battery_title">Keep PesaCast awake</string>
+    <string name="setup_battery_body">Phones put apps to sleep to save battery. In the list that opens, find PesaCast and choose “Don\'t optimise” or “Unrestricted”.</string>
+    <string name="setup_battery_action">Open battery settings</string>
+    <string name="setup_battery_warning">Until you do this, payments may arrive late or not at all.</string>
+    <string name="setup_oem_title">Allow auto-start on %1$s</string>
+    <string name="setup_oem_action">I\'ve done this</string>
+    <string name="setup_oem_transsion">%1$s phones close background apps aggressively. Open the Phone Master app (or Settings, then Battery or App management), find PesaCast, and allow auto-start and background activity. Also lock PesaCast in the recent-apps list. %2$s</string>
+    <string name="setup_oem_xiaomi">Open Settings, then Apps, Manage apps, PesaCast. Turn on Autostart, and set Battery saver to No restrictions. Lock PesaCast in the recent-apps list. %2$s</string>
+    <string name="setup_oem_oppo">Open Settings, then Battery, App battery management (or App management), PesaCast, and allow background activity and auto-launch. %2$s</string>
+    <string name="setup_oem_vivo">Open Settings, then Battery, Background power consumption (or i Manager, App manager), PesaCast, and allow background running and autostart. %2$s</string>
+    <string name="setup_oem_samsung">Open Settings, then Battery, Background usage limits, and add PesaCast to “Never sleeping apps”. %2$s</string>
+    <string name="setup_oem_huawei">Open Settings, then Battery, App launch, PesaCast, choose “Manage manually” and allow auto-launch, secondary launch and background activity. %2$s</string>
+    <string name="setup_destination_title">Choose where payments go</string>
+    <string name="setup_destination_body">Send each payment to a computer, to your own server, or to both. You can change this later in Destinations.</string>
+    <string name="setup_destination_phone_only">Just show them on this phone</string>
+    <string name="setup_destination_server">Add your server</string>
+    <string name="setup_test_title">Send a test</string>
+    <string name="setup_test_body">Sends a payment marked “Test” to every destination that is on. No money moves.</string>
+    <string name="setup_ready_title">This phone is ready</string>
+    <string name="setup_ready_body">Keep the phone charged, switched on and connected.</string>
+    <string name="setup_see_payments">See payments</string>
+    <string name="setup_test_again">Run the test again</string>
+    <string name="setup_later_hint">To check this phone later, open Destinations, then Check this phone.</string>
+
+    <!-- Android 13+ "restricted settings" -->
+    <string name="blocked_title">If Android blocks SMS access</string>
+    <string name="blocked_intro">Android can block SMS access for apps that were not installed from a store. You can allow it for PesaCast.</string>
+    <string name="blocked_step1">Open app info with the button below.</string>
+    <string name="blocked_step2">Tap the three dots at the top right, then “Allow restricted settings”.</string>
+    <string name="blocked_step3">Tap Permissions, then SMS, then Allow.</string>
+    <string name="blocked_step4">Come back to PesaCast.</string>
+    <string name="blocked_note">Menu names vary between phones. If you don\'t see the three dots, try to allow SMS once first, then look again.</string>
 </resources>

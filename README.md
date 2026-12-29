@@ -29,7 +29,7 @@ PesaCast is not on the Play Store, so you install the Android app from a file. T
 - **One command over USB:** [`scripts/setup-phone.sh`](docs/phone-setup-script.md) downloads the release, checks its SHA-256, installs it with `adb`, grants the permissions a computer can grant, and can send your webhook settings. Use `--dry-run` first to see what it would do.
 - **By hand:** follow [docs/phone-setup.md](docs/phone-setup.md).
 
-Then open the app's **Setup checklist** (see [Setting up a phone](#setting-up-a-phone)). Get the desktop app from the [releases page](https://github.com/davidamunga/pesacast/releases).
+The app opens on **Set up this phone** the first time (see [Setting up a phone](#setting-up-a-phone)). Get the desktop app from the [releases page](https://github.com/davidamunga/pesacast/releases).
 
 ---
 
@@ -59,7 +59,7 @@ sequenceDiagram
 
 ```
 pesacast/
-├── android/        # Android app — SMS interception, payment history, transports, phone webhook, setup checklist
+├── android/        # Android app — SMS interception, payment history, transports, phone webhook, setup
 ├── desktop/        # Desktop app — Tauri (Rust) + React frontend
 ├── docs/           # Architecture, wire format, webhook guide and schema, setup guides, ADRs
 ├── examples/       # Reference webhook receiver (Python)
@@ -167,29 +167,29 @@ PesaCast supports two transports, which can run at the same time. Transactions t
 ### WiFi
 
 1. Put both devices on the same network.
-2. In the Android app, open the **Connect** tab and turn on **Enable WiFi**.
-3. Tap **Share Pairing Info** to get the phone's IP, port and token.
-4. In the desktop app, open **Connect → WiFi** and press **Find my phone** (or enter the IP by hand), paste the token, and press **Connect**.
+2. In the Android app, open **Destinations**, then **A computer**, and turn on **Let computers connect over WiFi**. It shows the pairing token, and the phone's IP and port.
+3. In the desktop app, open **Connect → WiFi** and press **Find my phone** (or enter the IP by hand), paste the token, and press **Connect**.
 
-The connection is a token-authenticated WebSocket (default port `7877`) and is only accepted from private-network addresses. Traffic is end-to-end encrypted with a key exchange authenticated by the pairing token (see [ADR-0011](docs/adr/0011-encrypt-wifi-transport.md)); the token itself is never sent. Older versions of the app (before 0.8) used an unencrypted protocol that is no longer supported, so update the phone and desktop apps together. Regenerate the token from the Android app to revoke access.
+The connection is a token-authenticated WebSocket (default port `7877`) and is only accepted from private-network addresses. Traffic is end-to-end encrypted with a key exchange authenticated by the pairing token (see [ADR-0011](docs/adr/0011-encrypt-wifi-transport.md)); the token itself is never sent. Older versions of the app (before 0.8) used an unencrypted protocol that is no longer supported, so update the phone and desktop apps together. To revoke access, press **Get a new token** on the same screen of the Android app.
 
 ---
 
 ## Setting up a phone
 
-On the phone that receives the M-PESA messages, open **Connect, then Setup checklist**. It lists what is still missing, in the order to do it, and each item has a button that opens the right system screen:
+On the phone that receives the M-PESA messages, work through **Set up this phone**. It opens by itself the first time; later, open **Destinations, Check this phone, Go through setup again**. It shows one step at a time, in the order to do them, each with a button that opens the right system screen:
 
 - **SMS permission**, including the "Allow restricted settings" step Android 13+ asks for when an app was installed outside a store;
 - **Battery**: exclude PesaCast from battery optimisation so payments are not delayed or lost;
 - **Your phone maker's auto-start menu** (Tecno, Infinix, itel, Xiaomi, Oppo, realme, vivo, Samsung, Huawei): it cannot be read by the app, so you confirm it yourself;
-- **A destination**: the webhook, WiFi or Bluetooth to the desktop app;
-- **An end-to-end test** that sends a clearly labelled test to everything that is on and shows each result. A connected desktop shows a fake test payment; the webhook receives a `"test": true` request with no transaction.
+- **Notifications** (Android 13+), so the phone shows that PesaCast is running;
+- **Where payments go**: a computer, your own server, both, or only this phone;
+- **A test** that sends a clearly labelled test to everything that is on and shows each result. A connected desktop shows a fake test payment; the webhook receives a `"test": true` request with no transaction.
 
 Menu names differ between phones and software versions, so treat the hints as guidance. Design notes: [ADR-0015](docs/adr/0015-setup-checklist-and-provisioning.md).
 
 ## Webhook from the phone
 
-The Android app can send each transaction to your own server, without a desktop running. Open the **Connect** tab, fill in the **Webhook** card (HTTPS URL, optional bearer token, optional signing secret), press **Save & send test**, then turn the switch on. Transactions are queued on the phone and retried until your server accepts them, so use the `Idempotency-Key` header to avoid duplicates. Details and receiver examples: [docs/webhooks.md](docs/webhooks.md); decision: [ADR-0013](docs/adr/0013-phone-webhook-delivery.md).
+The Android app can send each transaction to your own server, without a desktop running. Open **Destinations**, then **Your server**, fill in the address (HTTPS), an optional access token and an optional signing secret, and press **Save and send test**. If the test succeeds, the settings are saved and sending is on; if not, nothing changes. Transactions are queued on the phone and retried until your server accepts them, so use the `Idempotency-Key` header to avoid duplicates. Details and receiver examples: [docs/webhooks.md](docs/webhooks.md); decision: [ADR-0013](docs/adr/0013-phone-webhook-delivery.md).
 
 Transaction data (amounts, names, references, balances) leaves the phone when this is on, so only point it at a server you control. An SMS is not proof of payment: confirm money-moving events through Safaricom's Daraja callbacks (see [docs/webhooks.md](docs/webhooks.md#sms-is-not-proof-of-payment)). To try it quickly, use the test receiver in `scripts/webhook-test-server.mjs`.
 

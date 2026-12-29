@@ -54,6 +54,22 @@ class PaymentStore(
             if (current?.state == DeliveryState.Waiting) Delivery(DeliveryState.NotSent, now(), reason) else current
         }
 
+    /** Marks everything still waiting for [destination] as not sent. */
+    @Synchronized
+    fun giveUp(destination: Destination, reason: NotSentReason) {
+        val waiting = _state.value.payments.any { it.deliveries[destination]?.state == DeliveryState.Waiting }
+        if (!waiting) return
+        val lost = Delivery(DeliveryState.NotSent, now(), reason)
+        commit(
+            _state.value.copy(
+                payments = _state.value.payments.map { p ->
+                    if (p.deliveries[destination]?.state != DeliveryState.Waiting) p
+                    else p.copy(deliveries = p.deliveries + (destination to lost))
+                },
+            ),
+        )
+    }
+
     /** Notes that an M-PESA message arrived that looks like a payment but could not be read. */
     @Synchronized
     fun addUnread() = commit(_state.value.copy(unread = listOf(now()) + _state.value.unread))

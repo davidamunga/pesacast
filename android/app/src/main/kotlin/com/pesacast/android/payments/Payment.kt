@@ -20,6 +20,8 @@ enum class NotSentReason {
     Refused,
     /** It waited longer than the retry queue keeps things, or the queue was full. */
     Expired,
+    /** The user switched off or removed the destination while it waited. */
+    TurnedOff,
     /** The computer link stopped (app restart, dropped connection) before the payment went out. */
     Interrupted,
 }

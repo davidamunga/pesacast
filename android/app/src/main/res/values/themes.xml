@@ -78,6 +78,18 @@
         <item name="android:textColor">@color/text_primary</item>
         <item name="cornerRadius">8dp</item>
     </style>
+    <style name="Button.Danger" parent="Button.Secondary">
+        <item name="android:textColor">@color/problem</item>
+        <item name="strokeColor">@color/problem</item>
+    </style>
+    <style name="Button.Link" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="fontFamily">@font/inter_bold</item>
+        <item name="android:textStyle">bold</item>
+    </style>
     <style name="IconButton" parent="">
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>

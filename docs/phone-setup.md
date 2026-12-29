@@ -52,7 +52,7 @@ The token and secret appear in your shell history and in the `adb` process list 
 
 ## 4. Finish on the phone
 
-Open PesaCast, then **Connect, Setup checklist**. It shows what is still missing (battery optimisation, your phone maker's auto-start menu, a destination) and has an **end-to-end test** that sends a labelled test through everything that is on.
+Open PesaCast, open **Destinations, Check this phone, Go through setup again**. It shows what is still missing (battery optimisation, your phone maker's auto-start menu, a destination) and ends with a **test** that sends a labelled test through everything that is on.
 
 ## Verifying a download later
 

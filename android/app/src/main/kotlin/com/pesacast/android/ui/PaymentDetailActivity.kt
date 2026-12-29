@@ -129,6 +129,7 @@ class PaymentDetailActivity : AppCompatActivity() {
                 when (d.reason) {
                     NotSentReason.Refused -> R.string.delivery_refused
                     NotSentReason.Expired -> R.string.delivery_expired
+                    NotSentReason.TurnedOff -> R.string.delivery_turned_off
                     NotSentReason.Interrupted, null -> R.string.delivery_interrupted
                 },
             )

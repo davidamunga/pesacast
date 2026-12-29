@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 
 data class HomeSnapshot(
@@ -28,6 +29,9 @@ data class HomeSnapshot(
     val payments: PaymentsState,
     val gap: SmsAccessLog.Gap?,
     val at: Long,
+    val inputs: HomeInputs,
+    val computer: ComputerStatus,
+    val server: ServerStatus,
 )
 
 /** Watches the phone, the links and the history, and turns them into one status. */
@@ -52,7 +56,10 @@ class HomeMonitor(private val context: Context) {
             transport.combinedState,
             transport.webhook.status,
             MirrorService.runningState,
-            merge(ticks, refresh, networkChanges()),
+            merge(
+                ticks, refresh, networkChanges(),
+                transport.ble.state.map { }, transport.wifi.state.map { }, transport.wifi.error.map { },
+            ),
         ) { payments, link, webhook, running, _ -> snapshot(payments, link, webhook, running) }
             .flowOn(Dispatchers.Default)
     }
@@ -77,7 +84,29 @@ class HomeMonitor(private val context: Context) {
             serverCredentialsUnreadable = transport.webhookSettings.credentialsUnreadable(),
             serverFailing = webhook.paused || webhook.lastError != null,
         )
-        return HomeSnapshot(HomeStatus.of(inputs, payments, now), payments, prefs.smsAccess.gap(), now)
+        val settings = transport.webhookSettings
+        return HomeSnapshot(
+            status = HomeStatus.of(inputs, payments, now),
+            payments = payments,
+            gap = prefs.smsAccess.gap(),
+            at = now,
+            inputs = inputs,
+            computer = ComputerStatus.of(
+                setUp = transport.computerSetUp(),
+                on = prefs.mirroringEnabled,
+                wifi = transport.wifi.state.value is TransportState.Connected,
+                bluetooth = transport.ble.state.value is TransportState.Connected,
+                wifiFailed = prefs.wifiEnabled && transport.wifi.error.value != null,
+                payments = payments,
+            ),
+            server = ServerStatus.of(
+                setUp = settings.url.isNotBlank(),
+                credentialsUnreadable = inputs.serverCredentialsUnreadable,
+                on = inputs.serverOn,
+                webhook = webhook,
+                payments = payments,
+            ),
+        )
     }
 
     private fun isOnline(): Boolean {

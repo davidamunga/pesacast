@@ -6,10 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
-import com.pesacast.android.service.MirrorService
 import com.pesacast.android.transport.TransportManager
-import com.pesacast.android.transport.TransportState
-import com.pesacast.android.util.PermissionPlan
 import com.pesacast.android.util.PreferencesManager
 
 /** Reads the real phone for the setup checklist. Cheap enough to build on every screen refresh. */
@@ -32,15 +29,9 @@ class AndroidDeviceState(private val context: Context) : DeviceState {
         get() = context.getSystemService(PowerManager::class.java)
             ?.isIgnoringBatteryOptimizations(context.packageName) == true
 
-    override val serviceRunning: Boolean get() = MirrorService.running
-    override val webhookEnabled: Boolean get() = transport.webhookSettings.enabled
-    override val wifiEnabled: Boolean get() = prefs.wifiEnabled
-
-    override val bluetoothAvailable: Boolean
-        get() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) &&
-            PermissionPlan.bluetoothPermissions(sdkInt).all(::granted) &&
-            transport.ble.state.value !is TransportState.Disconnected
-
+    override val serverOn: Boolean get() = transport.webhookSettings.enabled
+    override val computerSetUp: Boolean get() = transport.computerSetUp()
+    override val phoneOnly: Boolean get() = prefs.phoneOnly
     override val oemStepAcknowledged: Boolean get() = prefs.setupOemAcknowledged
     override val lastTestPassed: Boolean? get() = prefs.setupLastTestPassed
 }
