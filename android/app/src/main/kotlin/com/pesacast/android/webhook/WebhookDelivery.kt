@@ -56,6 +56,8 @@ class WebhookDelivery(
     private val clock: () -> Long = System::currentTimeMillis,
     private val validateUrl: (String) -> String? = WebhookUrl::validate,
     private val backoffMs: (attempts: Int) -> Long = ::defaultBackoffMs,
+    /** Told the idempotency key of each item that leaves the queue, and whether the server accepted it. */
+    private val onFinished: (key: String, accepted: Boolean) -> Unit = { _, _ -> },
 ) {
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val _status = MutableStateFlow(WebhookStatus(pending = queue.size()))
@@ -122,6 +124,7 @@ class WebhookDelivery(
             when (val outcome = attempt(item, cfg)) {
                 Outcome.Delivered -> {
                     queue.remove(item.id)
+                    onFinished(item.key, true)
                     _status.value = _status.value.copy(
                         pending = queue.size(), lastSuccessAt = clock(), lastError = null, paused = false,
                     )
@@ -129,6 +132,7 @@ class WebhookDelivery(
                 is Outcome.Drop -> {
                     Log.w(TAG, "Dropping a transaction: ${outcome.reason}")
                     queue.remove(item.id)
+                    onFinished(item.key, false)
                     _status.value = _status.value.copy(pending = queue.size(), lastError = outcome.reason, paused = false)
                 }
                 is Outcome.Pause -> {

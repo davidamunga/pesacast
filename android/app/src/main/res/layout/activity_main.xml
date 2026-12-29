@@ -1,86 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
+    android:id="@+id/root"
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/neutral_900">
-
-    <!-- ══════════════════════════════════════════════
-         Header
-         ══════════════════════════════════════════════ -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp">
-
-        <ImageView
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:layout_marginEnd="10dp"
-            android:src="@drawable/logo"
-            android:contentDescription="@string/app_name" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/app_name"
-                android:textColor="@color/neutral_100"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="M-PESA Notifications on PC"
-                android:textColor="@color/neutral_500"
-                android:textSize="11sp" />
-
-        </LinearLayout>
-
-        <!-- Combined transport status badge -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_ble_badge"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="5dp">
-
-            <View
-                android:id="@+id/bleStatusDot"
-                android:layout_width="6dp"
-                android:layout_height="6dp"
-                android:layout_marginEnd="5dp"
-                android:background="@drawable/status_dot" />
-
-            <TextView
-                android:id="@+id/bleStatusLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/status_disconnected"
-                android:textColor="@color/neutral_100"
-                android:textSize="11sp" />
-
-        </LinearLayout>
-
-    </LinearLayout>
-
-    <!-- Header bottom border -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/neutral_700" />
+    android:background="@color/surface">
 
     <!-- ══════════════════════════════════════════════
          Tab content area (fills remaining space)
@@ -90,139 +16,12 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- ─────────────────────────────
-             TAB 0: Transactions
-             ───────────────────────────── -->
-        <LinearLayout
-            android:id="@+id/tabTransactions"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:visibility="visible">
-
-            <!-- Disconnect banner: shown whenever no transport is active -->
-            <LinearLayout
-                android:id="@+id/bannerNotConnected"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@color/neutral_850"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="9dp"
-                android:visibility="visible">
-
-                <!-- Amber status dot -->
-                <View
-                    android:layout_width="6dp"
-                    android:layout_height="6dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/status_dot"
-                    android:backgroundTint="@color/status_warning" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/banner_no_connection"
-                    android:textColor="@color/neutral_400"
-                    android:textSize="11sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnBannerConnect"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="28dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="10dp"
-                    android:text="@string/banner_connect_action"
-                    android:textColor="@color/green_600"
-                    android:textSize="11sp"
-                    app:cornerRadius="6dp" />
-
-            </LinearLayout>
-
-            <!-- Banner separator -->
-            <View
-                android:id="@+id/bannerDivider"
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/neutral_700"
-                android:visibility="visible" />
-
-            <!-- Transactions content (recycler OR empty state) -->
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1">
-
-                <!-- Empty state — centered, shown when list is empty -->
-                <LinearLayout
-                    android:id="@+id/emptyState"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="40dp"
-                    android:paddingBottom="48dp"
-                    android:visibility="visible">
-
-                    <ImageView
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:layout_marginBottom="20dp"
-                        android:src="@drawable/ic_empty_transactions"
-                        android:contentDescription="@null" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:gravity="center"
-                        android:text="@string/no_transactions_title"
-                        android:textColor="@color/neutral_100"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvEmptyBody"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="28dp"
-                        android:gravity="center"
-                        android:lineSpacingExtra="3dp"
-                        android:text="@string/no_transactions_disconnected"
-                        android:textColor="@color/neutral_500"
-                        android:textSize="13sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnConnectFromEmpty"
-                        style="@style/Widget.Material3.Button"
-                        android:layout_width="wrap_content"
-                        android:layout_height="44dp"
-                        android:paddingHorizontal="24dp"
-                        android:text="@string/cta_setup_connection"
-                        android:textSize="13sp"
-                        app:cornerRadius="8dp"
-                        android:visibility="visible" />
-
-                </LinearLayout>
-
-                <!-- Transaction list — shown when list is not empty -->
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/recyclerTransactions"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:paddingHorizontal="14dp"
-                    android:clipToPadding="false"
-                    android:visibility="gone" />
-
-            </FrameLayout>
-
-        </LinearLayout>
+        <include
+            android:id="@+id/panePayments"
+            layout="@layout/pane_payments" />
 
         <!-- ─────────────────────────────
-             TAB 1: Connect
+             Connect
              ───────────────────────────── -->
         <androidx.core.widget.NestedScrollView
             android:id="@+id/tabConnect"
@@ -236,15 +35,23 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
+                <TextView
+                    style="@style/Text.Title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    android:accessibilityHeading="true"
+                    android:text="@string/tab_connect" />
+
                 <!-- ── Setup checklist entry ── -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    app:cardBackgroundColor="@color/neutral_800"
+                    app:cardBackgroundColor="@color/surface"
                     app:cardCornerRadius="10dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="@color/neutral_700"
+                    app:strokeColor="@color/border"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -264,7 +71,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/setup_open"
-                                android:textColor="@color/neutral_100"
+                                android:textColor="@color/text_primary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -272,7 +79,7 @@
                                 android:id="@+id/tvSetupSummary"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/neutral_400"
+                                android:textColor="@color/text_muted"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -292,10 +99,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    app:cardBackgroundColor="@color/neutral_800"
+                    app:cardBackgroundColor="@color/surface"
                     app:cardCornerRadius="10dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="@color/neutral_700"
+                    app:strokeColor="@color/border"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -311,7 +118,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/bluetooth_le"
-                            android:textColor="@color/neutral_100"
+                            android:textColor="@color/text_primary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -327,7 +134,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/status_disconnected"
-                            android:textColor="@color/neutral_400"
+                            android:textColor="@color/text_muted"
                             android:textSize="12sp" />
 
                     </LinearLayout>
@@ -338,10 +145,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    app:cardBackgroundColor="@color/neutral_800"
+                    app:cardBackgroundColor="@color/surface"
                     app:cardCornerRadius="10dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="@color/neutral_700"
+                    app:strokeColor="@color/border"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -364,7 +171,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="@string/wifi_transport"
-                                android:textColor="@color/neutral_100"
+                                android:textColor="@color/text_primary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -380,7 +187,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/status_disconnected"
-                                android:textColor="@color/neutral_400"
+                                android:textColor="@color/text_muted"
                                 android:textSize="12sp" />
 
                         </LinearLayout>
@@ -397,7 +204,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="@string/wifi_enable"
-                                android:textColor="@color/neutral_100"
+                                android:textColor="@color/text_primary"
                                 android:textSize="13sp" />
 
                             <com.google.android.material.materialswitch.MaterialSwitch
@@ -420,7 +227,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="1dp"
                                 android:layout_marginBottom="20dp"
-                                android:background="@color/neutral_700" />
+                                android:background="@color/border" />
 
                             <!-- IP Address -->
                             <TextView
@@ -428,7 +235,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginBottom="4dp"
                                 android:text="@string/your_ip"
-                                android:textColor="@color/neutral_500"
+                                android:textColor="@color/text_muted"
                                 android:textSize="9sp"
                                 android:textAllCaps="true"
                                 android:letterSpacing="0.12" />
@@ -446,7 +253,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
                                     android:fontFamily="monospace"
-                                    android:textColor="@color/neutral_100"
+                                    android:textColor="@color/text_primary"
                                     android:textSize="22sp"
                                     android:textStyle="bold"
                                     android:text="@string/ip_unavailable" />
@@ -460,7 +267,7 @@
                                     android:paddingHorizontal="10dp"
                                     android:text="@string/copy_ip"
                                     android:textSize="11sp"
-                                    android:textColor="@color/neutral_400"
+                                    android:textColor="@color/text_muted"
                                     app:cornerRadius="6dp" />
 
                                 <com.google.android.material.button.MaterialButton
@@ -472,7 +279,7 @@
                                     android:paddingHorizontal="10dp"
                                     android:text="@string/share_ip"
                                     android:textSize="11sp"
-                                    android:textColor="@color/neutral_400"
+                                    android:textColor="@color/text_muted"
                                     app:cornerRadius="6dp" />
 
                             </LinearLayout>
@@ -483,7 +290,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginBottom="4dp"
                                 android:text="@string/pairing_token"
-                                android:textColor="@color/neutral_500"
+                                android:textColor="@color/text_muted"
                                 android:textSize="9sp"
                                 android:textAllCaps="true"
                                 android:letterSpacing="0.12" />
@@ -500,7 +307,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:fontFamily="monospace"
-                                    android:textColor="@color/neutral_300"
+                                    android:textColor="@color/text_primary"
                                     android:textSize="12sp"
                                     android:maxLines="1"
                                     android:singleLine="true"
@@ -530,7 +337,7 @@
                                     android:paddingHorizontal="10dp"
                                     android:text="@string/copy_token"
                                     android:textSize="11sp"
-                                    android:textColor="@color/neutral_400"
+                                    android:textColor="@color/text_muted"
                                     app:cornerRadius="6dp" />
 
                                 <com.google.android.material.button.MaterialButton
@@ -542,7 +349,7 @@
                                     android:paddingHorizontal="10dp"
                                     android:text="@string/share_token"
                                     android:textSize="11sp"
-                                    android:textColor="@color/neutral_400"
+                                    android:textColor="@color/text_muted"
                                     app:cornerRadius="6dp" />
 
                             </LinearLayout>
@@ -552,7 +359,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginBottom="20dp"
                                 android:text="@string/pairing_token_hint"
-                                android:textColor="@color/neutral_500"
+                                android:textColor="@color/text_muted"
                                 android:textSize="11sp" />
 
                             <com.google.android.material.button.MaterialButton
@@ -571,7 +378,7 @@
                                 android:layout_height="36dp"
                                 android:layout_marginTop="4dp"
                                 android:text="@string/regenerate_token"
-                                android:textColor="@color/neutral_500"
+                                android:textColor="@color/text_muted"
                                 android:textSize="12sp"
                                 app:cornerRadius="6dp" />
 
@@ -588,7 +395,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
                                     android:text="@string/wifi_port"
-                                    android:textColor="@color/neutral_600"
+                                    android:textColor="@color/text_muted"
                                     android:textSize="11sp" />
 
                                 <TextView
@@ -596,7 +403,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:fontFamily="monospace"
-                                    android:textColor="@color/neutral_600"
+                                    android:textColor="@color/text_muted"
                                     android:textSize="11sp" />
 
                             </LinearLayout>
@@ -611,10 +418,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    app:cardBackgroundColor="@color/neutral_800"
+                    app:cardBackgroundColor="@color/surface"
                     app:cardCornerRadius="10dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="@color/neutral_700"
+                    app:strokeColor="@color/border"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -629,7 +436,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/webhook_title"
-                            android:textColor="@color/neutral_100"
+                            android:textColor="@color/text_primary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -639,7 +446,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="@string/webhook_status_off"
-                            android:textColor="@color/neutral_400"
+                            android:textColor="@color/text_muted"
                             android:textSize="12sp" />
 
                         <TextView
@@ -647,7 +454,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:textColor="@color/neutral_400"
+                            android:textColor="@color/text_muted"
                             android:textSize="12sp"
                             android:visibility="gone" />
 
@@ -662,7 +469,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="@string/webhook_enable"
-                                android:textColor="@color/neutral_100"
+                                android:textColor="@color/text_primary"
                                 android:textSize="13sp" />
 
                             <com.google.android.material.materialswitch.MaterialSwitch
@@ -677,7 +484,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="12dp"
                             android:text="@string/webhook_note"
-                            android:textColor="@color/neutral_400"
+                            android:textColor="@color/text_muted"
                             android:textSize="11sp" />
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -692,7 +499,7 @@
                                 android:layout_height="wrap_content"
                                 android:inputType="textUri"
                                 android:maxLines="1"
-                                android:textColor="@color/neutral_100"
+                                android:textColor="@color/text_primary"
                                 android:textSize="13sp" />
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -710,7 +517,7 @@
                                 android:layout_height="wrap_content"
                                 android:inputType="textPassword"
                                 android:maxLines="1"
-                                android:textColor="@color/neutral_100"
+                                android:textColor="@color/text_primary"
                                 android:textSize="13sp" />
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -728,7 +535,7 @@
                                 android:layout_height="wrap_content"
                                 android:inputType="textPassword"
                                 android:maxLines="1"
-                                android:textColor="@color/neutral_100"
+                                android:textColor="@color/text_primary"
                                 android:textSize="13sp" />
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -750,10 +557,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    app:cardBackgroundColor="@color/neutral_800"
+                    app:cardBackgroundColor="@color/surface"
                     app:cardCornerRadius="10dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="@color/neutral_700"
+                    app:strokeColor="@color/border"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -767,7 +574,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="10dp"
                             android:text="@string/settings"
-                            android:textColor="@color/neutral_100"
+                            android:textColor="@color/text_primary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -782,7 +589,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="@string/mirror_to_desktop"
-                                android:textColor="@color/neutral_100"
+                                android:textColor="@color/text_primary"
                                 android:textSize="13sp" />
 
                             <com.google.android.material.materialswitch.MaterialSwitch
@@ -797,7 +604,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
                             android:layout_marginVertical="10dp"
-                            android:background="@color/neutral_700" />
+                            android:background="@color/border" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnTest"
@@ -824,7 +631,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/footer_made_by"
-                        android:textColor="@color/neutral_600"
+                        android:textColor="@color/text_muted"
                         android:textSize="11sp" />
 
                     <TextView
@@ -832,7 +639,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:textColor="@color/neutral_600"
+                        android:textColor="@color/text_muted"
                         android:textSize="11sp" />
 
                 </LinearLayout>
@@ -846,7 +653,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/neutral_700" />
+        android:background="@color/border" />
 
     <!-- ══════════════════════════════════════════════
          Bottom Navigation
@@ -855,7 +662,8 @@
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/neutral_850"
+        android:background="@color/surface"
+        app:elevation="0dp"
         app:itemTextColor="@color/bottom_nav_item_color"
         app:itemIconTint="@color/bottom_nav_item_color"
         app:labelVisibilityMode="labeled"

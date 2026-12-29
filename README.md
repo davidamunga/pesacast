@@ -59,7 +59,7 @@ sequenceDiagram
 
 ```
 pesacast/
-├── android/        # Android app — SMS interception, transports, phone webhook, setup checklist
+├── android/        # Android app — SMS interception, payment history, transports, phone webhook, setup checklist
 ├── desktop/        # Desktop app — Tauri (Rust) + React frontend
 ├── docs/           # Architecture, wire format, webhook guide and schema, setup guides, ADRs
 ├── examples/       # Reference webhook receiver (Python)

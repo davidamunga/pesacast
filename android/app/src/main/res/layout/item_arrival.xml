@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="12dp">
+    <LinearLayout
+        android:id="@+id/card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:background="@drawable/bg_arrival"
+        android:orientation="vertical"
+        android:padding="20dp">
+        <TextView
+            style="@style/Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/just_now"
+            android:textColor="@color/brand"
+            app:fontFamily="@font/inter_bold"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/amount"
+            style="@style/Text.Title"
+            android:layout_width="match_parent"
+            android:layout_height="56sp"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textColor="@color/brand"
+            app:autoSizeMaxTextSize="44sp"
+            app:autoSizeMinTextSize="24sp"
+            app:autoSizeTextType="uniform"
+            android:layout_marginTop="4dp" />
+        <TextView
+            android:id="@+id/party"
+            style="@style/Text.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+        <TextView
+            android:id="@+id/detail"
+            style="@style/Text.Detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+    </LinearLayout>
+</FrameLayout>

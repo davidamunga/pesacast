@@ -3,6 +3,7 @@ package com.pesacast.android.util
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.pesacast.android.payments.SmsAccessLog
 import com.pesacast.android.webhook.KeystoreSecretCipher
 import com.pesacast.android.webhook.SecretCipher
 
@@ -43,6 +44,17 @@ class PreferencesManager(
         get() = if (prefs.contains(KEY_SETUP_TEST)) prefs.getBoolean(KEY_SETUP_TEST, false) else null
         set(value) = prefs.edit { if (value == null) remove(KEY_SETUP_TEST) else putBoolean(KEY_SETUP_TEST, value) }
 
+    // Payments (ADR-0016)
+    /** When a desktop was last connected; a desktop unused for a while is not reported as missing. */
+    var desktopLastConnectedAt: Long
+        get() = prefs.getLong(KEY_DESKTOP_LAST, 0L)
+        set(value) = prefs.edit { putLong(KEY_DESKTOP_LAST, value) }
+
+    val smsAccess = SmsAccessLog(
+        get = { key -> if (prefs.contains(key)) prefs.getLong(key, 0L) else null },
+        put = { key, value -> prefs.edit { if (value == null) remove(key) else putLong(key, value) } },
+    )
+
     // WiFi transport
     var wifiEnabled: Boolean
         get() = prefs.getBoolean(KEY_WIFI_ENABLED, false)
@@ -81,6 +93,7 @@ class PreferencesManager(
         private const val KEY_SETUP_OEM_ACK = "setup_oem_ack"
         private const val KEY_SETUP_TEST = "setup_last_test_passed"
         private const val KEY_WIFI_TOKEN_RESET = "wifi_token_reset_notice"
+        private const val KEY_DESKTOP_LAST = "desktop_last_connected"
         private const val KEY_WIFI_PORT    = "wifi_port"
 
         // Legacy keys — not removed to avoid data loss on upgrade

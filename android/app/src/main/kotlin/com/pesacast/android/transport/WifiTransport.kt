@@ -49,6 +49,9 @@ class WifiTransport(private val context: Context) {
     private val pendingQueue = ArrayDeque<String>()
     private val queueLock = Any()
 
+    /** Set once by [TransportManager]; told what happened to each transaction. */
+    var listener: DeliveryListener? = null
+
     // MARK: - Public API
 
     fun start(token: String, port: Int = WIFI_DEFAULT_PORT) {
@@ -96,7 +99,8 @@ class WifiTransport(private val context: Context) {
         }
         server = null
         authenticatedClients.clear()
-        synchronized(queueLock) { pendingQueue.clear() }
+        val dropped = synchronized(queueLock) { pendingQueue.toList().also { pendingQueue.clear() } }
+        dropped.forEach { listener?.lost(it) }
         _error.value = null
         _state.value = TransportState.Disconnected
         Log.i(TAG, "WiFi transport stopped")
@@ -111,12 +115,12 @@ class WifiTransport(private val context: Context) {
         if (openClients.isEmpty()) {
             Log.d(TAG, "WiFi: no authenticated clients — queuing")
             synchronized(queueLock) {
-                if (pendingQueue.size >= MAX_PENDING) pendingQueue.removeFirst()
+                if (pendingQueue.size >= MAX_PENDING) listener?.lost(pendingQueue.removeFirst())
                 pendingQueue.addLast(json)
             }
             return
         }
-        server?.sendToAuthenticated(json)
+        sendNow(json)
         Log.d(TAG, "WiFi: sent transaction to ${openClients.size} client(s)")
     }
 
@@ -166,7 +170,11 @@ class WifiTransport(private val context: Context) {
         val pending = synchronized(queueLock) {
             pendingQueue.toList().also { pendingQueue.clear() }
         }
-        for (json in pending) server?.sendToAuthenticated(json)
+        pending.forEach(::sendNow)
+    }
+
+    private fun sendNow(json: String) {
+        if (server?.sendToAuthenticated(json) == true) listener?.sent(json) else listener?.lost(json)
     }
 
     // MARK: - Token generation
@@ -236,14 +244,21 @@ internal class PesaCastWsServer(
         }
     }
 
-    /** Sends [json] to every authenticated client as an encrypted record. */
-    fun sendToAuthenticated(json: String) {
+    /** Sends [json] to every authenticated client as an encrypted record. False if none was reachable. */
+    fun sendToAuthenticated(json: String): Boolean {
         val bytes = json.toByteArray(Charsets.UTF_8)
+        var sent = false
         for (client in authenticatedClients) {
             if (!client.isOpen) continue
             val session = sessions[client] ?: continue
-            client.send(session.seal(bytes))
+            try {
+                client.send(session.seal(bytes))
+                sent = true
+            } catch (_: org.java_websocket.exceptions.WebsocketNotConnectedException) {
+                // Closed between the check and the send; the client reconnects on its own.
+            }
         }
+        return sent
     }
 
     override fun onMessage(conn: WebSocket, message: String) {

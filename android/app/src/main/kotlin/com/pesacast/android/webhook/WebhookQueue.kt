@@ -23,6 +23,8 @@ class WebhookQueue(
     private val maxItems: Int = 500,
     private val maxAgeMs: Long = 7L * 24 * 60 * 60 * 1000,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Told about each item given up on because it got too old or the queue was full. */
+    private val onDiscarded: (QueuedWebhook) -> Unit = {},
 ) {
     private val gson = Gson()
     private val type = object : TypeToken<MutableList<QueuedWebhook>>() {}.type
@@ -34,7 +36,7 @@ class WebhookQueue(
 
     @Synchronized fun add(item: QueuedWebhook) {
         if (items.any { it.key == item.key }) return // already waiting; retries of the same SMS
-        while (items.size >= maxItems) items.removeAt(0)
+        while (items.size >= maxItems) onDiscarded(items.removeAt(0))
         items.add(item)
         save()
     }
@@ -54,10 +56,12 @@ class WebhookQueue(
     /** Drops items older than the retention period. Returns how many were removed. */
     @Synchronized fun purgeExpired(): Int {
         val cutoff = now() - maxAgeMs
-        val before = items.size
-        items.removeAll { it.enqueuedAt < cutoff }
-        if (items.size != before) save()
-        return before - items.size
+        val expired = items.filter { it.enqueuedAt < cutoff }
+        if (expired.isEmpty()) return 0
+        items.removeAll(expired)
+        save()
+        expired.forEach(onDiscarded)
+        return expired.size
     }
 
     @Synchronized fun clear() {

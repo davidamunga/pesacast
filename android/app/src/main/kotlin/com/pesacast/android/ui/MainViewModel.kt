@@ -8,23 +8,37 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pesacast.android.model.MpesaTransaction
+import com.pesacast.android.payments.HomeKind
+import com.pesacast.android.payments.HomeMonitor
+import com.pesacast.android.payments.HomeSnapshot
+import com.pesacast.android.payments.PaymentRow
+import com.pesacast.android.payments.PaymentRows
 import com.pesacast.android.transport.TransportManager
 import com.pesacast.android.transport.TransportState
 import com.pesacast.android.transport.WifiTransport
 import com.pesacast.android.util.PreferencesManager
-import com.pesacast.android.util.TransactionStore
 import com.pesacast.android.webhook.TestResult
 import com.pesacast.android.webhook.WebhookConfig
 import com.pesacast.android.webhook.WebhookStatus
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import java.net.Inet4Address
 
+private const val HOME_TICK_MS = 15_000L
+private const val SERVICE_START_GRACE_MS = 1_500L
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val prefs = PreferencesManager(app)
@@ -39,12 +53,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val wifiError: StateFlow<String?> = transport.wifi.error
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Merged BLE + WiFi state — drives the app-bar summary badge. */
-    val combinedState: StateFlow<TransportState> = transport.combinedState
-        .stateIn(viewModelScope, SharingStarted.Eagerly, TransportState.Disconnected)
+    private val homeRefresh = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    val transactions: StateFlow<List<MpesaTransaction>> = TransactionStore.transactions
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** The Payments tab. Collected only while it is on screen, so nothing ticks in the background. */
+    val home: Flow<Pair<HomeSnapshot, List<PaymentRow>>> =
+        HomeMonitor(app).snapshots(tickMs = HOME_TICK_MS, refresh = homeRefresh)
+            .mapLatest { snapshot ->
+                // The service needs a moment to start with the app; do not flash "stopped" meanwhile.
+                if (snapshot.status.kind == HomeKind.Stopped) delay(SERVICE_START_GRACE_MS)
+                snapshot to PaymentRows.build(snapshot.payments, snapshot.gap, snapshot.at)
+            }
+            .flowOn(Dispatchers.Default)
+
+    /** Re-reads permissions and settings, which do not announce their changes. */
+    fun refreshHome() {
+        homeRefresh.tryEmit(Unit)
+    }
 
     // MARK: - Webhook (ADR-0013)
 

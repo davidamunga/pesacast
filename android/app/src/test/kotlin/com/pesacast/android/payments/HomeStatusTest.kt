@@ -1,0 +1,95 @@
+package com.pesacast.android.payments
+
+import com.pesacast.android.model.MpesaTransaction
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class HomeStatusTest {
+    private val now = 1_800_000_000_000L
+    private val fine = HomeInputs(
+        smsGranted = true, serviceRunning = true, online = true, desktopInUse = true, desktopConnected = true,
+        serverOn = true, serverCredentialsUnreadable = false, serverFailing = false,
+    )
+
+    private fun payment(ref: String, vararg d: Pair<Destination, Delivery>) = Payment(
+        MpesaTransaction(direction = "received", amount = 1.0, from = "X", ref = ref, time = "2026-12-29T10:55:00+03:00", balance = 1.0),
+        receivedAt = now, deliveries = d.toMap(),
+    )
+    private fun sent(at: Long = now) = Delivery(DeliveryState.Sent, at)
+    private val waiting = Delivery(DeliveryState.Waiting, now)
+    private fun notSent(at: Long = now) = Delivery(DeliveryState.NotSent, at, NotSentReason.Refused)
+    private fun state(vararg p: Payment, unread: Int = 0) = PaymentsState(p.toList(), List(unread) { now })
+    private fun kind(i: HomeInputs, s: PaymentsState = state(payment("A"))) = HomeStatus.of(i, s, now).kind
+
+    private val waitingServer = state(payment("A", Destination.Server to waiting))
+    private val waitingDesktop = state(payment("A", Destination.Desktop to waiting))
+
+    @Test
+    fun `without sms access nothing else matters`() {
+        assertEquals(HomeKind.SmsOff, kind(fine.copy(smsGranted = false, serviceRunning = false), state(unread = 3)))
+    }
+
+    @Test
+    fun `an unread message is never hidden behind working`() {
+        val s = HomeStatus.of(fine, state(payment("A", Destination.Server to sent()), unread = 2), now)
+        assertEquals(HomeKind.Unread, s.kind)
+        assertEquals(2, s.count)
+    }
+
+    @Test
+    fun `a phone that only uses the server is working, not disconnected`() {
+        val serverOnly = fine.copy(desktopInUse = false, desktopConnected = false)
+        val s = HomeStatus.of(serverOnly, state(payment("A", Destination.Server to sent(5))), now)
+        assertEquals(HomeKind.Working, s.kind)
+        assertEquals(5L, s.lastSentAt)
+        assertEquals(setOf(Destination.Server), s.lastSentTo)
+    }
+
+    @Test
+    fun `a failing server is reported only while something waits for it`() {
+        val failing = fine.copy(serverFailing = true)
+        assertEquals(HomeKind.ServerFailing, kind(failing, waitingServer))
+        assertEquals(HomeKind.Working, kind(failing))
+        assertEquals("sending normally takes a moment", HomeKind.Working, kind(fine, waitingServer))
+    }
+
+    @Test
+    fun `offline matters only when there is a server to reach`() {
+        assertEquals(HomeKind.Offline, kind(fine.copy(online = false)))
+        assertEquals(HomeKind.Working, kind(fine.copy(online = false, serverOn = false)))
+    }
+
+    @Test
+    fun `an absent computer matters only when a payment waits for it`() {
+        val away = fine.copy(desktopConnected = false)
+        assertEquals(HomeKind.ComputerAway, kind(away, waitingDesktop))
+        assertEquals(HomeKind.Working, kind(away))
+        assertEquals("a computer no longer in use is not missed", HomeKind.Working, kind(away.copy(desktopInUse = false), waitingDesktop))
+    }
+
+    @Test
+    fun `a payment that failed for good is reported for a day and can be opened`() {
+        val s = HomeStatus.of(fine, state(payment("A", Destination.Server to notSent())), now)
+        assertEquals(HomeKind.NotDelivered, s.kind)
+        assertEquals("A@2026-12-29T10:55:00+03:00", s.paymentKey)
+        val old = now - 25L * 60 * 60 * 1000
+        assertEquals(HomeKind.Working, kind(fine, state(payment("A", Destination.Server to notSent(old)))))
+    }
+
+    @Test
+    fun `a server whose saved token was lost is not silently off`() {
+        assertEquals(HomeKind.ServerCredentialsLost, kind(fine.copy(serverOn = false, serverCredentialsUnreadable = true)))
+    }
+
+    @Test
+    fun `no destination is said plainly, and an empty history is ready`() {
+        assertEquals(HomeKind.PhoneOnly, kind(fine.copy(serverOn = false, desktopInUse = false, desktopConnected = false)))
+        assertEquals(HomeKind.Ready, kind(fine, state()))
+    }
+
+    @Test
+    fun `working without any delivery yet claims none`() {
+        assertNull(HomeStatus.of(fine, state(payment("A")), now).lastSentAt)
+    }
+}

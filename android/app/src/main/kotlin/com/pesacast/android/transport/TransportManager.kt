@@ -5,7 +5,11 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import android.util.Log
+import com.google.gson.Gson
 import com.pesacast.android.model.MpesaTransaction
+import com.pesacast.android.payments.Destination
+import com.pesacast.android.payments.NotSentReason
+import com.pesacast.android.payments.PaymentStore
 import com.pesacast.android.setup.EndToEnd
 import com.pesacast.android.setup.EndToEndSummary
 import com.pesacast.android.setup.WebhookOutcome
@@ -16,6 +20,7 @@ import com.pesacast.android.webhook.TestResult
 import com.pesacast.android.webhook.UrlConnectionPoster
 import com.pesacast.android.webhook.WebhookConfig
 import com.pesacast.android.webhook.WebhookDelivery
+import com.pesacast.android.webhook.WebhookPayload
 import com.pesacast.android.webhook.WebhookQueue
 import com.pesacast.android.webhook.WebhookSettings
 import java.io.File
@@ -26,8 +31,18 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 private const val TAG = "TransportManager"
+
+/** Told by a desktop link whether each transaction's JSON went out or was given up on. */
+interface DeliveryListener {
+    fun sent(json: String)
+    fun lost(json: String)
+}
+
+/** A desktop that has not connected for this long is not reported as missing. */
+private const val DESKTOP_IN_USE_MS = 7L * 24 * 60 * 60 * 1000
 
 /** Combined connection state across BLE and WiFi transports. */
 sealed class TransportState {
@@ -48,17 +63,39 @@ class TransportManager(private val context: Context) {
     private val prefs = PreferencesManager(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val ble = BleTransport(context)
-    val wifi = WifiTransport(context)
+    /** Payment history, updated here as deliveries succeed or fail (ADR-0016). */
+    val payments = PaymentStore.getInstance(context)
+
+    private val desktopListener = object : DeliveryListener {
+        override fun sent(json: String) {
+            WebhookPayload.idempotencyKey(json)?.let { payments.markSent(it, Destination.Desktop) }
+        }
+
+        override fun lost(json: String) {
+            WebhookPayload.idempotencyKey(json)?.let {
+                payments.markNotSent(it, Destination.Desktop, NotSentReason.Interrupted)
+            }
+        }
+    }
+
+    val ble = BleTransport(context).also { it.listener = desktopListener }
+    val wifi = WifiTransport(context).also { it.listener = desktopListener }
 
     /** Optional HTTPS webhook sink, independent of the desktop transports (ADR-0013). */
     val webhookSettings = WebhookSettings(context)
     val deviceId = DeviceId(context)
     val webhook = WebhookDelivery(
-        queue = WebhookQueue(File(context.filesDir, "webhook-queue.json")),
+        queue = WebhookQueue(
+            File(context.filesDir, "webhook-queue.json"),
+            onDiscarded = { payments.markNotSent(it.key, Destination.Server, NotSentReason.Expired) },
+        ),
         config = ::currentWebhookConfig,
         poster = UrlConnectionPoster(),
         scope = scope,
+        onFinished = { key, accepted ->
+            if (accepted) payments.markSent(key, Destination.Server)
+            else payments.markNotSent(key, Destination.Server, NotSentReason.Refused)
+        },
     )
 
     /**
@@ -76,6 +113,23 @@ class TransportManager(private val context: Context) {
         }
     }.stateIn(scope, SharingStarted.Eagerly, TransportState.Disconnected)
 
+    init {
+        scope.launch {
+            var wasConnected = false
+            combinedState.collect { state ->
+                val connected = state is TransportState.Connected
+                if (connected || wasConnected) prefs.desktopLastConnectedAt = System.currentTimeMillis()
+                wasConnected = connected
+            }
+        }
+    }
+
+    /** True if a desktop is connected or was recently, so a payment that does not reach it matters. */
+    fun desktopInUse(): Boolean = prefs.mirroringEnabled && (
+        combinedState.value is TransportState.Connected ||
+            System.currentTimeMillis() - prefs.desktopLastConnectedAt < DESKTOP_IN_USE_MS
+        )
+
     private fun grantedPermissions(): Set<String> =
         PermissionPlan.bluetoothPermissions(Build.VERSION.SDK_INT)
             .filter { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
@@ -83,15 +137,21 @@ class TransportManager(private val context: Context) {
 
     // MARK: - Lifecycle
 
+    /**
+     * Safe to call again while running (the activity does, on every resume): a live desktop link is
+     * left alone, because restarting it would disconnect the desktop and drop what waits for it.
+     */
     fun start() {
-        if (PermissionPlan.evaluate(grantedPermissions(), Build.VERSION.SDK_INT).bluetoothGranted) {
+        if (ble.state.value is TransportState.Connected) {
+            Log.d(TAG, "BLE already connected")
+        } else if (PermissionPlan.evaluate(grantedPermissions(), Build.VERSION.SDK_INT).bluetoothGranted) {
             Log.i(TAG, "Starting BLE transport")
             ble.start()
         } else {
             // Without Bluetooth permissions the BLE APIs throw SecurityException; keep the rest running.
             Log.w(TAG, "Bluetooth permissions not granted: BLE transport not started")
         }
-        applyWifiSettings()
+        if (!prefs.wifiEnabled || wifi.state.value is TransportState.Disconnected) applyWifiSettings()
         // Deliver anything left in the webhook queue from before a restart or reboot.
         if (webhookSettings.enabled) webhook.kick()
     }
@@ -151,6 +211,34 @@ class TransportManager(private val context: Context) {
     fun sendWebhookTest(config: WebhookConfig): TestResult = webhook.sendTest(config.withDeviceIdIfMissing(deviceId.get()))
 
     // MARK: - Sending
+
+    /** Saves a payment read from an SMS, then sends it wherever the user has turned on. */
+    fun deliver(txn: MpesaTransaction, phone: String?) {
+        val mirror = prefs.mirroringEnabled
+        val server = webhookSettings.enabled
+        payments.add(txn, phone, buildSet {
+            if (desktopInUse()) add(Destination.Desktop)
+            if (server) add(Destination.Server)
+        })
+        if (mirror) sendTransaction(txn)
+        // Persisted before this returns; the sender delivers it from the service process.
+        if (server) webhook.enqueue(Gson().toJson(txn))
+    }
+
+    /** Sends one saved payment to one destination again. Receivers drop repeats by reference and time. */
+    fun resend(key: String, destination: Destination) {
+        val txn = payments.find(key)?.txn ?: return
+        when (destination) {
+            Destination.Server -> if (webhookSettings.enabled) {
+                payments.markWaiting(key, destination)
+                webhook.enqueue(Gson().toJson(txn))
+            }
+            Destination.Desktop -> if (prefs.mirroringEnabled) {
+                payments.markWaiting(key, destination)
+                sendTransaction(txn)
+            }
+        }
+    }
 
     fun sendTransaction(txn: MpesaTransaction) {
         Log.d(TAG, "sendTransaction — fanning out to active transports")

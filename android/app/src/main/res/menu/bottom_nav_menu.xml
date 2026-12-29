@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:id="@+id/nav_transactions"
+        android:id="@+id/nav_payments"
         android:icon="@drawable/ic_nav_transactions"
-        android:title="@string/tab_transactions" />
+        android:title="@string/tab_payments" />
     <item
         android:id="@+id/nav_connect"
         android:icon="@drawable/ic_nav_connect"

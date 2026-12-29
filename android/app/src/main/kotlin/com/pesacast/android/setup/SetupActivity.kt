@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.pesacast.android.R
+import com.pesacast.android.ui.padForSystemBars
 import com.pesacast.android.databinding.ActivitySetupBinding
 import com.pesacast.android.databinding.ItemSetupStepBinding
 import com.pesacast.android.service.MirrorService
@@ -54,6 +55,7 @@ class SetupActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySetupBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.padForSystemBars()
         binding.recyclerSteps.layoutManager = LinearLayoutManager(this)
         binding.recyclerSteps.adapter = adapter
         binding.btnRunTest.setOnClickListener { runTest() }
