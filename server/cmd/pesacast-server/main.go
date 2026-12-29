@@ -38,6 +38,11 @@ Usage: pesacast-server <command>
   setup-link   Print a new link for setting up PesaCast
   reset-owner  Print a link that sets a new password for the owner
       --email jane@example.com         needed if there are several owners
+  backup       Make a backup now. The server also makes one every night (not with Postgres)
+  restore      Put a backup in the place of the database. Stop the server first
+      pesacast-2026-12-29-0300.db      a file, or the name of one that the server keeps
+      --key secret.key                 the key that belongs to it, if this server has another
+      --new-key                        if that key is lost. Every phone must be connected again
   health       Check that the server on this computer works
   version      Print the version
 
@@ -70,7 +75,7 @@ func run(ctx context.Context, args, environ []string, stdout, stderr io.Writer) 
 		command = args[0]
 	} else if len(args) > 2 && args[0] == "number" && args[1] == "add" {
 		command = "number add"
-	} else if len(args) > 0 && args[0] == "reset-owner" {
+	} else if len(args) > 0 && (args[0] == "reset-owner" || args[0] == "restore") {
 		command = args[0]
 	}
 	finish := func(err error) int {
@@ -89,6 +94,10 @@ func run(ctx context.Context, args, environ []string, stdout, stderr io.Writer) 
 		return finish(newSetupLink(ctx, environ, stdout))
 	case "reset-owner":
 		return finish(resetOwner(ctx, args[1:], environ, stdout))
+	case "backup":
+		return finish(backUpNow(ctx, environ, stdout))
+	case "restore":
+		return finish(restore(ctx, args[1:], environ, stdout))
 	case "health":
 		return finish(health(ctx, environ))
 	case "version", "--version":
@@ -120,6 +129,7 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 	}
 	defer db.Close()
 	go tidy(ctx, db, log)
+	go backUpNightly(ctx, db, log)
 
 	ln, err := net.Listen("tcp", cfg.Listen)
 	if err != nil {

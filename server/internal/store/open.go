@@ -18,6 +18,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"syscall"
 
 	"github.com/jackc/pgx/v5"
@@ -57,6 +59,10 @@ type Store struct {
 	visiting bool // beside a running server, without the lock
 	watching watchers
 
+	dir       string // the data folder
+	backingUp sync.Mutex
+	problem   atomic.Pointer[error] // of the last backup
+
 	conn *sql.Conn // used only by the writer, once it runs
 	jobs chan job
 	quit chan struct{}
@@ -69,7 +75,7 @@ func Open(ctx context.Context, o Options) (_ *Store, err error) {
 	if err := os.MkdirAll(o.DataDir, 0o700); err != nil {
 		return nil, fmt.Errorf("could not make the data folder: %w", err)
 	}
-	s := &Store{jobs: make(chan job), quit: make(chan struct{}), done: make(chan struct{})}
+	s := &Store{dir: o.DataDir, jobs: make(chan job), quit: make(chan struct{}), done: make(chan struct{})}
 	defer func() {
 		if err != nil {
 			s.release()
@@ -107,22 +113,17 @@ func Open(ctx context.Context, o Options) (_ *Store, err error) {
 }
 
 func (s *Store) openSQLite(dir string, visit bool) error {
-	lock, err := os.OpenFile(filepath.Join(dir, "pesacast.lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	lock, inUse, err := lockFolder(dir)
 	if err != nil {
-		return fmt.Errorf("could not write in the data folder: %w", err)
+		return err
 	}
 	s.lockFile = lock
-	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		if !errors.Is(err, syscall.EWOULDBLOCK) {
-			return fmt.Errorf("could not lock the data folder: %w", err)
-		}
-		if !visit {
-			return ErrInUse
-		}
-		s.visiting = true
+	if inUse && !visit {
+		return ErrInUse
 	}
+	s.visiting = inUse
 
-	path, err := filepath.Abs(filepath.Join(dir, "pesacast.db"))
+	path, err := filepath.Abs(filepath.Join(dir, databaseFile))
 	if err != nil {
 		return err
 	}
@@ -148,6 +149,25 @@ func (s *Store) openSQLite(dir string, visit bool) error {
 	}
 	s.db.SetMaxOpenConns(8)
 	return nil
+}
+
+const (
+	databaseFile = "pesacast.db"
+	lockName     = "pesacast.lock"
+)
+
+// lockFolder is unlocked by closing the file. inUse means that another program has the lock.
+func lockFolder(dir string) (f *os.File, inUse bool, err error) {
+	f, err = os.OpenFile(filepath.Join(dir, lockName), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, false, fmt.Errorf("could not write in the data folder: %w", err)
+	}
+	err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+	if err != nil && !errors.Is(err, syscall.EWOULDBLOCK) {
+		f.Close()
+		return nil, false, fmt.Errorf("could not lock the data folder: %w", err)
+	}
+	return f, err != nil, nil
 }
 
 func (s *Store) openPostgres(address string) error {
@@ -269,6 +289,32 @@ func (s *Store) checkKey(ctx context.Context, path string) error {
 		return fmt.Errorf("the key file %s belongs to another database. Put back the one that was made with this database", path)
 	}
 	return nil
+}
+
+const publicAddress = "public_address"
+
+// PublicAddress is where phones reach the server, as an owner entered it, or empty.
+func (s *Store) PublicAddress(ctx context.Context) (address string, err error) {
+	err = s.queryRow(ctx, `SELECT value FROM settings WHERE name = ?`, publicAddress).Scan(&address)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return address, err
+}
+
+func (s *Store) SetPublicAddress(ctx context.Context, address string) error {
+	return s.write(ctx, func(t tx) error {
+		return t.exec(`INSERT INTO settings (name, value) VALUES (?, ?)
+			ON CONFLICT (name) DO UPDATE SET value = excluded.value`, publicAddress, address)
+	})
+}
+
+// Kind is sqlite or postgres.
+func (s *Store) Kind() string {
+	if s.postgres {
+		return "postgres"
+	}
+	return "sqlite"
 }
 
 // Ping says whether the database answers.

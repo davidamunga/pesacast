@@ -29,5 +29,5 @@ services:
       - server
 
 volumes:
-  data: # the database and the key that protects its secrets
+  data: # the database, its backups, and the key that protects its secrets
   caddy: # certificates

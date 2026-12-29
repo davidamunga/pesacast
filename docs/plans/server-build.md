@@ -207,7 +207,8 @@ Four short experiments. Code is thrown away; results are written at the end of t
 - Who got a payment waits for release 3.
 
 **PR 2.4, Businesses, Numbers, Settings, Your account.** The top menu. Adding a number shows the address, token and secret to copy by hand, until release 3 replaces that with a QR code. Rename, replace, remove. 7 and 30 day periods.
-- Built, except **Settings**.
+- Built. **Settings** has the backups, the key, the public address and the version. How long to keep payments stays in PR 7.1, and the activity log in the stronger accounts release.
+- **Backup and restore moved here from PR 7.1**, because a server that holds real payments should not wait for them. See ADR-0022.
 - **Pause moves to release 3.** It only holds deliveries, and there are none before that, so the button would do nothing.
 - A new phone replaces the old one at its first contact, not before. A replacement that is never finished loses nothing.
 - The token and secret are in the page's memory only. Whoever closes it too early starts *Connect phone* again and gets new ones.
@@ -220,7 +221,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 ## Release 3: phones
 
-**PR 3.1, server side.** Codes, `/pair`, `/connect`, deliveries for phones, online state. Subscribers screens. `balance` becomes optional in the schema and protocol. ADR-0022.
+**PR 3.1, server side.** Codes, `/pair`, `/connect`, deliveries for phones, online state. Subscribers screens. `balance` becomes optional in the schema and protocol. ADR-0023.
 - Tests: connection cut between save and confirm (sent again, shown once); offline for an hour; removed while offline; two connections with one token (newest wins); a code used twice at the same moment (one succeeds).
 
 **PR 3.2, Android: choose and pair.** The first-launch question, scan or type a code, check and join. *Send to your server* fills the existing server settings through the same test-before-enabling step as today, so that safety rule stays in one place.
@@ -273,7 +274,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 ## Release 7: ready for others
 
-**PR 7.1, looking after data.** Backup at 3 AM keeping 7, download, `restore`, payment limits by age. SQLite only: on Postgres the page points to `pg_dump` or your provider. Restore is tested by doing it, including with the wrong key.
+**PR 7.1, looking after data.** Payment limits by age. Backup and restore were built in PR 2.4.
 **PR 7.2, releasing.** Images for amd64 and arm64 on GHCR, binaries for Linux and macOS, signed checksums, *a new version is out* (no usage data sent).
 **PR 7.3, guides.** Docker, Cloudflare Tunnel, updating, moving house. Website pages. The guides warn against putting `/in/` behind a login page or a redirect, because **the phone deletes a payment that is redirected**.
 
