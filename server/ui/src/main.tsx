@@ -11,6 +11,7 @@ import { AddNumber, ConnectPhone, EditNumber, RemoveNumber } from "./pages/numbe
 import { OneNumber } from "./pages/numbers/one"
 import { OnePayment } from "./pages/payment"
 import { isFilter, Payments, type Filter } from "./pages/payments"
+import { ChangeAddress, DownloadBackup, Settings } from "./pages/settings"
 import { FirstBusiness, Setup } from "./pages/setup"
 import { CantSignIn, Reset, SignIn } from "./pages/sign-in"
 import { CannotReach, NeedsHttps, NotFound, Waiting } from "./pages/states"
@@ -82,6 +83,9 @@ const router = createRouter({
     page("/account/name", () => <Inside about="you">{(h) => <ChangeName person={h.person} />}</Inside>),
     page("/account/email", () => <Inside about="you">{(h) => <ChangeEmail person={h.person} />}</Inside>),
     page("/account/password", () => <Inside about="you">{(h) => <ChangePassword person={h.person} />}</Inside>),
+    page("/settings", () => <Inside about="you">{() => <Settings />}</Inside>),
+    page("/settings/address", () => <Inside about="you">{() => <ChangeAddress />}</Inside>),
+    page("/settings/backups/$backup", () => <Inside about="you">{() => <DownloadBackup />}</Inside>),
     page("/setup", () => <For state="setup"><Setup /></For>),
     page("/setup/business", () => <For state="signed_in"><FirstBusiness /></For>),
     page("/sign-in", () => <For state="signed_out"><SignIn /></For>),

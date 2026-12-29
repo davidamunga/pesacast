@@ -27,7 +27,7 @@ test("adds a number and its phone, from nothing to a payment", async ({ page, se
   await press(page, "Continue")
 
   await title(page, "Enter this on the phone")
-  await expect(page.getByText("PESACAST_PUBLIC_URL")).toBeVisible() // this server has no address for phones
+  await expect(page.getByText("Phones only accept an address that starts with https://")).toBeVisible() // this server has no address for phones
   await press(page, "Copy access token")
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await token(page))
   await look(page, "number-connect")

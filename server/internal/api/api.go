@@ -18,11 +18,12 @@ import (
 )
 
 type Options struct {
-	Log   *slog.Logger
-	In    http.Handler // takes payments
-	Store *store.Store
-	Pages http.Handler // the admin's pages
-	// PublicURL is the server's own address, or empty.
+	Log     *slog.Logger
+	In      http.Handler // takes payments
+	Store   *store.Store
+	Pages   http.Handler // the admin's pages
+	Version string
+	// PublicURL is the server's own address from the environment, or empty.
 	PublicURL string
 	// Proxies are believed when they say where a request came from.
 	Proxies []netip.Prefix

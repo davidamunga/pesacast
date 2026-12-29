@@ -69,13 +69,9 @@ func Load(environ []string) (Config, []string, error) {
 		}
 		c.Listen = v
 	}
-	if v := strings.TrimSuffix(env["PESACAST_PUBLIC_URL"], "/"); v != "" {
-		// The phone app refuses http://. A path would hide /in/ from a proxy that does not remove it.
-		u, err := url.Parse(v)
-		if err != nil || u.Scheme != "https" || u.Hostname() == "" || v != "https://"+u.Host {
-			return Config{}, unknown, errors.New("PESACAST_PUBLIC_URL must look like https://pay.example.co.ke")
-		}
-		c.PublicURL = v
+	var err error
+	if c.PublicURL, err = PublicURL(env["PESACAST_PUBLIC_URL"]); err != nil {
+		return Config{}, unknown, fmt.Errorf("PESACAST_PUBLIC_URL %w", err)
 	}
 	c.DataDir = cmp.Or(env["PESACAST_DATA_DIR"], "data")
 	c.SecretKeyFile = cmp.Or(env["PESACAST_SECRET_KEY_FILE"], filepath.Join(c.DataDir, "secret.key"))
@@ -99,6 +95,19 @@ func Load(environ []string) (Config, []string, error) {
 		c.TrustedProxies = append(c.TrustedProxies, p)
 	}
 	return c, unknown, nil
+}
+
+// PublicURL checks an address where phones reach the server, and tidies it. Empty stays empty.
+func PublicURL(v string) (string, error) {
+	if v = strings.TrimSuffix(strings.TrimSpace(v), "/"); v == "" {
+		return "", nil
+	}
+	// The phone app refuses http://. A path would hide /in/ from a proxy that does not remove it.
+	u, err := url.Parse(v)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || v != "https://"+u.Host {
+		return "", errors.New("must look like https://pay.example.co.ke")
+	}
+	return v, nil
 }
 
 func checkListen(v string) error {

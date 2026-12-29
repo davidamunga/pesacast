@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router"
 import { cloneElement, useEffect, type ReactElement, type ReactNode } from "react"
 import type { Business, Person } from "../api"
 import logo from "../logo.png"
-import { Back, Check, Money, Phone } from "./icons"
+import { Back, Check, Gear, Money, Phone } from "./icons"
 import { Title } from "./page"
 import { Picker } from "./ui/picker"
 
@@ -42,7 +42,7 @@ export function Frame({ person, business, all, children }: { person: Person; bus
             <Initials name={person.name} />
           </Link>
         </div>
-        {business && <Menu business={business.id} />}
+        {business && <Menu business={business.id} owner={person.role === "owner"} />}
       </header>
       {children}
     </div>
@@ -54,11 +54,10 @@ const everything = "all"
 // Without it, the router marks the links to every page above this one as the current page.
 const exactly = { exact: true }
 
-function Menu({ business }: { business: string }) {
-  // Which part of a business the address is about. Your account is about none.
-  const part = useLocation({ select: ({ pathname }) => (pathname.startsWith("/b/") ? (pathname.split("/")[3] ?? "payments") : "") })
+function Menu({ business, owner }: { business: string; owner: boolean }) {
+  // Which part of a business the address is about. Settings are around all of them, and your account is about none.
+  const part = useLocation({ select: ({ pathname }) => (pathname.startsWith("/b/") ? (pathname.split("/")[3] ?? "payments") : pathname.startsWith("/settings") ? "settings" : "") })
   const tab = (name: string) => ({
-    params: { business },
     activeOptions: exactly,
     "aria-current": part === name ? ("page" as const) : undefined,
     className:
@@ -66,14 +65,20 @@ function Menu({ business }: { business: string }) {
   })
   return (
     <nav aria-label="Menu" className="flex gap-1 rounded-[14px] bg-track p-1">
-      <Link to="/b/$business" {...tab("payments")}>
+      <Link to="/b/$business" params={{ business }} {...tab("payments")}>
         <span className="hidden sm:block"><Money /></span>
         Payments
       </Link>
-      <Link to="/b/$business/numbers" {...tab("numbers")}>
+      <Link to="/b/$business/numbers" params={{ business }} {...tab("numbers")}>
         <span className="hidden sm:block"><Phone /></span>
         Numbers
       </Link>
+      {owner && (
+        <Link to="/settings" {...tab("settings")}>
+          <span className="hidden sm:block"><Gear /></span>
+          Settings
+        </Link>
+      )}
     </nav>
   )
 }

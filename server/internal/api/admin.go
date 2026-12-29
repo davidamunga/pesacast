@@ -36,6 +36,8 @@ type admin struct {
 	// Wrong passwords count against the network they come from and the account they are for. An
 	// account is never locked: a browser that signed in to it before has its own tries.
 	byNetwork, byAccount, byBrowser auth.Limit
+
+	confirmed confirmations
 }
 
 // A handler returns what to send as JSON, nil for an empty 204, or written.
@@ -59,6 +61,12 @@ func (a *admin) routes() map[string]handler {
 		"GET /api/account/devices":             a.self(a.devices),
 		"DELETE /api/account/devices":          a.self(a.signOutOthers),
 		"DELETE /api/account/devices/{device}": a.self(a.signOutDevice),
+
+		"POST /api/account/confirm":  a.self(a.confirmYou),
+		"GET /api/settings":          a.owner(a.settings),
+		"POST /api/settings/address": a.ownerSelf(a.changeAddress),
+		"POST /api/backups":          a.owner(a.backUp),
+		"GET /api/backups/{backup}":  a.ownerSelf(a.download),
 
 		"PATCH /api/businesses/{business}":                         a.of(a.renameBusiness),
 		"POST /api/businesses/{business}/numbers":                  a.of(a.addNumber),
@@ -230,16 +238,19 @@ func (a *admin) who(r *http.Request) (store.Person, error) {
 }
 
 func (a *admin) owner(next handler) handler {
-	return func(w http.ResponseWriter, r *http.Request) (any, error) {
-		p, err := a.who(r)
-		if err != nil {
-			return nil, err
-		}
+	return a.ownerSelf(func(w http.ResponseWriter, r *http.Request, _ store.Person) (any, error) {
+		return next(w, r)
+	})
+}
+
+// ownerSelf is for an owner's route that has to know which owner asks.
+func (a *admin) ownerSelf(next func(w http.ResponseWriter, r *http.Request, p store.Person) (any, error)) handler {
+	return a.self(func(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
 		if p.Role != store.Owner {
 			return nil, errNotOwner
 		}
-		return next(w, r)
-	}
+		return next(w, r, p)
+	})
 }
 
 func (a *admin) session(_ http.ResponseWriter, r *http.Request) (any, error) {

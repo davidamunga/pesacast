@@ -6,6 +6,8 @@ export const businesses = queryOptions({ queryKey: ["businesses"], queryFn: () =
 
 export const devices = queryOptions({ queryKey: ["devices"], queryFn: () => ask("get", "/api/account/devices") })
 
+export const settings = queryOptions({ queryKey: ["settings"], queryFn: () => ask("get", "/api/settings") })
+
 export const queries = new QueryClient({
   // Signed out somewhere else, or after a long time: look again, and the page follows.
   queryCache: new QueryCache({

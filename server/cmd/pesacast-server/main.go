@@ -137,7 +137,7 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 	}
 	handler, err := api.New(api.Options{
 		Log: log, In: &ingest.Handler{Store: db, Log: log, Now: time.Now}, Store: db, Pages: ui.Handler(),
-		PublicURL: cfg.PublicURL, Proxies: cfg.TrustedProxies, Now: time.Now, Stopping: ctx.Done(),
+		Version: version, PublicURL: cfg.PublicURL, Proxies: cfg.TrustedProxies, Now: time.Now, Stopping: ctx.Done(),
 	})
 	if err != nil {
 		return err
