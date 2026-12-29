@@ -1,0 +1,27 @@
+---
+import logo from "../assets/logo.png";
+import { ISSUES, RELEASES, REPO } from "../links";
+interface Props { wide?: boolean }
+const columns: [string, [string, string][]][] = [
+  ["Use it", [["Set up a phone", "/docs/phone"], ["Get the desktop app", "/docs/desktop"], ["Set up a server", "/docs/server"], ["Phones that work", "/phones"]]],
+  ["Build with it", [["Webhook guide", "/docs/webhook"], ["API", "/docs/api"], ["Use an AI assistant", "/docs/ai-assistant"], ["Source code", REPO]]],
+  ["About", [["Security", "/security"], ["Ask a question", ISSUES], ["What changed", RELEASES]]],
+];
+---
+<footer class="site-footer">
+  <div class:list={["wrap", { wide: Astro.props.wide }]}>
+    <div class="about">
+      <img src={logo.src} alt="PesaCast" width="44" height="44">
+      <p>Free software under the MIT licence by <a href="https://davidamunga.com">David Amunga</a>. Not made by, or connected to, Safaricom. <span class="nb">M-PESA</span> is a trademark of Safaricom PLC.</p>
+      <p>No cookies and no tracking on this site.</p>
+    </div>
+    <nav aria-label="All pages">
+      {columns.map(([title, links]) => (
+        <div>
+          <p>{title}</p>
+          {links.map(([label, href]) => <a href={href}>{label}</a>)}
+        </div>
+      ))}
+    </nav>
+  </div>
+</footer>

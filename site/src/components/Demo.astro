@@ -1,0 +1,70 @@
+---
+import logo from "../assets/logo.png";
+import { coming, earlier } from "../payments";
+import Icon from "./Icon.astro";
+const first = coming[0];
+const rows = [{ ...first, amount: `+${first.amount}` }, ...earlier];
+// data-show names a field of the payment. The script fills it in again for each new payment.
+---
+<div class="demo" data-demo>
+  <div class="demo-message">
+    <div class="sms">
+      <p class="sms-from"><Icon name="chat" />A message from MPESA, on the phone</p>
+      <p class="sms-text"><mark data-show="code">{first.code}</mark> Confirmed. You have received <mark>Ksh<span data-show="amount">{first.amount}</span>.00</mark> from <mark data-show="name">{first.name}</mark> on <mark>29/12/26 at <span data-show="time">{first.time}</span></mark>. New <span class="nb">M-PESA</span> balance is Ksh<span data-show="balance">{first.balance}</span>.00.</p>
+    </div>
+    <div class="demo-next">
+      <button class="needs-js" type="button" data-next>Send another payment</button>
+      <span>Simplified, with invented names.</span>
+    </div>
+  </div>
+  <p class="sr" role="status" data-said></p>
+  <div class="demo-out">
+    <div class="tab-list needs-js" role="group" aria-label="Where the payment shows">
+      <button type="button" aria-pressed="true"><Icon name="monitor" />Shop computer</button>
+      <button type="button" aria-pressed="false"><Icon name="globe" />Browser</button>
+      <button type="button" aria-pressed="false"><Icon name="code" />Your software</button>
+    </div>
+    <div class="panel">
+      <div class="toast" data-arrive>
+        <img src={logo.src} alt="" width="40" height="40">
+        <div><p>KES <span data-show="amount">{first.amount}</span> received</p><p data-show="name">{first.name}</p></div>
+      </div>
+      <ul class="list" data-list>
+        {rows.map((r) => (
+          <li><span>{r.name}<small>{r.code} at {r.time}</small></span><b class={r.amount.startsWith("+") ? undefined : "out"}>{r.amount}</b></li>
+        ))}
+      </ul>
+      <p class="panel-how">With the desktop app, over Bluetooth or the shop’s Wi-Fi.</p>
+    </div>
+    <div class="panel" hidden>
+      <div class="browser">
+        <p class="browser-bar"><Icon name="globe" size={16} />pay.yourshop.co.ke</p>
+        <div class="latest" data-arrive>
+          <span class="latest-icon"><Icon name="rings" size={34} /></span>
+          <div>
+            <p>Latest payment, <span data-show="time">{first.time}</span></p>
+            <p class="latest-amount">KES <span data-show="amount">{first.amount}</span></p>
+            <p class="latest-name" data-show="name">{first.name}</p>
+            <p>Shop phone, <span data-show="code">{first.code}</span></p>
+          </div>
+        </div>
+        <p class="today">Received today <b>KES <span data-show="total">{first.total}</span></b></p>
+      </div>
+      <p class="panel-how">With a PesaCast server, which you run yourself.</p>
+    </div>
+    <div class="panel" hidden>
+      <pre class="sample" data-arrive>POST /pesacast
+X-PesaCast-Signature: v1=5257…
+
+"direction": <b>"received"</b>,
+"amount": <b><span data-show="plain">{first.amount.replace(",", "")}</span>.00</b>,
+"currency": <b>"KES"</b>,
+"from": <b>"<span data-show="name">{first.name}</span>"</b>,
+"ref": <b>"<span data-show="code">{first.code}</span>"</b></pre>
+      <p class="panel-how">From the phone, the desktop app or your server.</p>
+    </div>
+  </div>
+</div>
+<script>
+  import "../scripts/demo";
+</script>

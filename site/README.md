@@ -1,71 +1,53 @@
-# The PesaCast website
+# The PesaCast website and docs
 
-Plain HTML and one stylesheet, built with Vite. No JavaScript in the output, no cookies, nothing loaded from other websites. Design context: [.impeccable.md](../.impeccable.md).
+Built with [Astro](https://astro.build) as plain HTML files. No cookies, no tracking, and nothing loaded from other websites. The few scripts are our own small files, and every page can be read without them. Why it is built this way: [ADR-0026](../docs/adr/0026-website-with-astro.md). How it should look and sound: [.impeccable.md](../.impeccable.md).
 
-| File | Page |
+| Where | What |
 |---|---|
-| `index.html` | What it does, what it does not do, where data goes, and the two paths (set up / build on it) |
-| `start.html` | Setting up a phone, step by step |
-| `phones.html` | What has been tested, what to expect from phones that stop background apps |
-| `faq.html` | Questions people ask first |
-| `developers.html` | The webhook: request, signature, retry rules, links to the schema and reference receiver |
-| `security.html` | What the app can see, where data goes, what is stored, what has not been reviewed |
-| `404.html` | Not found |
-| `public/_headers` | Security headers (a strict Content-Security-Policy) for Cloudflare Pages and Netlify |
-| `assets/` | Stylesheet, logo, and self-hosted fonts (see `assets/fonts/FONTS.md` for licences) |
+| `src/content/docs/` | The docs, one Markdown file per page. `src/docs.ts` has the order of the menu |
+| `src/content/pages/` | Phones, and Security |
+| `src/pages/index.astro` | The homepage. `src/payments.ts` has the invented payments of its demo |
+| `src/scripts/` | The demo, tabs, copy buttons and the page finder |
+| `src/markdown.mjs` | Turns code, notes and tables in Markdown into our own boxes |
+| `public/` | Icons, security headers, redirects of old addresses |
+| `tests/` | Browser tests, and the small server they use |
 
 ## Run it
 
 ```bash
 pnpm install                          # once, from the repo root
-pnpm --filter pesacast-site dev       # http://localhost:5173, reloads on edit
+pnpm --filter pesacast-site dev       # http://localhost:4321, reloads on edit
 ```
+
+Astro needs Node 22 or newer.
 
 ## Build and check
 
 ```bash
 pnpm --filter pesacast-site build     # writes site/dist
-pnpm --filter pesacast-site preview   # serve the built site locally
-python3 site/check.py                 # checks site/dist
+python3 site/check.py                 # links, anchors, headers, code samples
+pnpm --filter pesacast-site test      # in real browsers
 ```
 
-The check fails if a page loses its title, description or single `h1`, if any link or file is broken, or if the output contains anything the Content-Security-Policy forbids: scripts, inline styles, or resources from other sites. CI builds and checks on every pull request.
+The browser tests need `pnpm --filter pesacast-site exec playwright install chromium firefox webkit` once. They send the headers of `public/_headers`, so anything that the policy blocks fails them. For one browser only, add `--project wide`, `phone`, `firefox`, `safari` or `iphone`.
 
-## Links, icons and social previews
+## Write a docs page
 
-Every page gets its icons, Open Graph and Twitter card tags from `vite.config.js`, using the page's own title and description. The preview image is `public/og.png` (1200 by 630); its source is `design/og.html`, a plain page you can open with the dev server and screenshot at that size when the headline changes.
+1. Add `src/content/docs/<name>.md` with `title`, `description` and `intro`. The page's address is `/docs/<name>`.
+2. Add the name to the menu in `src/docs.ts`. The build fails if you forget it.
 
-Crawlers and link previews need absolute addresses. Build with the real address and the build adds canonical links, absolute image addresses, `sitemap.xml` and a `Sitemap:` line in `robots.txt`:
+Code can have a name, and blocks that follow each other can be tabs: ` ```js title="server.mjs" tab="Node" `. With `prose`, the text wraps. A quote (`>`) becomes a warning. Keep lines of code within 80 characters.
 
-```bash
-SITE_URL=https://your.domain pnpm --filter pesacast-site build
-```
+The webhook and API samples are also in [docs/server/integrate.md](../docs/server/integrate.md). Change both; `check.py` compares them.
 
-Without `SITE_URL` the image path is relative, which is fine for local work but will not unfurl on social sites. Set it as an environment variable in your host's build settings.
+Each docs page is also built as plain Markdown (`/docs/<name>.md`) and listed in `/llms.txt`, for AI assistants.
 
-## For people building a receiver
+## The picture for shared links
 
-`developers.html` has a prompt to paste into an AI assistant, and `public/llms.txt` lists the spec files for tools that look for one. Both point at files on `main`, so update them if those files move.
+`public/og.png` is 1200 by 630. Its source is `design/og.html`: open it in a browser of that size and save a picture.
 
-## Publish
+## Put it online
 
-**Vercel.** Import the repository, then set:
+Any host for static files works: build with `pnpm --filter pesacast-site build` and publish `site/dist`. The host has to serve `/docs/webhook` from `docs/webhook.html`. Cloudflare and Netlify read `public/_headers` and `public/_redirects`. Vercel reads `vercel.json`, which must say the same.
 
-| Setting | Value |
-|---|---|
-| Root Directory | `site` |
-| Include source files outside of the Root Directory | on (the lockfile lives at the repo root) |
-| Environment variable | `SITE_URL` = your final address, with `https://` |
-
-Framework, build command and output directory come from `site/vercel.json`, which also carries the security headers (Vercel does not read `_headers`). Keep the two in sync; `check.py` fails if the policies differ. To avoid rebuilds on Android or desktop commits, set Ignored Build Step to `git diff --quiet HEAD^ HEAD -- . ../pnpm-lock.yaml`.
-
-**Other hosts.**
-
-Any static host works. On Cloudflare Pages: build command `pnpm --filter pesacast-site build`, output directory `site/dist`. `public/_headers` is copied into the output and picked up automatically. Nothing here publishes the site by itself.
-
-## Editing
-
-Edit the HTML pages. The header and footer are shared: `vite.config.js` replaces the `<!--site:header-->` and `<!--site:footer-->` markers in every page, so change the navigation there once.
-
-Keep the tone: short sentences, honest about limits, no hype. Every claim should be something the code or the docs already say; when a claim depends on a release that is not out yet, say so on the page, and remove the note once the release is out.
-
+Addresses in the pages start with `https://pesacast.com`. For another address, set `SITE_URL` when you build.

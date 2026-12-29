@@ -1,10 +1,10 @@
-# Cloudflare Pages (and Netlify) read this file. The site uses no scripts, no inline styles, no
-# third-party requests, so the policy can be this strict. If you add any of those, change it here.
+# Cloudflare and Netlify read this file. The pages load only our own files, and nothing inline: a
+# change here has to go into vercel.json too, and check.py compares the two.
 /*
-  Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: DENY
 
 /assets/*

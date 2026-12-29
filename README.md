@@ -64,7 +64,7 @@ pesacast/
 ├── docs/           # Architecture, wire format, webhook guide and schema, setup guides, ADRs
 ├── examples/       # Reference webhook receiver (Python)
 ├── scripts/        # Phone setup script, webhook test server, version sync
-└── site/           # The public website (Vite, no scripts in the output)
+└── site/           # The public website and docs (Astro)
 ```
 
 ---

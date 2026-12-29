@@ -1,0 +1,50 @@
+---
+import { render } from "astro:content";
+import { address, menu, plain, type Doc } from "../docs";
+import Base from "../layouts/Base.astro";
+import "../styles/prose.css";
+import "../styles/docs.css";
+import DocsMenu from "./DocsMenu.astro";
+import Icon from "./Icon.astro";
+
+interface Props { doc: Doc }
+const { doc } = Astro.props;
+const { Content, headings } = await render(doc);
+const parts = headings.filter((h) => h.depth === 2);
+const all = (await menu()).flatMap((g) => g.pages);
+const at = all.findIndex((d) => d.id === doc.id);
+const near = [["Previous", all[at - 1]], ["Next", all[at + 1]]] as const;
+---
+<Base title={`${doc.data.title} - PesaCast docs`} description={doc.data.description} wide>
+  <div class="docs"><div class="wrap wide">
+    <nav class="side" aria-label="Docs">
+      <div class="find needs-js">
+        <label class="sr" for="find">Find a page</label>
+        <Icon name="search" /><input id="find" type="search" placeholder="Find a page" autocomplete="off">
+      </div>
+      <div class="menu-wide"><DocsMenu current={doc.id} /></div>
+      <details class="menu-small"><summary>All pages</summary><DocsMenu current={doc.id} /></details>
+    </nav>
+    <main id="content" tabindex="-1">
+      <p class="sr" role="status" data-said></p>
+      <h1>{doc.data.title}</h1>
+      <p class="intro">{doc.data.intro.replaceAll("'", "’")}</p>
+      <div class="toc-small">
+        <details><summary>On this page</summary><nav aria-label="On this page">{parts.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}</nav></details>
+        <button class="copy-page needs-js" type="button" data-copy-page><Icon name="copy" size={16} /><span>Copy page for AI</span></button>
+      </div>
+      <div class="prose"><Content /></div>
+      <nav class="near" aria-label="Next and previous page">
+        {near.map(([word, d]) => d && <a href={address(d.id)}><span>{word}</span>{d.data.title}</a>)}
+      </nav>
+    </main>
+    <aside class="toc" aria-label="This page">
+      <nav aria-label="On this page"><p>On this page</p>{parts.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}</nav>
+      <button class="copy-page needs-js" type="button" data-copy-page><Icon name="copy" size={16} /><span>Copy page for AI</span></button>
+    </aside>
+  </div></div>
+  <template data-page>{plain(doc, Astro.site!)}</template>
+</Base>
+<script>
+  import "../scripts/docs";
+</script>

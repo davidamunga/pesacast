@@ -11,7 +11,7 @@ Read [CONTEXT.md](CONTEXT.md) for vocabulary and [docs/architecture.md](docs/arc
 | `desktop/` | Receives, notifies, stores, re-broadcasts | Tauri 2 (Rust) + React/TypeScript |
 | `server/` | Self-hosted server, in progress (see [ADR-0018](docs/adr/0018-self-hosted-server.md)) | Go, with React pages in `server/ui/` |
 | `docs/adr/` | Architecture decision records | Markdown |
-| `site/` | The public website (Vite multi-page, no scripts in the output; build, then `python3 site/check.py`) | HTML, CSS, Vite |
+| `site/` | The public website and docs (see [ADR-0026](docs/adr/0026-website-with-astro.md)) | Astro, Markdown, CSS |
 | `.changeset/` | Pending version bumps | Changesets |
 
 ## Commands
@@ -37,6 +37,7 @@ pnpm --filter pesacast-server test:ui          # the pages in a real browser (ru
 pnpm --filter pesacast-site build              # build the website (site/dist)
 pnpm --filter pesacast-site dev                # run the website locally
 python3 site/check.py                          # check the built site (run the build first)
+pnpm --filter pesacast-site test               # the built site in real browsers
 pnpm test:scripts                              # tests for scripts/setup-phone.sh (fake adb and curl, no phone)
 ```
 
@@ -63,6 +64,7 @@ Run the commands for every side you touched before saying work is done. Say plai
 - **Server admin API**: every `/api` route and answer is described in `docs/openapi/pesacast-server.yaml` (a test enforces it). A route needs an owner unless a test lists it as open ([ADR-0021](docs/adr/0021-server-sign-in.md)).
 - **Server `/v1` is a promise to other people's code**: add to it, never rename, remove or change a meaning ([ADR-0023](docs/adr/0023-server-webhooks-and-api.md)). The same goes for what webhooks send. Every request to an address that someone typed goes through `server/internal/deliver`, which refuses private ones when it connects.
 - **Server pages** run under a strict content security policy (`server/ui/ui.go`): no inline scripts or styles, nothing from other websites. After a change to the OpenAPI file, run `pnpm --filter pesacast-server types`.
+- **The website** loads only our own files, with nothing inline, and every page must work without scripts. The code samples in its docs are also in `docs/server/integrate.md`: change both (`site/check.py` compares them).
 - Security-sensitive defaults stay conservative: local broadcast server is off by default and refuses browser origins.
 
 ## Pull requests

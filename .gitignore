@@ -97,6 +97,8 @@ pnpm-debug.log*
 *.temp
 
 site/dist/
+site/.astro/
+site/test-results/
 
 # ──────────────────────────────────────────
 # Server (server/)

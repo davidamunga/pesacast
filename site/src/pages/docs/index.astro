@@ -1,0 +1,5 @@
+---
+import { getEntry } from "astro:content";
+import Doc from "../../components/Doc.astro";
+---
+<Doc doc={(await getEntry("docs", "index"))!} />

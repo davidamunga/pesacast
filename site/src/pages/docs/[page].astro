@@ -1,0 +1,7 @@
+---
+import { getCollection } from "astro:content";
+import Doc from "../../components/Doc.astro";
+export const getStaticPaths = async () =>
+  (await getCollection("docs", (d) => d.id !== "index")).map((doc) => ({ params: { page: doc.id }, props: { doc } }));
+---
+<Doc doc={Astro.props.doc} />

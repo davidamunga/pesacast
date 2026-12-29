@@ -3,14 +3,18 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "The PesaCast website. A static multi-page Vite site: no framework, no scripts in the output.",
+  "description": "The PesaCast website and docs: static Astro pages with a few small scripts of our own.",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "check": "python3 check.py"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "python3 check.py",
+    "test": "playwright test"
   },
   "devDependencies": {
-    "vite": "^7.0.4"
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@fontsource-variable/inter": "6.0.1",
+    "@playwright/test": "1.66.0",
+    "astro": "7.5.4"
   }
 }
