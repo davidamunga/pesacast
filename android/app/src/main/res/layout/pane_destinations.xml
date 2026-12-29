@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView
+            style="@style/Text.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/tab_destinations"
+            android:gravity="center_vertical"
+            android:minHeight="64dp"
+            android:paddingHorizontal="20dp"
+            android:accessibilityHeading="true" />
+        <TextView
+            style="@style/Text.Detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/destinations_intro"
+            android:paddingHorizontal="20dp"
+            android:paddingBottom="16dp" />
+        <LinearLayout
+            android:id="@+id/current"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/border" />
+            <include
+                android:id="@+id/computer"
+                layout="@layout/item_destination" />
+            <include
+                android:id="@+id/server"
+                layout="@layout/item_destination" />
+        </LinearLayout>
+        <TextView
+            style="@style/Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/destinations_add"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="10dp"
+            android:accessibilityHeading="true"
+            app:fontFamily="@font/inter_bold"
+            android:textStyle="bold" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/border" />
+        <include
+            android:id="@+id/addComputer"
+            layout="@layout/item_add" />
+        <include
+            android:id="@+id/addServer"
+            layout="@layout/item_add" />
+        <include
+            android:id="@+id/staffPhones"
+            layout="@layout/item_add" />
+        <LinearLayout
+            android:id="@+id/testArea"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingBottom="24dp">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTest"
+                style="@style/Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:text="@string/test_send" />
+            <TextView
+                android:id="@+id/testNote"
+                style="@style/Text.Detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/test_note"
+                android:gravity="center"
+                android:layout_marginTop="8dp" />
+            <TextView
+                android:id="@+id/testResult"
+                style="@style/Text.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone" />
+        </LinearLayout>
+        <TextView
+            style="@style/Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="10dp"
+            android:text="@string/this_phone_title"
+            android:textStyle="bold"
+            app:fontFamily="@font/inter_bold" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/border" />
+        <include
+            android:id="@+id/thisPhone"
+            layout="@layout/item_add" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

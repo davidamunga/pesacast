@@ -53,7 +53,7 @@ It lists these at the end, because no computer can do them:
 - Change your phone maker's own auto-start or background menu (Tecno, Infinix, itel, Xiaomi, Oppo, vivo, Samsung, Huawei).
 - Run the in-app end-to-end test.
 
-Open **Connect, Setup checklist** on the phone to finish.
+On the phone, open PesaCast, open **Destinations, Check this phone, Go through setup again** to finish.
 
 ## Safety
 

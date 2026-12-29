@@ -20,3 +20,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0014](0014-android-hardening.md) | Android hardening: no backup, minimal permissions, secrets encrypted at rest | Accepted |
 | [0015](0015-setup-checklist-and-provisioning.md) | Guide phone setup from inside the app, and provision it from outside | Accepted |
 | [0016](0016-payment-history-on-the-phone.md) | Keep a payment history on the phone, with the delivery result of each payment | Accepted |
+| [0017](0017-destinations-and-setup-screens.md) | Treat the desktop and the server as destinations, and open setup one step at a time | Accepted |

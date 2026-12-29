@@ -15,9 +15,6 @@
     <color name="warning">#874E00</color>
     <color name="warning_tint">#FEF4E3</color>
 
-    <!-- Status dots on Connect and Setup -->
-    <color name="status_idle">#8A918D</color>
+    <!-- Status dots -->
     <color name="status_warning">#874E00</color>
-    <color name="status_connected">#007332</color>
-    <color name="status_error">#A51F1E</color>
 </resources>

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
+import com.pesacast.android.payments.PaymentSound
 import com.pesacast.android.transport.TransportManager
 import com.pesacast.android.util.PreferencesManager
 
@@ -19,7 +20,8 @@ class SmsReceiver : BroadcastReceiver() {
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
         if (messages.isNullOrEmpty()) return
 
-        PreferencesManager(context).smsAccess.note(granted = true, now = System.currentTimeMillis())
+        val prefs = PreferencesManager(context)
+        prefs.smsAccess.note(granted = true, now = System.currentTimeMillis())
         val transport = TransportManager.getInstance(context)
 
         // Group multi-part SMS by display originating address, then join bodies
@@ -33,7 +35,8 @@ class SmsReceiver : BroadcastReceiver() {
 
             val txn = MpesaParser.parse(fullBody)
             if (txn != null) {
-                transport.deliver(txn, MpesaParser.phoneOf(fullBody))
+                val isNew = transport.deliver(txn, MpesaParser.phoneOf(fullBody))
+                if (isNew && txn.isReceived && prefs.paymentSound) PaymentSound.play(context)
             } else if (MpesaParser.mayBePayment(fullBody)) {
                 transport.payments.addUnread()
             }

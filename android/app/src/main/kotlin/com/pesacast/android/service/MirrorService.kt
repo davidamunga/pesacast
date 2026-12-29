@@ -51,6 +51,7 @@ class MirrorService : Service() {
         transport = TransportManager.getInstance(applicationContext)
         createNotificationChannel()
         _runningState.value = true
+        startedAt = System.currentTimeMillis()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -169,6 +170,10 @@ class MirrorService : Service() {
 
         private val _runningState = MutableStateFlow(false)
         val runningState: StateFlow<Boolean> = _runningState.asStateFlow()
+
+        /** When the running service was started; meaningful only while [running]. */
+        var startedAt = 0L
+            private set
 
         private const val STATUS_TICK_MS = 15L * 60 * 1000
 

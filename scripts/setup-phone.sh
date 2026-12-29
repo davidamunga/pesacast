@@ -379,7 +379,7 @@ main() {
     fi
   }
   grant android.permission.RECEIVE_SMS "SMS permission" \
-    "The SMS permission could not be granted from the computer. Open the setup checklist on the phone and allow it (Android 13+ may need App info, three dots, Allow restricted settings)."
+    "The SMS permission could not be granted from the computer. Open setup in PesaCast on the phone and allow it (Android 13+ may need App info, three dots, Allow restricted settings)."
   if [ "$DRY" = 1 ] || [ "$sdk" -ge 33 ]; then grant android.permission.POST_NOTIFICATIONS "Notification permission"; fi
   if [ "$DRY" = 1 ] || { [ "$sdk" -ge 31 ] && [ "$bluetooth" = 1 ]; }; then
     grant android.permission.BLUETOOTH_CONNECT "Bluetooth connect permission"
@@ -448,9 +448,9 @@ main() {
 
   log ""
   log "Still to do on the phone (no computer can do these):"
-  log "  - Open PesaCast, then Connect, then Setup checklist, and work down it."
-  log "  - Confirm your phone maker's auto-start / background menu if the checklist shows one."
-  log "  - Run the checklist's end-to-end test."
+  log "  - In PesaCast, open Destinations, Check this phone, Go through setup again, and work down it."
+  log "  - Confirm your phone maker's auto-start / background menu if setup shows one."
+  log "  - Send a test, the last step of setup."
   if [ $sms = 1 ] && [ $svc = 1 ]; then
     log ""
     log "All required checks passed."

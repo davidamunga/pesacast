@@ -176,8 +176,7 @@ export function WifiSection({
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                In the Android app → WiFi Transport → tap{" "}
-                <strong className="text-foreground/70">Share Pairing Info</strong>.
+                In the Android app, open Destinations → A computer, and copy the pairing token.
               </p>
             </div>
 

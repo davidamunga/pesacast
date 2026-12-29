@@ -92,4 +92,17 @@ class HomeStatusTest {
     fun `working without any delivery yet claims none`() {
         assertNull(HomeStatus.of(fine, state(payment("A")), now).lastSentAt)
     }
+
+    @Test
+    fun `an old failure does not matter once its destination is off`() {
+        val s = state(payment("A", Destination.Server to notSent()))
+        assertEquals(HomeKind.NotDelivered, kind(fine, s))
+        assertEquals(HomeKind.Working, kind(fine.copy(serverOn = false), s))
+    }
+
+    @Test
+    fun `turning a destination off is not reported as a failed delivery`() {
+        val off = Delivery(DeliveryState.NotSent, now, NotSentReason.TurnedOff)
+        assertEquals(HomeKind.Working, kind(fine, state(payment("A", Destination.Server to off))))
+    }
 }

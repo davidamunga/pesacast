@@ -53,7 +53,11 @@ data class HomeStatus(
             val waitingServer = if (i.serverOn) waitingFor(Destination.Server) else 0
             val waitingDesktop = if (i.desktopInUse) waitingFor(Destination.Desktop) else 0
             val failed = s.payments.filter { p ->
-                p.deliveries.any { (_, d) -> d.state == DeliveryState.NotSent && now - d.at < NOT_DELIVERED_MS }
+                p.deliveries.any { (to, d) ->
+                    val inUse = if (to == Destination.Server) i.serverOn else i.desktopInUse
+                    // Nothing to fix for a destination the user has turned off, now or while it waited.
+                    inUse && d.state == DeliveryState.NotSent && d.reason != NotSentReason.TurnedOff && now - d.at < NOT_DELIVERED_MS
+                }
             }
             return when {
                 !i.smsGranted -> HomeStatus(HomeKind.SmsOff)

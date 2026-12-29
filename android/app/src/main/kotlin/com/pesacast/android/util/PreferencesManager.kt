@@ -44,6 +44,25 @@ class PreferencesManager(
         get() = if (prefs.contains(KEY_SETUP_TEST)) prefs.getBoolean(KEY_SETUP_TEST, false) else null
         set(value) = prefs.edit { if (value == null) remove(KEY_SETUP_TEST) else putBoolean(KEY_SETUP_TEST, value) }
 
+    var setupLastTestAt: Long
+        get() = prefs.getLong(KEY_SETUP_TEST_AT, 0L)
+        set(value) = prefs.edit { putLong(KEY_SETUP_TEST_AT, value) }
+
+    /** Setup opens by itself once, on the first launch. */
+    var setupOpened: Boolean
+        get() = prefs.getBoolean(KEY_SETUP_OPENED, false)
+        set(value) = prefs.edit { putBoolean(KEY_SETUP_OPENED, value) }
+
+    /** The user chose to see payments on this phone without sending them anywhere. */
+    var phoneOnly: Boolean
+        get() = prefs.getBoolean(KEY_PHONE_ONLY, false)
+        set(value) = prefs.edit { putBoolean(KEY_PHONE_ONLY, value) }
+
+    /** Off by default: the phone's Messages app usually makes a sound already. */
+    var paymentSound: Boolean
+        get() = prefs.getBoolean(KEY_SOUND, false)
+        set(value) = prefs.edit { putBoolean(KEY_SOUND, value) }
+
     // Payments (ADR-0016)
     /** When a desktop was last connected; a desktop unused for a while is not reported as missing. */
     var desktopLastConnectedAt: Long
@@ -92,6 +111,10 @@ class PreferencesManager(
         private const val KEY_WIFI_TOKEN_ENC = "wifi_token_enc"
         private const val KEY_SETUP_OEM_ACK = "setup_oem_ack"
         private const val KEY_SETUP_TEST = "setup_last_test_passed"
+        private const val KEY_SETUP_TEST_AT = "setup_last_test_at"
+        private const val KEY_SETUP_OPENED = "setup_opened"
+        private const val KEY_PHONE_ONLY = "phone_only"
+        private const val KEY_SOUND = "payment_sound"
         private const val KEY_WIFI_TOKEN_RESET = "wifi_token_reset_notice"
         private const val KEY_DESKTOP_LAST = "desktop_last_connected"
         private const val KEY_WIFI_PORT    = "wifi_port"

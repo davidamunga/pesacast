@@ -1,64 +1,70 @@
 package com.pesacast.android.setup
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.ListAdapter
-import androidx.recyclerview.widget.RecyclerView
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.isVisible
+import com.google.android.material.button.MaterialButton
 import com.pesacast.android.R
-import com.pesacast.android.ui.padForSystemBars
 import com.pesacast.android.databinding.ActivitySetupBinding
 import com.pesacast.android.databinding.ItemSetupStepBinding
-import com.pesacast.android.service.MirrorService
-import com.pesacast.android.transport.TransportManager
-import com.pesacast.android.ui.MainActivity
+import com.pesacast.android.ui.AddComputerActivity
+import com.pesacast.android.ui.ServerEditActivity
+import com.pesacast.android.ui.SmsAccess
+import com.pesacast.android.ui.openSettings
+import com.pesacast.android.ui.padForSystemBars
+import com.pesacast.android.ui.runTest
+import com.pesacast.android.ui.showText
 import com.pesacast.android.util.PreferencesManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
- * The setup checklist (ADR-0015): shows what a phone still needs, in the order to do it, with a
- * button that opens the matching system screen. The decisions live in [SetupChecklist]; this class
- * only reads the phone, opens screens and shows the result.
+ * Setup (ADR-0015): what this phone still needs, one open step at a time, each with a button that
+ * opens the right system screen. The decisions live in [SetupChecklist]; this class reads the phone,
+ * opens screens and shows the result.
  */
 class SetupActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySetupBinding
-    private val adapter = StepAdapter(::onAction)
-
-    private val requestSms = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    private val prefs by lazy { PreferencesManager(this) }
+    private val sms = SmsAccess(this) { refresh() }
+    private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Android stops asking after two refusals, and the only way left is its settings.
+        if (!granted && Build.VERSION.SDK_INT >= 33 && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+            startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+            )
+        }
         refresh()
-        // "Don't ask again" (or a restricted-settings block): the only route left is App info.
-        if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.RECEIVE_SMS)) openAppInfo()
-        if (granted) startService()
     }
 
-    private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+    private val later = mutableSetOf<StepId>()
+    private var picked: StepId? = null
+    private var shown: Any? = null
+
+    /** A button of the open step. */
+    private class Action(val label: Int, val run: () -> Unit)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        savedInstanceState?.getStringArrayList(STATE_LATER)?.mapTo(later, StepId::valueOf)
+        picked = savedInstanceState?.getString(STATE_PICKED)?.let(StepId::valueOf)
         binding = ActivitySetupBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.root.padForSystemBars()
-        binding.recyclerSteps.layoutManager = LinearLayoutManager(this)
-        binding.recyclerSteps.adapter = adapter
-        binding.btnRunTest.setOnClickListener { runTest() }
+        binding.btnPayments.setOnClickListener { finish() }
+        binding.btnTestAgain.setOnClickListener { runTest(binding.btnTestAgain, binding.testResult) { refresh() } }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(STATE_LATER, later.mapTo(ArrayList()) { it.name })
+        outState.putString(STATE_PICKED, picked?.name)
     }
 
     override fun onResume() {
@@ -69,40 +75,129 @@ class SetupActivity : AppCompatActivity() {
     private fun refresh() {
         val state = AndroidDeviceState(this)
         val steps = SetupChecklist.evaluate(state)
-        val summary = SetupChecklist.summarize(steps)
-        binding.tvSetupSummary.text = getString(
-            if (summary.ready) R.string.setup_summary_ready else R.string.setup_summary_blocked,
-            summary.done, summary.total,
+        val current = SetupChecklist.current(steps, later, picked)
+        // Nothing changed: keep the buttons, their focus and any test result as they are.
+        val key = Triple(steps, current, later.toSet())
+        if (key == shown) return
+        shown = key
+
+        val done = steps.count { it.done }
+        binding.summary.showText(
+            if (done == 0) getString(R.string.setup_intro, steps.size) else getString(R.string.setup_summary, done, steps.size),
         )
-        adapter.submitList(steps.map { rowFor(it, state) })
+        binding.steps.removeAllViews()
+        steps.forEachIndexed { i, step -> addStep(i + 1, step, step.id == current, state) }
+        binding.ready.isVisible = done == steps.size
+        binding.doneArea.isVisible = current == null
+        binding.btnTestAgain.isVisible = steps.any { it.id == StepId.Test }
     }
 
-    // MARK: - Text for each step
-
-    private fun rowFor(step: SetupStep, state: DeviceState): Row {
-        val family = SetupChecklist.oemFamily(state.manufacturer)
-        val (title, body, action) = when (step.id) {
-            StepId.Sms -> Triple(getString(R.string.setup_sms_title), getString(R.string.setup_sms_body), R.string.setup_sms_action)
-            StepId.RestrictedSettings -> Triple(getString(R.string.setup_restricted_title), getString(R.string.setup_restricted_body), R.string.setup_restricted_action)
-            StepId.Notifications -> Triple(getString(R.string.setup_notifications_title), getString(R.string.setup_notifications_body), R.string.setup_notifications_action)
-            StepId.Battery -> Triple(getString(R.string.setup_battery_title), getString(R.string.setup_battery_body), R.string.setup_battery_action)
-            StepId.OemBackground -> Triple(
-                getString(R.string.setup_oem_title, state.manufacturer.replaceFirstChar { it.uppercase() }),
-                oemText(family, state.manufacturer),
-                R.string.setup_oem_action,
-            )
-            StepId.Service -> Triple(getString(R.string.setup_service_title), getString(R.string.setup_service_body), R.string.setup_service_action)
-            StepId.Delivery -> Triple(getString(R.string.setup_delivery_title), getString(R.string.setup_delivery_body), R.string.setup_delivery_action)
-            StepId.EndToEndTest -> Triple(getString(R.string.setup_test_title), getString(R.string.setup_test_body), R.string.setup_test_action)
+    private fun addStep(number: Int, step: SetupStep, open: Boolean, state: DeviceState) {
+        val row = ItemSetupStepBinding.inflate(layoutInflater, binding.steps, true)
+        val title = titleOf(step.id, state)
+        row.title.text = title
+        row.title.contentDescription = getString(R.string.setup_step_description, number, title)
+        row.number.text = number.toString()
+        row.number.isVisible = !step.done
+        row.doneIcon.isVisible = step.done
+        row.number.setBackgroundResource(if (open) R.drawable.bg_step_current else R.drawable.bg_step_todo)
+        row.number.setTextColor(ContextCompat.getColor(this, if (open) R.color.surface else R.color.text_muted))
+        row.doneIcon.setBackgroundResource(R.drawable.bg_step_done)
+        row.state.showText(
+            when {
+                step.done -> getString(R.string.setup_state_done)
+                !open && step.id in later -> getString(R.string.setup_state_later)
+                else -> null
+            },
+        )
+        row.state.setTextColor(ContextCompat.getColor(this, if (step.done) R.color.brand else R.color.warning))
+        if (open) row.title.typeface = ResourcesCompat.getFont(this, R.font.inter_bold)
+        row.expanded.isVisible = open
+        if (open) fill(row, step.id, state)
+        else if (!step.done) row.row.setOnClickListener {
+            picked = step.id
+            refresh()
         }
-        // Nothing to press once it is done (an end-to-end test can be re-run from the button below).
-        val showAction = step.status != StepStatus.Done
-        return Row(step.id, step.status, title, body, if (showAction) getString(action) else null)
     }
 
-    private fun oemText(family: OemFamily?, manufacturer: String): String {
-        val name = manufacturer.replaceFirstChar { it.uppercase() }
-        val res = when (family) {
+    private fun titleOf(id: StepId, state: DeviceState): String = when (id) {
+        StepId.Sms -> getString(R.string.setup_sms_title)
+        StepId.Notifications -> getString(R.string.setup_notifications_title)
+        StepId.Battery -> getString(R.string.setup_battery_title)
+        StepId.OemBackground -> getString(R.string.setup_oem_title, brand(state))
+        StepId.Destination -> getString(R.string.setup_destination_title)
+        StepId.Test -> getString(R.string.setup_test_title)
+    }
+
+    private fun brand(state: DeviceState) = state.manufacturer.replaceFirstChar { it.uppercase() }
+
+    private fun fill(row: ItemSetupStepBinding, id: StepId, state: DeviceState) {
+        row.body.text = when (id) {
+            StepId.Sms -> getString(R.string.setup_sms_body)
+            StepId.Notifications -> getString(R.string.setup_notifications_body)
+            StepId.Battery -> getString(R.string.setup_battery_body)
+            StepId.OemBackground -> brandHint(state)
+            StepId.Destination -> getString(R.string.setup_destination_body)
+            StepId.Test -> getString(R.string.setup_test_body)
+        }
+        val actions: List<Action?> = when (id) {
+            StepId.Sms -> listOf(
+                Action(R.string.status_allow_sms) { sms.ask() },
+                null,
+                if (SetupChecklist.smsMayBeBlocked(state)) Action(R.string.setup_sms_blocked) { open(SmsBlockedActivity::class.java) } else null,
+            )
+            StepId.Notifications -> listOf(Action(R.string.setup_notifications_action, ::askForNotifications))
+            StepId.Battery -> listOf(
+                Action(R.string.setup_battery_action) { openSettings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) },
+            )
+            StepId.OemBackground -> listOf(
+                Action(R.string.setup_oem_action) {
+                    prefs.setupOemAcknowledged = true
+                    refresh()
+                },
+            )
+            StepId.Destination -> listOf(
+                Action(R.string.add_computer_title) { open(AddComputerActivity::class.java) },
+                Action(R.string.setup_destination_server) { open(ServerEditActivity::class.java) },
+                Action(R.string.setup_destination_phone_only) {
+                    prefs.phoneOnly = true
+                    refresh()
+                },
+            )
+            StepId.Test -> listOf(Action(R.string.test_send) { testFrom(row) })
+        }
+        val buttons = listOf(row.btnPrimary, row.btnSecondary, row.btnThird)
+        buttons.forEachIndexed { i, button -> show(button, actions.getOrNull(i)) }
+        if (SetupChecklist.canWait(id)) show(row.btnThird, Action(R.string.setup_later) { putOff(id) })
+        row.warning.showText(
+            if (id == StepId.Battery || id == StepId.OemBackground) getString(R.string.setup_battery_warning) else null,
+        )
+    }
+
+    private fun show(button: MaterialButton, action: Action?) {
+        button.isVisible = action != null
+        if (action == null) return
+        button.setText(action.label)
+        button.setOnClickListener { action.run() }
+    }
+
+    private fun putOff(id: StepId) {
+        later += id
+        picked = null
+        refresh()
+    }
+
+    private fun testFrom(row: ItemSetupStepBinding) {
+        runTest(row.btnPrimary, row.warning) {
+            // The step closes once the test has passed, so repeat what happened below the list.
+            binding.testResult.setTextColor(row.warning.currentTextColor)
+            binding.testResult.showText(row.warning.text)
+            refresh()
+        }
+    }
+
+    private fun brandHint(state: DeviceState): String {
+        val hint = when (SetupChecklist.oemFamily(state.manufacturer)) {
             OemFamily.Transsion -> R.string.setup_oem_transsion
             OemFamily.Xiaomi -> R.string.setup_oem_xiaomi
             OemFamily.Oppo -> R.string.setup_oem_oppo
@@ -111,110 +206,17 @@ class SetupActivity : AppCompatActivity() {
             OemFamily.Huawei -> R.string.setup_oem_huawei
             null -> return ""
         }
-        return getString(res, name, getString(R.string.setup_menus_vary))
+        return getString(hint, brand(state), getString(R.string.setup_menus_vary))
     }
 
-    // MARK: - Actions
-
-    private fun onAction(id: StepId) {
-        when (id) {
-            StepId.Sms -> requestSms.launch(Manifest.permission.RECEIVE_SMS)
-            StepId.RestrictedSettings -> openAppInfo()
-            StepId.Notifications ->
-                if (Build.VERSION.SDK_INT >= 33) requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-            StepId.Battery -> openBatterySettings()
-            StepId.OemBackground -> {
-                PreferencesManager(this).setupOemAcknowledged = true
-                refresh()
-            }
-            StepId.Service -> startService()
-            StepId.Delivery -> openConnectTab()
-            StepId.EndToEndTest -> runTest()
-        }
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT >= 33) requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    private fun startService() {
-        if (!AndroidDeviceState(this).smsGranted) {
-            Toast.makeText(this, R.string.setup_need_sms_first, Toast.LENGTH_SHORT).show()
-            return
-        }
-        ContextCompat.startForegroundService(this, MirrorService.startIntent(this))
-        lifecycleScope.launch {
-            delay(600) // the service sets its flag once it is created
-            refresh()
-        }
-    }
+    private fun open(screen: Class<*>) = startActivity(Intent(this, screen))
 
-    private fun openAppInfo() {
-        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", packageName, null)
-        })
-    }
-
-    /** The list screen needs no permission; the direct "ignore optimisations" dialog would. */
-    private fun openBatterySettings() {
-        try {
-            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-        } catch (_: ActivityNotFoundException) {
-            openAppInfo()
-        }
-    }
-
-    private fun openConnectTab() {
-        startActivity(Intent(this, MainActivity::class.java).apply {
-            putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_CONNECT)
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        })
-    }
-
-    private fun runTest() {
-        binding.btnRunTest.isEnabled = false
-        binding.tvTestResult.visibility = View.VISIBLE
-        binding.tvTestResult.text = getString(R.string.setup_testing)
-        lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) { TransportManager.getInstance(applicationContext).runEndToEndTest() }
-            binding.btnRunTest.isEnabled = true
-            val verdict = getString(if (result.passed) R.string.setup_test_passed else R.string.setup_test_failed)
-            binding.tvTestResult.text = (listOf(verdict) + result.lines).joinToString("\n")
-            refresh()
-        }
-    }
-
-    // MARK: - List
-
-    data class Row(val id: StepId, val status: StepStatus, val title: String, val body: String, val action: String?)
-
-    private class StepAdapter(private val onAction: (StepId) -> Unit) :
-        ListAdapter<Row, StepAdapter.Holder>(object : DiffUtil.ItemCallback<Row>() {
-            override fun areItemsTheSame(a: Row, b: Row) = a.id == b.id
-            override fun areContentsTheSame(a: Row, b: Row) = a == b
-        }) {
-
-        class Holder(val binding: ItemSetupStepBinding) : RecyclerView.ViewHolder(binding.root)
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            Holder(ItemSetupStepBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-
-        override fun onBindViewHolder(holder: Holder, position: Int) {
-            val row = getItem(position)
-            val ctx = holder.binding.root.context
-            holder.binding.tvStepTitle.text = row.title
-            holder.binding.tvStepBody.text = row.body
-            holder.binding.tvStepBody.visibility = if (row.body.isBlank()) View.GONE else View.VISIBLE
-            val (stateText, colour) = when (row.status) {
-                StepStatus.Done -> R.string.setup_state_done to R.color.status_connected
-                StepStatus.Required -> R.string.setup_state_required to R.color.status_error
-                StepStatus.Recommended -> R.string.setup_state_recommended to R.color.status_warning
-                StepStatus.Manual -> R.string.setup_state_manual to R.color.status_warning
-            }
-            holder.binding.tvStepState.setText(stateText)
-            (holder.binding.stepDot.background.mutate() as? android.graphics.drawable.GradientDrawable)
-                ?.setColor(ContextCompat.getColor(ctx, colour))
-            holder.binding.btnStepAction.apply {
-                visibility = if (row.action == null) View.GONE else View.VISIBLE
-                text = row.action
-                setOnClickListener { onAction(row.id) }
-            }
-        }
+    private companion object {
+        const val STATE_LATER = "later"
+        const val STATE_PICKED = "picked"
     }
 }

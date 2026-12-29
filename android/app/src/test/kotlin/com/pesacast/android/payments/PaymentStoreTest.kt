@@ -115,4 +115,20 @@ class PaymentStoreTest {
         store().apply { addUnread(); clearUnread() }
         assertTrue(store().state.value.unread.isEmpty())
     }
+
+    @Test
+    fun `giving up on a destination leaves what was sent, and other destinations, alone`() {
+        val s = store()
+        s.add(txn("A"), null, both)
+        s.add(txn("B"), null, both)
+        s.markSent(Payment.keyOf(txn("A")), Destination.Server)
+        s.giveUp(Destination.Server, NotSentReason.TurnedOff)
+        assertEquals(DeliveryState.Sent, s.server("A")?.state)
+        assertEquals(DeliveryState.NotSent, s.server("B")?.state)
+        assertEquals(NotSentReason.TurnedOff, s.server("B")?.reason)
+        assertEquals(DeliveryState.Waiting, s.desktop("B")?.state)
+        // What the link reports as it stops must not turn the user's choice into a fault.
+        s.markNotSent(Payment.keyOf(txn("B")), Destination.Server, NotSentReason.Interrupted)
+        assertEquals(NotSentReason.TurnedOff, s.server("B")?.reason)
+    }
 }

@@ -31,14 +31,14 @@ flowchart LR
 | Component | Role |
 |---|---|
 | `sms/SmsReceiver`, `MpesaParser` | Detect and parse M-PESA SMS into `MpesaTransaction` |
-| `payments/` (`PaymentStore`, `HomeStatus`) | Payment history with a delivery result per destination, and the one status shown on Payments and in the notification. See [ADR-0016](adr/0016-payment-history-on-the-phone.md) |
+| `payments/` (`PaymentStore`, `HomeStatus`, `DestinationStatus`) | Payment history with a delivery result per destination, and the one status shown on Payments and in the notification. See [ADR-0016](adr/0016-payment-history-on-the-phone.md) |
 | `transport/TransportManager` | Owns all transports, merges their state, fans out each transaction |
 | `transport/BleTransport` | GATT peripheral: advertise, accept central, chunked notify |
 | `transport/WifiTransport` | WebSocket server, encrypted handshake keyed by the pairing token, mDNS registration (found by the desktop's `discovery.rs`) |
 | `webhook/` (`WebhookDelivery`, `WebhookQueue`, `WebhookSigner`) | Optional phone-to-server push: HTTPS only, persisted queue, backoff, HMAC signature, secrets encrypted with the Keystore. See [ADR-0013](adr/0013-phone-webhook-delivery.md) |
-| `setup/` (`SetupChecklist`, `ProvisionActivity`) | The setup checklist with its end-to-end test, and provisioning from a computer over `adb`. See [ADR-0015](adr/0015-setup-checklist-and-provisioning.md) |
+| `setup/` (`SetupChecklist`, `ProvisionActivity`) | Setup, one step at a time, ending with a test, and provisioning from a computer over `adb`. See [ADR-0015](adr/0015-setup-checklist-and-provisioning.md) and [ADR-0017](adr/0017-destinations-and-setup-screens.md) |
 | `service/MirrorService` | Foreground service that keeps transports running; `BootReceiver` restarts it |
-| `ui/` | Payments and Connect tabs; payment details, search and unreadable-message screens |
+| `ui/` | Payments and Destinations tabs; screens for a payment, a destination, adding a computer or server, and this phone's health |
 
 ## Desktop (`desktop/`)
 

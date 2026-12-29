@@ -30,8 +30,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Auto-start after device reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Haptic feedback for test notification button -->
-    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- ── Feature flags ── -->
     <!-- Optional: a phone without Bluetooth can still deliver to a webhook or over WiFi. -->
@@ -100,6 +98,27 @@
 
         <activity
             android:name=".setup.SetupActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+        <activity
+            android:name=".setup.SmsBlockedActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+        <activity
+            android:name=".ui.DestinationActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+        <activity
+            android:name=".ui.AddComputerActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+        <activity
+            android:name=".ui.ServerEditActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.ThisPhoneActivity"
             android:exported="false"
             android:parentActivityName=".ui.MainActivity" />
 
