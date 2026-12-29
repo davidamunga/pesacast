@@ -36,4 +36,4 @@ The tests include the HMAC vector that the Android tests also assert, so the two
 
 ## Before using this for real
 
-Run it behind HTTPS, add rate limiting, run it as an unprivileged user, back up the database, and remember that an SMS is not proof of payment: confirm money-moving events through Safaricom's Daraja callbacks.
+Run it behind HTTPS, add rate limiting, run it as an unprivileged user, back up the database, and remember that an SMS is not proof of payment: let a person check the M-PESA balance or statement before goods or credit are released ([why](../../docs/webhooks.md#sms-is-not-proof-of-payment)).

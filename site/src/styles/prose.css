@@ -1,0 +1,58 @@
+/* Text pages: the docs, Phones, Security */
+main h1 { margin-bottom: 14px; font-size: clamp(32px, 4vw, 44px); line-height: 1.1; letter-spacing: -0.032em; }
+.intro { max-width: 620px; margin-bottom: 24px; font-size: 19px; line-height: 1.5; color: var(--muted); }
+.band-plain { background: var(--card); border-top: 1px solid var(--line); }
+.plain { padding-block: clamp(36px, 5vw, 64px) 88px; }
+.plain > * { max-width: 720px; }
+
+.plain > .row { margin-bottom: 32px; }
+.prose > * { margin-bottom: 20px; }
+.prose img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
+.prose p, .prose ul, .prose ol { max-width: 620px; }
+.prose h2 { margin: 52px 0 14px; font-size: 26px; line-height: 1.2; letter-spacing: -0.022em; scroll-margin-top: 24px; }
+.prose > h2:first-child { margin-top: 36px; }
+.prose h3 { margin: 32px 0 8px; font-size: 20px; scroll-margin-top: 24px; }
+.prose ul { padding-left: 20px; list-style: disc; }
+.prose ol { padding-left: 24px; list-style: decimal; }
+.prose li { margin-bottom: 10px; padding-left: 4px; }
+.prose li::marker { color: var(--muted); }
+.prose li > * { margin-bottom: 10px; }
+.prose strong { font-weight: 600; }
+.prose :not(pre) > code { padding: 2px 6px; border-radius: 6px; background: var(--chosen); font: 600 0.88em var(--mono); overflow-wrap: anywhere; }
+
+.note { display: flex; gap: 12px; padding: 16px 18px; border-radius: 14px; background: #fff1d6; color: #5c2e00; font-size: 16px; }
+.note .icon { margin-top: 3px; }
+.note p + p { margin-top: 8px; }
+.note a { color: inherit; }
+.prose .note code { background: #ffe2ab; }
+
+.table { overflow-x: auto; }
+.table table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.table th, .table td { padding: 14px 20px 14px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.table th { padding-top: 0; font-size: 14px; font-weight: 600; }
+.table tr > :last-child { padding-right: 0; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table td:first-child { min-width: 120px; }
+
+.code { border-radius: 14px; background: var(--slate); color: #e8e8ee; overflow: hidden; }
+.code-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 4px 6px 0 18px; font-size: 14px; color: var(--on-slate); }
+.copy { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; min-width: 142px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: none; font-weight: 600; color: #f4f4f6; }
+.copy:hover { color: #fff; text-decoration: underline; }
+.dark .copy:focus-visible, .dark pre:focus-visible { outline-offset: -3px; }
+.code pre { padding: 4px 18px 18px; font: 14px/1.7 var(--mono); }
+.code pre code { font: inherit; }
+/* A light edge shows that there is more to scroll to. */
+.code pre:not(.prose-code) {
+  overflow-x: auto;
+  background:
+    linear-gradient(90deg, var(--slate) 40%, transparent) 0 0 / 36px 100% no-repeat local,
+    linear-gradient(270deg, var(--slate) 40%, transparent) 100% 0 / 36px 100% no-repeat local,
+    linear-gradient(90deg, #5a5a66, transparent) 0 0 / 16px 100% no-repeat scroll,
+    linear-gradient(270deg, #5a5a66, transparent) 100% 0 / 16px 100% no-repeat scroll,
+    var(--slate);
+}
+.code pre.prose-code { padding-bottom: 20px; font: 16px/1.6 Inter, system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tabs .tab-list { margin-bottom: 14px; }
+.tab-name { margin-bottom: 6px; font-weight: 600; }
+html:not(.js) .tab + .tab { margin-top: 20px; }
+.js .tab:not([data-on]) { display: none; }

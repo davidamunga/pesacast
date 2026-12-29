@@ -10,7 +10,7 @@ For developers. Your PesaCast server can give M-PESA payments to a website, a ti
 
 Most systems use both: a webhook for speed, and the API once a day to be sure that nothing is missing.
 
-> **An SMS is not proof of payment.** A message can be faked, late or missing. Before you hand over goods or credit an account by itself, confirm the payment with Safaricom's Daraja API. [More](../webhooks.md#sms-is-not-proof-of-payment).
+> **An SMS is not proof of payment.** A message can be faked, late or missing. Let a person check the M-PESA balance or statement before you hand over goods or credit an account. To do that automatically, take payments with Safaricom's Daraja API instead: it can't confirm the ones PesaCast reads. [More](../webhooks.md#sms-is-not-proof-of-payment).
 
 > **Not every message is read yet.** Payments to a phone's own M-PESA number are. The messages of business tills and paybills, with a "Utility balance", and reversals are not: such a payment does not arrive, and a payment that was reversed stays `received`. The phone app counts what it could not read.
 
@@ -113,21 +113,26 @@ import { DatabaseSync } from "node:sqlite";
 
 const SECRET = process.env.PESACAST_SECRET;
 const db = new DatabaseSync("payments.db");
-db.exec("CREATE TABLE IF NOT EXISTS payments (ref, time, direction, amount, payer, UNIQUE (ref, time, direction))");
+db.exec(`CREATE TABLE IF NOT EXISTS payments
+  (ref, time, direction, amount, payer, UNIQUE (ref, time, direction))`);
 const add = db.prepare("INSERT OR IGNORE INTO payments VALUES (?, ?, ?, ?, ?)");
 
 function real(headers, body) {
   const time = headers["x-pesacast-timestamp"] ?? "";
   const given = Buffer.from(headers["x-pesacast-signature"] ?? "");
-  const right = Buffer.from("v1=" + createHmac("sha256", SECRET).update(`${time}.`).update(body).digest("hex"));
-  return given.length === right.length && timingSafeEqual(given, right) && Math.abs(Date.now() / 1000 - Number(time)) < 300;
+  const hmac = createHmac("sha256", SECRET).update(`${time}.`).update(body);
+  const right = Buffer.from("v1=" + hmac.digest("hex"));
+  return given.length === right.length
+    && timingSafeEqual(given, right)
+    && Math.abs(Date.now() / 1000 - Number(time)) < 300;
 }
 
 function save(transactions) {
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const t of transactions) {
-      const isNew = add.run(t.ref, t.time, t.direction, t.amount, t.from).changes === 1;
+      const isNew =
+        add.run(t.ref, t.time, t.direction, t.amount, t.from).changes === 1;
       if (isNew && t.direction === "received") {
         // Mark the order as paid here, in this same database.
         console.log(`${t.from} paid ${t.amount} (${t.ref})`);
@@ -172,13 +177,16 @@ app = Flask(__name__)
 
 def db():
     c = sqlite3.connect("payments.db")
-    c.execute("CREATE TABLE IF NOT EXISTS payments (ref, time, direction, amount, payer, UNIQUE (ref, time, direction))")
+    c.execute("""CREATE TABLE IF NOT EXISTS payments
+        (ref, time, direction, amount, payer, UNIQUE (ref, time, direction))""")
     return c
 
 def real(headers, body):
     stamp = headers.get("X-PesaCast-Timestamp", "")
-    right = "v1=" + hmac.new(SECRET, stamp.encode() + b"." + body, hashlib.sha256).hexdigest()
-    return (hmac.compare_digest(headers.get("X-PesaCast-Signature", "").encode(), right.encode())
+    signed = stamp.encode() + b"." + body
+    right = "v1=" + hmac.new(SECRET, signed, hashlib.sha256).hexdigest()
+    given = headers.get("X-PesaCast-Signature", "")
+    return (hmac.compare_digest(given.encode(), right.encode())
             and abs(time.time() - int(stamp)) < 300)
 
 @app.post("/pesacast")
@@ -188,10 +196,12 @@ def pesacast():
     event = request.get_json()
     if event.get("test"):
         return "", 204
-    with db() as c:  # one transaction: if anything fails, nothing is saved and it is sent again
+    # One transaction: if anything fails, nothing is saved and it is sent again.
+    with db() as c:
         for t in event["transactions"]:
             new = c.execute("INSERT OR IGNORE INTO payments VALUES (?,?,?,?,?)",
-                            (t["ref"], t["time"], t["direction"], t["amount"], t["from"])).rowcount
+                            (t["ref"], t["time"], t["direction"],
+                             t["amount"], t["from"])).rowcount
             if new and t["direction"] == "received":
                 # Mark the order as paid here, with the same connection.
                 print(f"{t['from']} paid {t['amount']} ({t['ref']})")
@@ -205,13 +215,15 @@ def pesacast():
 
 ```php
 <?php
-http_response_code(500); // the answer until everything is saved: PHP can answer 200 after an error
+// The answer until everything is saved: PHP can answer 200 after an error.
+http_response_code(500);
 $secret = getenv('PESACAST_SECRET');
 $body = file_get_contents('php://input');
 $time = $_SERVER['HTTP_X_PESACAST_TIMESTAMP'] ?? '';
 $right = 'v1=' . hash_hmac('sha256', $time . '.' . $body, $secret);
 
-if (!hash_equals($right, $_SERVER['HTTP_X_PESACAST_SIGNATURE'] ?? '') || abs(time() - (int) $time) > 300) {
+$given = $_SERVER['HTTP_X_PESACAST_SIGNATURE'] ?? '';
+if (!hash_equals($right, $given) || abs(time() - (int) $time) > 300) {
     http_response_code(401);
     exit;
 }
@@ -223,11 +235,15 @@ if (!empty($event['test'])) {
 }
 
 $db = new PDO('sqlite:' . __DIR__ . '/payments.db');
-$db->exec('CREATE TABLE IF NOT EXISTS payments (ref, time, direction, amount, payer, UNIQUE (ref, time, direction))');
+$db->exec('CREATE TABLE IF NOT EXISTS payments
+    (ref, time, direction, amount, payer, UNIQUE (ref, time, direction))');
 $add = $db->prepare('INSERT OR IGNORE INTO payments VALUES (?, ?, ?, ?, ?)');
-$db->beginTransaction(); // if anything fails, nothing is saved, the answer is 500, and it is sent again
+// If anything fails, nothing is saved, the answer is 500, and it is sent again.
+$db->beginTransaction();
 foreach ($event['transactions'] as $t) {
-    $add->execute([$t['ref'], $t['time'], $t['direction'], $t['amount'], $t['from']]);
+    $add->execute([
+        $t['ref'], $t['time'], $t['direction'], $t['amount'], $t['from'],
+    ]);
     if ($add->rowCount() === 1 && $t['direction'] === 'received') {
         // Mark the order as paid here, with the same $db.
         error_log("{$t['from']} paid {$t['amount']} ({$t['ref']})");
@@ -316,8 +332,9 @@ If a phone also sends payments straight to you, its `Idempotency-Key` has no dir
 import json, os, time, urllib.error, urllib.request
 
 def after(seq):
-    r = urllib.request.Request(f"{os.environ['SERVER']}/v1/payments?limit=100&after={seq}",
-                               headers={"Authorization": "Bearer " + os.environ["KEY"]})
+    r = urllib.request.Request(
+        f"{os.environ['SERVER']}/v1/payments?limit=100&after={seq}",
+        headers={"Authorization": "Bearer " + os.environ["KEY"]})
     with urllib.request.urlopen(r, timeout=30) as answer:
         return json.load(answer)
 
@@ -325,7 +342,8 @@ seq = int(open("seq.txt").read()) if os.path.exists("seq.txt") else 0
 while True:
     page = after(seq)
     for p in page["payments"]:
-        print(p["seq"], p["ref"], p["direction"], p["amount"])  # save it here, with the same unique key
+        # Save it here, with the same unique key.
+        print(p["seq"], p["ref"], p["direction"], p["amount"])
     seq = page["next"]
     with open("seq.txt", "w") as f:  # only after they are saved
         f.write(str(seq))

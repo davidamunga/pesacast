@@ -1,0 +1,58 @@
+---
+import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import "../styles/site.css";
+
+interface Props {
+  title: string;
+  description: string;
+  /** The picture for shared links, and what it says. */
+  picture?: string;
+  pictureSays?: string;
+  /** Structured data for search engines, from facts.ts */
+  facts?: object[];
+  wide?: boolean;
+  hidden?: boolean;
+}
+const { title, description, facts, wide, hidden } = Astro.props;
+const { picture = "/og.png", pictureSays = "PesaCast: see M-PESA payments without holding the phone." } = Astro.props;
+const full = (path: string) => new URL(path, Astro.site).href;
+const address = full(Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/"));
+// It is data and never runs, so the security policy lets it be inline. "<" could end the element.
+const data = facts && JSON.stringify({ "@context": "https://schema.org", "@graph": facts }).replaceAll("<", "\\u003c");
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title}</title>
+    <meta name="description" content={description}>
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#f1f1f4">
+    {hidden ? <meta name="robots" content="noindex"> : <link rel="canonical" href={address}>}
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preload" as="font" type="font/woff2" href={inter} crossorigin>
+    <meta property="og:site_name" content="PesaCast">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content={address}>
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:image" content={full(picture)}>
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content={pictureSays}>
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@davidamunga_">
+    {data && <script is:inline type="application/ld+json" set:html={data} />}
+    <script is:inline src="/js.js"></script>
+  </head>
+  <body>
+    <Header wide={wide} />
+    <slot />
+    <Footer wide={wide} />
+  </body>
+</html>

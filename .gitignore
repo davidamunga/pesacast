@@ -97,6 +97,8 @@ pnpm-debug.log*
 *.temp
 
 site/dist/
+site/.astro/
+site/test-results/
 
 # ──────────────────────────────────────────
 # Server (server/)
@@ -106,3 +108,6 @@ server/data/
 server/deploy/backups/
 server/deploy/*.db
 server/deploy/secret.key
+
+# Cloudflare's tool keeps its state here
+.wrangler/

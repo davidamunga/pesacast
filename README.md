@@ -64,7 +64,7 @@ pesacast/
 ├── docs/           # Architecture, wire format, webhook guide and schema, setup guides, ADRs
 ├── examples/       # Reference webhook receiver (Python)
 ├── scripts/        # Phone setup script, webhook test server, version sync
-└── site/           # The public website (Vite, no scripts in the output)
+└── site/           # The public website and docs (Astro)
 ```
 
 ---
@@ -191,7 +191,7 @@ Menu names differ between phones and software versions, so treat the hints as gu
 
 The Android app can send each transaction to your own server, without a desktop running. Open **Destinations**, then **Your server**, fill in the address (HTTPS), an optional access token and an optional signing secret, and press **Save and send test**. If the test succeeds, the settings are saved and sending is on; if not, nothing changes. Transactions are queued on the phone and retried until your server accepts them, so use the `Idempotency-Key` header to avoid duplicates. Details and receiver examples: [docs/webhooks.md](docs/webhooks.md); decision: [ADR-0013](docs/adr/0013-phone-webhook-delivery.md).
 
-Transaction data (amounts, names, references, balances) leaves the phone when this is on, so only point it at a server you control. An SMS is not proof of payment: confirm money-moving events through Safaricom's Daraja callbacks (see [docs/webhooks.md](docs/webhooks.md#sms-is-not-proof-of-payment)). To try it quickly, use the test receiver in `scripts/webhook-test-server.mjs`.
+Transaction data (amounts, names, references, balances) leaves the phone when this is on, so only point it at a server you control. An SMS is not proof of payment: let a person check the M-PESA balance or statement before goods or credit are released (see [docs/webhooks.md](docs/webhooks.md#sms-is-not-proof-of-payment)). To try it quickly, use the test receiver in `scripts/webhook-test-server.mjs`.
 
 ---
 

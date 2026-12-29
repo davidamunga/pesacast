@@ -1,0 +1,23 @@
+---
+import logo from "../assets/logo.png";
+import { REPO } from "../links";
+interface Props { wide?: boolean }
+const path = Astro.url.pathname.replace(/\.html$/, "");
+const items = [
+  ["/#start", "Get started"],
+  ["/docs/", "Docs"],
+  ["/phones", "Phones"],
+  ["/security", "Security"],
+];
+const here = (href: string) => (href === "/docs/" ? path.startsWith("/docs") : path === href);
+---
+<a class="skip" href="#content">Skip to the content</a>
+<header class="site-header">
+  <div class:list={["wrap", { wide: Astro.props.wide }]}>
+    <a class="brand" href="/"><img src={logo.src} alt="" width="36" height="36">PesaCast</a>
+    <nav aria-label="Main">
+      {items.map(([href, label]) => <a href={href} aria-current={here(href) ? "page" : undefined}>{label}</a>)}
+      <a class="github" href={REPO}>GitHub</a>
+    </nav>
+  </div>
+</header>

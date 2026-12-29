@@ -1,0 +1,177 @@
+import { expect, test as base, type Page } from "@playwright/test"
+import { readdirSync } from "node:fs"
+
+const names = (folder: string) => readdirSync(new URL(`../src/content/${folder}`, import.meta.url)).map((f) => f.replace(".md", ""))
+const docs = names("docs")
+const pages = ["/", ...names("pages").map((p) => `/${p}`), "/docs/", ...docs.filter((d) => d !== "index").map((d) => `/docs/${d}`)]
+
+// Every test fails on an error in the page. Something that the security policy blocks is one too.
+const test = base.extend({
+  page: async ({ page }, use) => {
+    const errors: string[] = []
+    page.on("pageerror", (e) => errors.push(e.message))
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()))
+    page.on("request", (r) => /^https?:\/\/(?!localhost)/.test(r.url()) && errors.push(`asks another website: ${r.url()}`))
+    await use(page)
+    expect(errors).toEqual([])
+  },
+})
+
+for (const path of pages) {
+  test(`${path} fits every width`, async ({ page, isMobile }, info) => {
+    test.skip(info.project.name !== "wide" && !isMobile, "once is enough")
+    for (const width of isMobile ? [390] : [320, 390, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto(path)
+      await page.evaluate(() => document.fonts.ready)
+      const found = await page.evaluate(() => {
+        const seen = (e: Element) => e.getClientRects().length > 0
+        const targets = [...document.querySelectorAll("a, button, summary, input")].filter((e) => seen(e) && !e.closest("p, li, td, .skip"))
+        return {
+          tooWide: document.documentElement.scrollWidth - innerWidth,
+          small: targets.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent),
+          noIcon: [...document.querySelectorAll("use")].filter((e) => seen(e) && !e.getBoundingClientRect().width).length,
+        }
+      })
+      expect(found, `at ${width}`).toEqual({ tooWide: 0, small: [], noIcon: 0 })
+    }
+  })
+}
+
+test("a page that isn't there says so", async ({ request }) => {
+  const answer = await request.get("/docs/nothing")
+  expect(answer.status()).toBe(404)
+  expect(await answer.text()).toContain("That page isn’t here.")
+})
+
+test("only the pages are for search engines, not the plain-text copies", async ({ request }) => {
+  expect((await request.get("/docs/webhook")).headers()["x-robots-tag"]).toBeUndefined()
+  const copy = await request.get("/docs/webhook.md")
+  expect(copy.headers()["x-robots-tag"]).toBe("noindex")
+  expect(await copy.text()).toMatch(/^# Get payments by webhook/)
+})
+
+test.describe("the demo", () => {
+  test("shows each payment everywhere, and starts again", async ({ page }) => {
+    await page.goto("/")
+    const demo = page.locator("[data-demo]")
+    const next = page.locator("[data-next]")
+    const list = demo.locator("[data-list] li")
+    await expect(list.first()).toHaveText(/MARY ATIENO.*\+3,200/)
+    await next.click()
+    await expect(page.locator("[data-said]")).toHaveText("New payment: KES 350 from BRIAN OTIENO")
+    await expect(list.first()).toHaveText(/BRIAN OTIENOTLT8K1X9PD at 8:24 PM\+350/)
+    await expect(list.nth(1)).toHaveText(/MARY/)
+    await expect(list).toHaveCount(4)
+    await next.click()
+    await expect(next).toHaveText("Start again")
+    await demo.getByRole("button", { name: "Browser" }).click()
+    await expect(demo.locator(".today")).toHaveText("Received today KES 7,240")
+    await expect(demo.locator("[data-list]")).toBeHidden()
+    await demo.getByRole("button", { name: "Your software" }).click()
+    await expect(demo.locator(".sample")).toContainText('"amount": 1200.00')
+    await next.click()
+    await expect(demo.locator(".sms-text")).toContainText("Ksh3,200.00 from MARY ATIENO")
+  })
+
+  test("keeps its height, so nothing below it moves", async ({ page }) => {
+    await page.goto("/")
+    const heights = new Set<number>()
+    for (const name of ["Shop computer", "Browser", "Your software"]) {
+      await page.locator("[data-demo]").getByRole("button", { name }).click()
+      heights.add(await page.locator("[data-demo]").evaluate((e) => (e as HTMLElement).offsetHeight))
+    }
+    expect(heights.size).toBe(1)
+  })
+})
+
+/** Stands in for the clipboard: browsers differ in when they allow it. */
+const clipboard = (page: Page, works: boolean) =>
+  page.addInitScript((ok) => {
+    const writeText = (text: string) => (ok ? ((window as never as { got: string }).got = text, Promise.resolve()) : Promise.reject(new Error()))
+    Object.defineProperty(navigator, "clipboard", { value: { writeText } })
+  }, works)
+const got = (page: Page) => page.evaluate(() => (window as never as { got: string }).got)
+
+test.describe("the docs", () => {
+  test("copy the code that shows, and the whole page", async ({ page }) => {
+    await clipboard(page, true)
+    await page.goto("/docs/webhook")
+    await page.getByRole("button", { name: "PHP" }).click()
+    const php = page.locator("[data-on] [data-copy]")
+    await php.click()
+    await expect(php).toHaveText("Copied")
+    expect(await got(page)).toMatch(/^<\?php\n/)
+    await page.locator("[data-copy-page]:visible").click()
+    const text = await got(page)
+    expect(text).toMatch(/^# Get payments by webhook\n/)
+    expect(text).toContain("import hashlib")
+    expect(text).toContain("](https://pesacast.com/docs/api.md)")
+  })
+
+  test("select the code when copying is blocked, and never say Copied", async ({ page }) => {
+    await clipboard(page, false)
+    await page.goto("/docs/webhook")
+    const copy = page.locator("[data-copy]").first()
+    const width = (await copy.boundingBox())!.width
+    await copy.click()
+    await expect(copy).toHaveText(/^Press/)
+    await expect(page.locator("[data-said]")).toContainText("The text is selected")
+    expect(await page.evaluate(() => getSelection()!.toString())).toContain("X-PesaCast-Signature")
+    expect((await copy.boundingBox())!.width).toBe(width)
+    const whole = page.locator("[data-copy-page]:visible")
+    await whole.click()
+    await expect(whole).toHaveText("Can’t copy here")
+  })
+
+  test("find a page by its title", async ({ page }) => {
+    await page.goto("/docs/")
+    const shown = page.locator(".menu a:visible")
+    await page.getByLabel("Find a page").fill("api")
+    await expect(shown).toHaveText(["Ask with the API", "API reference"])
+    await page.getByLabel("Find a page").fill("zzz")
+    await expect(page.getByText("No page has that in its title.").locator("visible=true")).toBeVisible()
+    await page.getByLabel("Find a page").fill("")
+    await expect(shown).toHaveCount(docs.length)
+  })
+
+  test("keep the menu and the contents in view", async ({ page, viewport }) => {
+    test.skip(viewport!.width < 1081)
+    await page.goto("/docs/webhook")
+    await page.evaluate(() => scrollTo(0, 2000))
+    for (const part of [".side", ".toc"]) await expect.poll(() => page.locator(part).evaluate((e) => e.getBoundingClientRect().top)).toBe(0)
+  })
+
+  test("follow each other with Next", async ({ page }) => {
+    await page.goto("/docs/")
+    for (let i = 1; i < docs.length; i++) await page.locator(".near a").last().click()
+    await expect(page.locator("h1")).toHaveText("When something is wrong")
+  })
+})
+
+test("only a phone offers to email the page to a computer", async ({ page, viewport }) => {
+  await page.goto("/")
+  await expect(page.getByText("Email this page to your computer")).toBeVisible({ visible: viewport!.width < 768 })
+})
+
+test("the keyboard can skip the menu", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Safari's Tab key leaves links out unless you turn that on")
+  await page.goto("/docs/webhook")
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused()
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("Tab")
+  expect(await page.evaluate(() => !!document.activeElement!.closest("main"))).toBe(true)
+})
+
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false })
+  test("every sample shows, and no button that does nothing", async ({ page }) => {
+    await page.goto("/docs/webhook")
+    for (const start of ["node:crypto", "import hashlib", "<?php"]) await expect(page.locator("pre", { hasText: start })).toBeVisible()
+    await expect(page.locator("button:visible")).toHaveCount(0)
+    await page.goto("/")
+    await expect(page.locator("button:visible")).toHaveCount(0)
+    await expect(page.locator("[data-list]")).toBeVisible()
+  })
+})

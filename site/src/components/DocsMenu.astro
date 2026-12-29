@@ -1,0 +1,13 @@
+---
+import { address, menu } from "../docs";
+interface Props { current: string }
+---
+<div class="menu">
+  {(await menu()).map((group) => (
+    <div data-group>
+      <p>{group.name}</p>
+      {group.pages.map((page) => <a href={address(page.id)} aria-current={page.id === Astro.props.current ? "page" : undefined}>{page.data.title}</a>)}
+    </div>
+  ))}
+  <p class="none" data-none hidden>No page has that in its title.</p>
+</div>

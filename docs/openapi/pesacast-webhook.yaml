@@ -6,8 +6,8 @@ info:
   description: |
     PesaCast calls **your** server; this file describes the endpoint you implement, not an API
     hosted by PesaCast. Delivery is at-least-once, so the same transaction can arrive more than
-    once. An SMS is not proof of payment: confirm money-moving events through Safaricom's Daraja
-    callbacks (see docs/webhooks.md).
+    once. An SMS is not proof of payment: let a person check the M-PESA balance or statement
+    before goods or credit are released (see docs/webhooks.md).
 
     Verifying a request: when a signing secret is set, `X-PesaCast-Signature` is `v1=` plus the
     lowercase hex HMAC-SHA256, keyed with the secret, of the ASCII text `<timestamp>.` followed

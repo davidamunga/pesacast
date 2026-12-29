@@ -218,6 +218,7 @@ Seven releases, each usable on its own, after a short round of experiments: rece
 - **0023** Webhooks and the public API.
 - **0024** Pairing by QR code, and phones that subscribe over a WebSocket without Firebase.
 - **0025** Stronger accounts: passkeys, two-step sign-in, and who can let whom back in.
+- **0028** Assistants that read payments, planned in [server-assistant.md](server-assistant.md).
 
 ## Risks
 

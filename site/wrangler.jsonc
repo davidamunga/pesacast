@@ -1,0 +1,15 @@
+{
+  // Where and how pesacast.com is hosted. Published by .github/workflows/release-site.yml, by hand.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pesacast-site",
+  "compatibility_date": "2026-12-17",
+  // Only files: there is no code of ours running at Cloudflare.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "pesacast.com", "custom_domain": true }],
+  // One address only, or search engines would find the same pages twice.
+  "workers_dev": false,
+  "preview_urls": false
+}

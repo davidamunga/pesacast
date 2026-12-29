@@ -1,0 +1,7 @@
+# Addresses of the first website. vercel.json has the same ones.
+/start /docs/phone 301
+/start.html /docs/phone 301
+/faq /docs/ 301
+/faq.html /docs/ 301
+/developers /docs/from-the-phone 301
+/developers.html /docs/from-the-phone 301
