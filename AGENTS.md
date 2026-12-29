@@ -9,6 +9,7 @@ Read [CONTEXT.md](CONTEXT.md) for vocabulary and [docs/architecture.md](docs/arc
 |---|---|---|
 | `android/` | Intercepts SMS, parses, serves transactions to the desktop | Kotlin, BLE GATT server |
 | `desktop/` | Receives, notifies, stores, re-broadcasts | Tauri 2 (Rust) + React/TypeScript |
+| `server/` | Self-hosted server, in progress (see [ADR-0018](docs/adr/0018-self-hosted-server.md)) | Go |
 | `docs/adr/` | Architecture decision records | Markdown |
 | `site/` | The public website (Vite multi-page, no scripts in the output; build, then `python3 site/check.py`) | HTML, CSS, Vite |
 | `.changeset/` | Pending version bumps | Changesets |
@@ -26,6 +27,9 @@ pnpm lint                                      # eslint + tsc + rustfmt + clippy
 cd android && ./gradlew :app:lintDebug         # Android lint
 cd android && ./gradlew :app:testDebugUnitTest # Android unit tests (parser, BLE framing, WiFi auth)
 cd desktop && pnpm tauri dev                   # run desktop app
+pnpm --filter pesacast-server test             # server tests (Go 1.26, fetched by Go itself)
+pnpm --filter pesacast-server lint             # gofmt, vet, staticcheck, known vulnerabilities
+pnpm --filter pesacast-server dev              # run the server on 127.0.0.1:8080
 pnpm --filter pesacast-site build              # build the website (site/dist)
 pnpm --filter pesacast-site dev                # run the website locally
 python3 site/check.py                          # check the built site (run the build first)
@@ -37,7 +41,7 @@ Run the commands for every side you touched before saying work is done. Say plai
 ## Conventions
 
 - Branch off `main`; never commit to `main` directly. One concern per commit.
-- [Conventional Commits](https://www.conventionalcommits.org/), enforced by commitlint (local `commit-msg` hook and CI, which also checks the PR title): `feat(android): …`, `fix(desktop): …`, `docs: …`. Allowed scopes: `android`, `desktop`, `ble`, `wifi`, `docs`, `ci`, `deps`, `release`. Subject in lower case, header ≤ 100 chars.
+- [Conventional Commits](https://www.conventionalcommits.org/), enforced by commitlint (local `commit-msg` hook and CI, which also checks the PR title): `feat(android): …`, `fix(desktop): …`, `docs: …`. Allowed scopes: `android`, `desktop`, `server`, `ble`, `wifi`, `docs`, `ci`, `deps`, `release`. Subject in lower case, header ≤ 100 chars.
 - User-visible change → add a changeset (`pnpm changeset`). Versions are synced to Android and Cargo by `scripts/sync-android-version.mjs`; do not edit version numbers by hand.
 - Parser changes: add the real SMS body (with names/numbers anonymised) to `MpesaParserTest` first.
 - User-facing text on Android goes in `strings.xml`, colors in `colors.xml`. No hardcoded literals in Kotlin.
@@ -50,6 +54,7 @@ Run the commands for every side you touched before saying work is done. Say plai
 - **Never log or display pairing tokens or SMS bodies** beyond what the user explicitly copies/shares.
 - **Do not edit `desktop/src-tauri/vendor/`** without an ADR update; see [ADR-0007](docs/adr/0007-vendor-btleplug.md).
 - **Android storage and permissions** ([ADR-0014](docs/adr/0014-android-hardening.md)): keep `allowBackup="false"`; store secrets only through `KeystoreSecretCipher`; log sizes, never SMS text, tokens, secrets or payloads (a test enforces it); declare only permissions that are used, and never make an optional permission (Bluetooth, notifications) block the service.
+- **Server logs** go only through `server/internal/logs`: fixed messages, and only the fields listed there (a test enforces it). Never put a name, amount, token or path in one.
 - Security-sensitive defaults stay conservative: local broadcast server is off by default and refuses browser origins.
 
 ## Pull requests

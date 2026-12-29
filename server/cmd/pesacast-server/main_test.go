@@ -1,0 +1,105 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"net"
+	"net/http"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+type output struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (o *output) Write(p []byte) (int, error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.b.Write(p)
+}
+
+func (o *output) String() string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.b.String()
+}
+
+func TestCommands(t *testing.T) {
+	for _, c := range []struct {
+		args     []string
+		code     int
+		out, err string
+	}{
+		{[]string{"version"}, 0, "pesacast-server dev", ""},
+		{[]string{"help"}, 0, "PESACAST_LISTEN", ""},
+		{nil, 2, "", "Usage:"},
+		{[]string{"srve"}, 2, "", "Usage:"},
+		{[]string{"serve", "--port=1"}, 2, "", "Usage:"},
+	} {
+		var out, errs output
+		if got := run(context.Background(), c.args, nil, &out, &errs); got != c.code {
+			t.Errorf("%v: code %d, want %d", c.args, got, c.code)
+		}
+		if !strings.Contains(out.String(), c.out) || !strings.Contains(errs.String(), c.err) {
+			t.Errorf("%v: %q %q", c.args, out.String(), errs.String())
+		}
+	}
+}
+
+func TestServesUntilToldToStop(t *testing.T) {
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	var errs output
+	done := make(chan int, 1)
+	go func() {
+		done <- run(ctx, []string{"serve"}, []string{"PESACAST_LISTEN=127.0.0.1:0", "PESACAST_LISTN=s3cret"}, &output{}, &errs)
+	}()
+	var addr string
+	for i := 0; i < 200 && addr == ""; i++ {
+		if m := regexp.MustCompile(`listen=(\S+)`).FindStringSubmatch(errs.String()); m != nil {
+			addr = m[1]
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	res, err := http.Get("http://" + addr + "/healthz")
+	if err != nil {
+		t.Fatal(err, errs.String())
+	}
+	res.Body.Close()
+	if res.StatusCode != 200 {
+		t.Fatal(res.StatusCode)
+	}
+	stop()
+	select {
+	case code := <-done:
+		if code != 0 {
+			t.Fatal(code, errs.String())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("did not stop")
+	}
+	got := errs.String()
+	if !strings.Contains(got, "setting=PESACAST_LISTN") || strings.Contains(got, "s3cret") || !strings.Contains(got, "stopped") {
+		t.Fatal(got)
+	}
+}
+
+func TestSaysWhenThePortIsTaken(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	var errs output
+	if code := run(context.Background(), []string{"serve"}, []string{"PESACAST_LISTEN=" + ln.Addr().String()}, &output{}, &errs); code != 1 {
+		t.Fatal(code)
+	}
+	if !strings.Contains(errs.String(), "another program") {
+		t.Fatal(errs.String())
+	}
+}

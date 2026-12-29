@@ -21,3 +21,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0015](0015-setup-checklist-and-provisioning.md) | Guide phone setup from inside the app, and provision it from outside | Accepted |
 | [0016](0016-payment-history-on-the-phone.md) | Keep a payment history on the phone, with the delivery result of each payment | Accepted |
 | [0017](0017-destinations-and-setup-screens.md) | Treat the desktop and the server as destinations, and open setup one step at a time | Accepted |
+| [0018](0018-self-hosted-server.md) | Add a self-hosted server | Accepted |

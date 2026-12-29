@@ -1,0 +1,40 @@
+package config
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestListensOnlyOnThisComputerByDefault(t *testing.T) {
+	c, _, err := Load(nil)
+	if err != nil || c.Listen != "127.0.0.1:8080" {
+		t.Fatalf("got %q, %v", c.Listen, err)
+	}
+}
+
+func TestListen(t *testing.T) {
+	for v, ok := range map[string]bool{
+		":8080": true, "0.0.0.0:80": true, "[::1]:8080": true, " :8080 ": true, "": true,
+		"8080": false, "localhost": false, ":http": false, ":70000": false, ":": false,
+	} {
+		_, _, err := Load([]string{"PESACAST_LISTEN=" + v})
+		if (err == nil) != ok {
+			t.Errorf("%q: got error %v, want ok=%v", v, err, ok)
+		}
+	}
+}
+
+func TestErrorsDoNotRepeatTheValue(t *testing.T) {
+	_, _, err := Load([]string{"PESACAST_LISTEN=hunter2"})
+	if err == nil || strings.Contains(err.Error(), "hunter2") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestNamesUnknownSettings(t *testing.T) {
+	_, unknown, err := Load([]string{"PESACAST_LISTN=:1", "HOME=/x", "PESACAST_AAA=1", "PESACAST_LISTEN=:2"})
+	if err != nil || !slices.Equal(unknown, []string{"PESACAST_AAA", "PESACAST_LISTN"}) {
+		t.Fatalf("got %v, %v", unknown, err)
+	}
+}

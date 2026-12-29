@@ -20,4 +20,10 @@ Shared vocabulary. Use these terms exactly in code, docs and commits.
 | **Setup checklist** | The Android screen "Set up this phone" that shows, one step at a time, what a phone still needs before it reliably forwards payments (SMS permission, battery settings, the phone maker's auto-start menu, a destination) and runs an end-to-end test. See ADR-0015. |
 | **Local broadcast** | Optional desktop WebSocket server on `127.0.0.1:7878` that re-publishes every ingested transaction to local tools. Not related to the WiFi transport. |
 | **Ingest** | The desktop pipeline every transaction passes through: parse, dedupe, notify, emit, broadcast. |
+| **Server** | The self-hosted part of PesaCast, in `server/`. Called "PesaCast" or "your PesaCast server" in anything people read. Not the same as a receiver, which someone else wrote. See ADR-0018. |
+| **Business** | On the server: the owner of numbers, payments, subscribers and people. Every record belongs to exactly one. |
+| **Number** | On the server: one M-PESA number or till, fed by one phone. |
+| **Payment** | A transaction as stored on the server. Identity is `(business, ref, time, direction)`. |
+| **Subscriber** | On the server: a phone, computer, webhook or API key that gets a business's payments, limited to the numbers it was given. |
+| **Delivery** | On the server: one payment going to one subscriber, with its attempts and result. |
 | **Changeset** | A pending version bump in `.changeset/`. |

@@ -97,3 +97,9 @@ pnpm-debug.log*
 *.temp
 
 site/dist/
+
+# ──────────────────────────────────────────
+# Server (server/)
+# ──────────────────────────────────────────
+server/bin/
+server/data/
