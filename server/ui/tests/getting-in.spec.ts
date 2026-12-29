@@ -116,8 +116,9 @@ test("sets a new password with a link that works once", async ({ page, server, s
   await look(page, "reset-expired")
 })
 
-test("needs HTTPS", async ({ page, server }) => {
-  await page.goto(server.url.replace("127.0.0.1", "pesacast.example"))
+test("needs HTTPS", async ({ page, server, browserName }) => {
+  test.skip(browserName === "webkit", "it cannot be told that a made-up name is this computer")
+  await page.goto(server.direct.replace("127.0.0.1", "pesacast.example"))
   await title(page, "PesaCast needs HTTPS")
   await expect(page.getByRole("textbox")).toHaveCount(0)
   await look(page, "needs-https")
@@ -126,14 +127,19 @@ test("needs HTTPS", async ({ page, server }) => {
 test("says when the server is away, and a second press sends nothing", async ({ page, server, signedUp }) => {
   await page.goto(server.url)
   let sent = 0
+  let answer = () => {}
+  const pressed = new Promise<void>((done) => (answer = done))
   await page.route("**/api/session", async (route) => {
-    if (route.request().method() === "POST") sent++
-    await new Promise((r) => setTimeout(r, 500))
+    if (route.request().method() === "POST") {
+      sent++
+      await pressed
+    }
     await route.continue()
   })
   await signIn(page, { ...signedUp, password: "wrong-password-1" })
   await page.getByRole("button", { name: "Sign in", exact: true }).click({ force: true })
   await field(page, "Password").press("Enter")
+  answer()
   await expect(page.getByRole("alert")).toContainText(/\w/)
   expect(sent).toBe(1)
   await page.unroute("**/api/session")

@@ -12,8 +12,8 @@ const token = async (page: Page) => (await shown(page, "Access token").textConte
 
 test.beforeEach(({ signedUp }) => void signedUp)
 
-test("adds a number and its phone, from nothing to a payment", async ({ page, server, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+test("adds a number and its phone, from nothing to a payment", async ({ page, server, context, browserName }) => {
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await enter(page, server.url)
   await follow(page, "Add number")
   await title(page, "Add a number")
@@ -27,9 +27,12 @@ test("adds a number and its phone, from nothing to a payment", async ({ page, se
   await press(page, "Continue")
 
   await title(page, "Enter this on the phone")
-  await expect(page.getByText("Phones only accept an address that starts with https://")).toBeVisible() // this server has no address for phones
+  // This server has no address for phones, so it shows the one that the browser uses.
+  await expect(page.getByText("Phones only accept an address that starts with https://")).toBeVisible({ visible: !server.url.startsWith("https://") })
   await press(page, "Copy access token")
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await token(page))
+  await expect(page.getByRole("button", { name: "Copied access token" })).toBeVisible()
+  // The others do not let a page read what was copied.
+  if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await token(page))
   await look(page, "number-connect")
   const phone = server.phone(await path(page), await token(page))
   await phone.test()
