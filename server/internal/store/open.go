@@ -1,0 +1,316 @@
+// Package store holds all of the server's SQL. Nothing else touches the database.
+//
+// SQLite and Postgres run the same queries; only the migrations are written twice. Every method that
+// reads or changes one business's data takes its [BusinessID], and answers about another business as
+// if it did not exist.
+package store
+
+import (
+	"context"
+	"database/sql"
+	"database/sql/driver"
+	"embed"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	_ "modernc.org/sqlite"
+
+	"github.com/davidamunga/pesacast/server/internal/secret"
+)
+
+//go:embed migrations
+var migrations embed.FS
+
+var (
+	// ErrNotFound is also the answer for something that belongs to another business.
+	ErrNotFound = errors.New("not found")
+	ErrClosed   = errors.New("the store is closed")
+	ErrInUse    = errors.New("another PesaCast server is already using this database")
+)
+
+type Options struct {
+	DataDir     string // made if missing
+	DatabaseURL string // postgres://…, or empty for SQLite in DataDir
+	KeyFile     string // made if missing and the database is new
+}
+
+type Store struct {
+	db       *sql.DB // for reading, and on Postgres for the writer's connection too
+	writeDB  *sql.DB
+	postgres bool
+	lockFile *os.File
+	key      *secret.Key
+
+	conn *sql.Conn // used only by the writer, once it runs
+	jobs chan job
+	quit chan struct{}
+	done chan struct{}
+}
+
+// Open connects, makes sure no other server uses the database, brings its tables up to date and
+// checks that the key belongs to it.
+func Open(ctx context.Context, o Options) (_ *Store, err error) {
+	if err := os.MkdirAll(o.DataDir, 0o700); err != nil {
+		return nil, fmt.Errorf("could not make the data folder: %w", err)
+	}
+	s := &Store{jobs: make(chan job), quit: make(chan struct{}), done: make(chan struct{})}
+	defer func() {
+		if err != nil {
+			s.release()
+		}
+	}()
+	if o.DatabaseURL == "" {
+		err = s.openSQLite(o.DataDir)
+	} else {
+		err = s.openPostgres(o.DatabaseURL)
+	}
+	if err != nil {
+		return nil, err
+	}
+	// Taken before the migrations, so two servers never run them at once.
+	if err := s.connect(ctx); err != nil {
+		if errors.Is(err, ErrInUse) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("could not connect to the database: %w", err)
+	}
+	if err := s.migrate(ctx); err != nil {
+		return nil, fmt.Errorf("could not update the database's tables: %w", err)
+	}
+	go s.writer()
+	if err := s.checkKey(ctx, o.KeyFile); err != nil {
+		s.stopWriter()
+		return nil, err
+	}
+	return s, nil
+}
+
+func (s *Store) openSQLite(dir string) error {
+	lock, err := os.OpenFile(filepath.Join(dir, "pesacast.lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return fmt.Errorf("could not write in the data folder: %w", err)
+	}
+	s.lockFile = lock
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		if errors.Is(err, syscall.EWOULDBLOCK) {
+			return ErrInUse
+		}
+		return fmt.Errorf("could not lock the data folder: %w", err)
+	}
+
+	path, err := filepath.Abs(filepath.Join(dir, "pesacast.db"))
+	if err != nil {
+		return err
+	}
+	// Made here so that only its owner can read it. SQLite gives its other files the same rights.
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return fmt.Errorf("could not open the database file: %w", err)
+	}
+	f.Close()
+
+	address := (&url.URL{Scheme: "file", Path: path}).String() + "?_busy_timeout=5000&_foreign_keys=on"
+	// FULL, because the phone deletes its copy once we answer: a power cut must not undo a commit.
+	// fullfsync makes macOS do the same; other systems ignore it.
+	s.writeDB, err = sql.Open("sqlite", address+
+		"&_txlock=immediate&_journal_mode=WAL&_synchronous=FULL&_pragma=fullfsync(1)&_pragma=checkpoint_fullfsync(1)")
+	if err != nil {
+		return err
+	}
+	s.writeDB.SetMaxOpenConns(1)
+	s.db, err = sql.Open("sqlite", address+"&_query_only=on")
+	if err != nil {
+		return err
+	}
+	s.db.SetMaxOpenConns(8)
+	return nil
+}
+
+func (s *Store) openPostgres(address string) error {
+	cfg, err := pgx.ParseConfig(address)
+	if err != nil {
+		// The library's message can include parts of the address.
+		return errors.New("PESACAST_DATABASE_URL is not a Postgres address")
+	}
+	s.postgres = true
+	s.db = stdlib.OpenDB(*cfg)
+	s.db.SetMaxOpenConns(10)
+	s.writeDB = s.db
+	return nil
+}
+
+// Any number that other programs sharing the database are unlikely to use.
+const lockID = 7_239_227_822
+
+// connect gives the writer its connection. On Postgres the lock that keeps a second server out
+// belongs to this same connection: if it breaks, nothing more is written until a new one has the lock.
+func (s *Store) connect(ctx context.Context) error {
+	conn, err := s.writeDB.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	s.conn = conn
+	if !s.postgres {
+		return nil
+	}
+	var ours bool
+	if err := conn.QueryRowContext(ctx, `SELECT pg_try_advisory_lock($1)`, int64(lockID)).Scan(&ours); err != nil {
+		s.disconnect()
+		return err
+	}
+	if !ours {
+		s.disconnect()
+		return ErrInUse
+	}
+	// Some hosts turn this off for speed. See synchronous=FULL above.
+	if _, err := conn.ExecContext(ctx, `SELECT set_config('synchronous_commit', 'on', false)
+		WHERE current_setting('synchronous_commit') = 'off'`); err != nil {
+		s.disconnect()
+		return err
+	}
+	return nil
+}
+
+// disconnect really closes the connection. Back in the pool it would keep holding the lock.
+func (s *Store) disconnect() {
+	if s.conn != nil {
+		s.conn.Raw(func(any) error { return driver.ErrBadConn })
+		s.conn.Close()
+		s.conn = nil
+	}
+}
+
+func (s *Store) migrate(ctx context.Context) error {
+	dialect, folder := goose.DialectSQLite3, "migrations/sqlite"
+	if s.postgres {
+		dialect, folder = goose.DialectPostgres, "migrations/postgres"
+	} else {
+		// SQLite's one writing connection is needed for this; the file lock stays.
+		s.disconnect()
+	}
+	files, err := fs.Sub(migrations, folder)
+	if err != nil {
+		return err
+	}
+	p, err := goose.NewProvider(dialect, s.writeDB, files, goose.WithDisableGlobalRegistry(true))
+	if err != nil {
+		return err
+	}
+	if _, err := p.Up(ctx); err != nil {
+		return err
+	}
+	if s.conn == nil {
+		return s.connect(ctx)
+	}
+	return nil
+}
+
+const keyCheck = "key_check"
+
+// checkKey refuses a missing or wrong key. A new key is made only for a database that never had one.
+func (s *Store) checkKey(ctx context.Context, path string) error {
+	var sealed string
+	err := s.queryRow(ctx, `SELECT value FROM settings WHERE name = ?`, keyCheck).Scan(&sealed)
+	isNew := errors.Is(err, sql.ErrNoRows)
+	if err != nil && !isNew {
+		return err
+	}
+	s.key, err = secret.Load(path)
+	switch missing := errors.Is(err, fs.ErrNotExist); {
+	case missing && !isNew:
+		return fmt.Errorf("the key file %s is missing. Put back your copy of it: without it, the phones' secrets in the database cannot be read", path)
+	case missing:
+		if s.key, err = secret.Create(path); err != nil {
+			return fmt.Errorf("could not make the key file: %w", err)
+		}
+	case err != nil:
+		return fmt.Errorf("could not read the key file: %w", err)
+	}
+	if isNew {
+		return s.write(ctx, func(t tx) error {
+			return t.exec(`INSERT INTO settings (name, value) VALUES (?, ?)`, keyCheck, s.key.Seal(keyCheck, "ok"))
+		})
+	}
+	if _, err := s.key.Open(keyCheck, sealed); err != nil {
+		return fmt.Errorf("the key file %s belongs to another database. Put back the one that was made with this database", path)
+	}
+	return nil
+}
+
+// Ping says whether the database answers.
+func (s *Store) Ping(ctx context.Context) error {
+	var one int
+	return s.queryRow(ctx, `SELECT 1`).Scan(&one)
+}
+
+// Close finishes the write in progress and lets go of the database.
+func (s *Store) Close() error {
+	s.stopWriter()
+	return s.release()
+}
+
+func (s *Store) release() error {
+	s.disconnect()
+	var errs []error
+	if s.db != nil {
+		errs = append(errs, s.db.Close())
+	}
+	if s.writeDB != nil && s.writeDB != s.db {
+		errs = append(errs, s.writeDB.Close())
+	}
+	if s.lockFile != nil {
+		errs = append(errs, s.lockFile.Close()) // also unlocks it
+	}
+	return errors.Join(errs...)
+}
+
+// bind turns ? into the $1, $2 that Postgres wants. No query here has a ? inside quotes.
+func (s *Store) bind(query string) string {
+	if !s.postgres {
+		return query
+	}
+	var b strings.Builder
+	n := 0
+	for part := range strings.SplitSeq(query, "?") {
+		if n > 0 {
+			b.WriteString("$" + strconv.Itoa(n))
+		}
+		b.WriteString(part)
+		n++
+	}
+	return b.String()
+}
+
+func (s *Store) queryRow(ctx context.Context, query string, args ...any) *sql.Row {
+	return s.db.QueryRowContext(ctx, s.bind(query), args...)
+}
+
+// list runs a query and reads every row with scan.
+func list[T any](ctx context.Context, s *Store, scan func(scanner) (T, error), query string, args ...any) ([]T, error) {
+	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []T
+	for rows.Next() {
+		v, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+type scanner interface{ Scan(...any) error }

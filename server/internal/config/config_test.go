@@ -38,3 +38,21 @@ func TestNamesUnknownSettings(t *testing.T) {
 		t.Fatalf("got %v, %v", unknown, err)
 	}
 }
+
+func TestWhereDataIsKept(t *testing.T) {
+	c, _, err := Load(nil)
+	if err != nil || c.DataDir != "data" || c.SecretKeyFile != "data/secret.key" || c.DatabaseURL != "" {
+		t.Fatalf("%+v, %v", c, err)
+	}
+	c, _, err = Load([]string{"PESACAST_DATA_DIR=/data", "PESACAST_DATABASE_URL=postgres://db/x"})
+	if err != nil || c.SecretKeyFile != "/data/secret.key" || c.DatabaseURL != "postgres://db/x" {
+		t.Fatalf("%+v, %v", c, err)
+	}
+	c, _, err = Load([]string{"PESACAST_SECRET_KEY_FILE=/run/secrets/key"})
+	if err != nil || c.SecretKeyFile != "/run/secrets/key" {
+		t.Fatalf("%+v, %v", c, err)
+	}
+	if _, _, err = Load([]string{"PESACAST_DATABASE_URL=mysql://u:hunter2@db/x"}); err == nil || strings.Contains(err.Error(), "hunter2") {
+		t.Fatal(err)
+	}
+}

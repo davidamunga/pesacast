@@ -1,6 +1,6 @@
 # Plan: the self-hosted PesaCast server
 
-- **Status:** Draft for review, updated with the first answers. No code yet.
+- **Status:** In progress, see [server-build.md](server-build.md).
 - **Mockups:** [PesaCast server](https://claude.ai/artifact/YSQw2i8aEqphDhgG6Rht91) (private to its owner)
 - **Date:** 2026-12-29
 - **How it gets built:** [server-build.md](server-build.md)

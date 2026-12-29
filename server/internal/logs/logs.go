@@ -24,14 +24,15 @@ const hidden = "[hidden]"
 // Fields are the names a log line may use. Before adding one, ask whether its value could ever hold
 // something a customer, a phone or an admin typed or received.
 var Fields = []string{
-	"at",      // where in our code
-	"bytes",   // a size
-	"error",   // see safeError
-	"listen",  // our own address
-	"method",  // one of a fixed list
-	"ms",      // a duration
-	"route",   // the pattern that matched, not the path
-	"setting", // the name of a setting, not its value
+	"at",       // where in our code
+	"bytes",    // a size
+	"database", // sqlite or postgres
+	"error",    // see safeError
+	"listen",   // our own address
+	"method",   // one of a fixed list
+	"ms",       // a duration
+	"route",    // the pattern that matched, not the path
+	"setting",  // the name of a setting, not its value
 	"status",
 	"version",
 }
@@ -73,6 +74,15 @@ func safeError(err error) string {
 	var errno syscall.Errno
 	if errors.As(err, &errno) {
 		return errno.Error() // "no space left on device", "connection refused"
+	}
+	// Databases describe an error with the data that caused it. Their codes say enough.
+	var postgres interface{ SQLState() string }
+	if errors.As(err, &postgres) {
+		return "postgres error " + postgres.SQLState()
+	}
+	var sqlite interface{ Code() int }
+	if errors.As(err, &sqlite) {
+		return fmt.Sprintf("sqlite error %d", sqlite.Code())
 	}
 	return fmt.Sprintf("%T", err)
 }

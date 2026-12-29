@@ -57,7 +57,7 @@ func TestServesUntilToldToStop(t *testing.T) {
 	var errs output
 	done := make(chan int, 1)
 	go func() {
-		done <- run(ctx, []string{"serve"}, []string{"PESACAST_LISTEN=127.0.0.1:0", "PESACAST_LISTN=s3cret"}, &output{}, &errs)
+		done <- run(ctx, []string{"serve"}, []string{"PESACAST_LISTEN=127.0.0.1:0", "PESACAST_DATA_DIR=" + t.TempDir(), "PESACAST_LISTN=s3cret"}, &output{}, &errs)
 	}()
 	var addr string
 	for i := 0; i < 200 && addr == ""; i++ {
@@ -96,7 +96,7 @@ func TestSaysWhenThePortIsTaken(t *testing.T) {
 	}
 	defer ln.Close()
 	var errs output
-	if code := run(context.Background(), []string{"serve"}, []string{"PESACAST_LISTEN=" + ln.Addr().String()}, &output{}, &errs); code != 1 {
+	if code := run(context.Background(), []string{"serve"}, []string{"PESACAST_LISTEN=" + ln.Addr().String(), "PESACAST_DATA_DIR=" + t.TempDir()}, &output{}, &errs); code != 1 {
 		t.Fatal(code)
 	}
 	if !strings.Contains(errs.String(), "another program") {

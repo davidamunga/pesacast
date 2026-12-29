@@ -2,6 +2,8 @@ package api
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -25,8 +27,20 @@ func ask(t *testing.T, h http.Handler, method, target string) *http.Response {
 	return w.Result()
 }
 
+func up(context.Context) error { return nil }
+
+func TestHealthWhenTheDatabaseIsDown(t *testing.T) {
+	var b bytes.Buffer
+	h := New(logs.New(&b, slog.LevelInfo), func(context.Context) error { return errors.New("s3cret") })
+	res := ask(t, h, "GET", "/healthz")
+	body, _ := io.ReadAll(res.Body)
+	if res.StatusCode != 503 || strings.Contains(string(body)+b.String(), "s3cret") || !strings.Contains(b.String(), "database") {
+		t.Fatal(res.StatusCode, string(body), b.String())
+	}
+}
+
 func TestHealth(t *testing.T) {
-	h := New(logs.New(io.Discard, slog.LevelInfo))
+	h := New(logs.New(io.Discard, slog.LevelInfo), up)
 	res := ask(t, h, "GET", "/healthz")
 	if res.StatusCode != 200 || res.Header.Get("Cache-Control") != "no-store" || res.Header.Get("X-Content-Type-Options") != "nosniff" {
 		t.Fatal(res.StatusCode, res.Header)
@@ -38,7 +52,7 @@ func TestHealth(t *testing.T) {
 
 // The phone deletes a payment that is answered with a redirect or most 4xx codes.
 func TestNoPaymentAddressIsEverRedirectedOrNotFound(t *testing.T) {
-	h := New(logs.New(io.Discard, slog.LevelInfo))
+	h := New(logs.New(io.Discard, slog.LevelInfo), up)
 	for _, p := range []string{"/in", "/in/", "/in/num_1", "/in/num_1/", "//in/num_1", "/in//num_1", "/./in/x", "/x/../in/y", "/in/%2e%2e/in/z", "/in/a/b/c"} {
 		res := ask(t, h, "POST", p)
 		body, _ := io.ReadAll(res.Body)
@@ -57,7 +71,7 @@ func TestNoPaymentAddressIsEverRedirectedOrNotFound(t *testing.T) {
 
 func TestLogsTheRouteAndNotTheAddress(t *testing.T) {
 	var b bytes.Buffer
-	h := New(logs.New(&b, slog.LevelInfo))
+	h := New(logs.New(&b, slog.LevelInfo), up)
 	ask(t, h, "POST", "/in/s3cret?token=s3cret")
 	ask(t, h, "S3CRET", "/s3cret")
 	ask(t, h, "GET", "/healthz")

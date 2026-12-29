@@ -2,6 +2,7 @@
 package api
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"net/http"
@@ -12,16 +13,25 @@ import (
 	"time"
 )
 
-// New returns the handler for everything the server answers.
-func New(log *slog.Logger) http.Handler {
+// New returns the handler for everything the server answers. ping says whether the database works.
+func New(log *slog.Logger, ping func(context.Context) error) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", healthz)
+	mux.HandleFunc("GET /healthz", healthz(log, ping))
 	return observe(log, headers(payments(mux)))
 }
 
-func healthz(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-	io.WriteString(w, "ok\n")
+func healthz(log *slog.Logger, ping func(context.Context) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		if err := ping(ctx); err != nil {
+			log.Error("the database does not answer", "error", err)
+			http.Error(w, "not working", http.StatusServiceUnavailable)
+			return
+		}
+		io.WriteString(w, "ok\n")
+	}
 }
 
 // payments answers everything under /in before the router can. The router replies to an untidy path

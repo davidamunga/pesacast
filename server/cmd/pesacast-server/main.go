@@ -18,6 +18,7 @@ import (
 	"github.com/davidamunga/pesacast/server/internal/api"
 	"github.com/davidamunga/pesacast/server/internal/config"
 	"github.com/davidamunga/pesacast/server/internal/logs"
+	"github.com/davidamunga/pesacast/server/internal/store"
 )
 
 // Set by the build from package.json.
@@ -31,11 +32,18 @@ Usage: pesacast-server <command>
   version    Print the version
 
 Settings come from the environment:
-  PESACAST_LISTEN    Address and port to listen on (default 127.0.0.1:8080)
+  PESACAST_LISTEN           Address and port to listen on (default 127.0.0.1:8080)
+  PESACAST_DATA_DIR         Folder for the database and key (default ./data)
+  PESACAST_DATABASE_URL     A postgres:// address, to use Postgres instead of SQLite
+  PESACAST_SECRET_KEY_FILE  Key for stored secrets (default secret.key in the data folder).
+                            Back it up apart from the database
 `
 
 // Docker gives a container 10 seconds to stop before it kills it.
 const stopWithin = 8 * time.Second
+
+// Updating the tables of a large database can take a while.
+const startWithin = 10 * time.Minute
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -77,19 +85,27 @@ func serve(ctx context.Context, environ []string, stderr io.Writer) error {
 		log.Warn("this setting is not known and is ignored", "setting", name)
 	}
 
+	starting, cancel := context.WithTimeout(ctx, startWithin)
+	defer cancel()
+	db, err := store.Open(starting, store.Options{DataDir: cfg.DataDir, DatabaseURL: cfg.DatabaseURL, KeyFile: cfg.SecretKeyFile})
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
 	ln, err := net.Listen("tcp", cfg.Listen)
 	if err != nil {
 		return fmt.Errorf("could not start listening (is another program using the port?): %w", err)
 	}
 	srv := &http.Server{
-		Handler:  api.New(log),
+		Handler:  api.New(log, db.Ping),
 		ErrorLog: logs.ForHTTP(log),
 		// No write timeout: live pages and phones will hold a connection open for hours.
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    64 << 10,
 	}
-	log.Info("started", "version", version, "listen", ln.Addr().String())
+	log.Info("started", "version", version, "listen", ln.Addr().String(), "database", database(cfg))
 
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()
@@ -111,4 +127,11 @@ func serve(ctx context.Context, environ []string, stderr io.Writer) error {
 	}
 	log.Info("stopped")
 	return nil
+}
+
+func database(cfg config.Config) string {
+	if cfg.DatabaseURL != "" {
+		return "postgres"
+	}
+	return "sqlite"
 }

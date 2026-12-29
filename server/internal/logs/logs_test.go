@@ -53,6 +53,8 @@ func TestErrorsDoNotRepeatData(t *testing.T) {
 		{&url.Error{Op: "Post", URL: "https://user:s3cret@host", Err: errors.New("s3cret")}, "*url.Error"},
 		{fmt.Errorf("s3cret: %w", context.DeadlineExceeded), "context deadline exceeded"},
 		{noFile, "no such file or directory"},
+		{fmt.Errorf("x: %w", pgError{errors.New("s3cret")}), "postgres error 23505"},
+		{fmt.Errorf("x: %w", liteError{errors.New("s3cret")}), "sqlite error 13"},
 	} {
 		got := line(func(l *slog.Logger) { l.Error("x", "error", c.err) })
 		if strings.Contains(got, "s3cret") || !strings.Contains(got, c.want) {
@@ -60,6 +62,14 @@ func TestErrorsDoNotRepeatData(t *testing.T) {
 		}
 	}
 }
+
+type pgError struct{ error }
+
+func (pgError) SQLState() string { return "23505" }
+
+type liteError struct{ error }
+
+func (liteError) Code() int { return 13 }
 
 func TestGoHTTPMessagesKeepOnlyTheirSize(t *testing.T) {
 	got := line(func(l *slog.Logger) { ForHTTP(l).Print("http: panic serving 10.0.0.1: s3cret") })
