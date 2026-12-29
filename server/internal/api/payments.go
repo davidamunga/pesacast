@@ -29,12 +29,19 @@ var errNoSuch = &refusal{Status: http.StatusNotFound, Code: "not_found", Message
 // of is for a route about one business. Only owners can see them so far. When managers and viewers
 // exist, this is where their businesses are checked.
 func (a *admin) of(next func(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error)) handler {
-	return a.owner(func(w http.ResponseWriter, r *http.Request) (any, error) {
+	return a.ofSelf(func(w http.ResponseWriter, r *http.Request, b store.BusinessID, _ store.Person) (any, error) {
+		return next(w, r, b)
+	})
+}
+
+// ofSelf is for such a route that has to know who asks.
+func (a *admin) ofSelf(next func(w http.ResponseWriter, r *http.Request, b store.BusinessID, p store.Person) (any, error)) handler {
+	return a.ownerSelf(func(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
 		b, err := a.Store.Business(r.Context(), store.BusinessID(r.PathValue("business")))
 		if err != nil {
 			return nil, err
 		}
-		return next(w, r, b.ID)
+		return next(w, r, b.ID, p)
 	})
 }
 

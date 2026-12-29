@@ -38,6 +38,8 @@ type admin struct {
 	byNetwork, byAccount, byBrowser auth.Limit
 
 	confirmed confirmations
+
+	tests auth.Limit // of each webhook, so that this server cannot be used to flood another
 }
 
 // A handler returns what to send as JSON, nil for an empty 204, or written.
@@ -82,6 +84,19 @@ func (a *admin) routes() map[string]handler {
 		"GET /api/businesses/{business}/payments.csv":       a.of(a.export),
 		"POST /api/businesses/{business}/payments/search":   a.of(a.search),
 		"GET /api/businesses/{business}/payments/{payment}": a.of(a.payment),
+
+		"GET /api/businesses/{business}/integrations":                   a.of(a.integrations),
+		"POST /api/businesses/{business}/keys":                          a.ofSelf(a.addKey),
+		"DELETE /api/businesses/{business}/keys/{key}":                  a.of(a.removeKey),
+		"POST /api/businesses/{business}/webhooks":                      a.ofSelf(a.addWebhook),
+		"GET /api/businesses/{business}/webhooks/{webhook}":             a.of(a.webhook),
+		"PATCH /api/businesses/{business}/webhooks/{webhook}":           a.ofSelf(a.changeWebhook),
+		"DELETE /api/businesses/{business}/webhooks/{webhook}":          a.of(a.removeWebhook),
+		"POST /api/businesses/{business}/webhooks/{webhook}/secret":     a.ofSelf(a.replaceSecret),
+		"POST /api/businesses/{business}/webhooks/{webhook}/start":      a.of(a.startWebhook),
+		"POST /api/businesses/{business}/webhooks/{webhook}/pause":      a.of(a.pauseWebhook),
+		"GET /api/businesses/{business}/webhooks/{webhook}/deliveries":  a.of(a.deliveries),
+		"POST /api/businesses/{business}/webhooks/{webhook}/send-again": a.of(a.sendAgain),
 	}
 }
 
@@ -90,6 +105,7 @@ func newAdmin(o Options, from *visitors) (http.Handler, error) {
 		byNetwork: auth.Limit{Burst: 20, Every: 30 * time.Second},
 		byAccount: auth.Limit{Burst: 10, Every: time.Minute},
 		byBrowser: auth.Limit{Burst: 10, Every: 30 * time.Second},
+		tests:     auth.Limit{Burst: 10, Every: 10 * time.Second},
 	}
 	mux := http.NewServeMux()
 	for pattern, h := range a.routes() {
@@ -179,7 +195,7 @@ func (a *admin) explain(err error) *refusal {
 	case errors.Is(err, auth.ErrBusy):
 		return errBusy
 	}
-	a.Log.Error("an admin request failed", "error", err)
+	a.Log.Error("a request failed", "error", err)
 	return errFailed
 }
 

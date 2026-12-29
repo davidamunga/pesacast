@@ -12,11 +12,13 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/davidamunga/pesacast/server/internal/api"
 	"github.com/davidamunga/pesacast/server/internal/config"
+	"github.com/davidamunga/pesacast/server/internal/deliver"
 	"github.com/davidamunga/pesacast/server/internal/ingest"
 	"github.com/davidamunga/pesacast/server/internal/logs"
 	"github.com/davidamunga/pesacast/server/internal/store"
@@ -54,6 +56,8 @@ Settings come from the environment:
   PESACAST_SECRET_KEY_FILE  Key for stored secrets (default secret.key in the data folder).
                             Back it up apart from the database
   PESACAST_TRUSTED_PROXIES  Proxies on other computers that may say where a request came from
+  PESACAST_ALLOW_PRIVATE_WEBHOOKS
+                            true to let webhooks go to this computer and its network
 `
 
 // Docker gives a container 10 seconds to stop before it kills it.
@@ -135,8 +139,9 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 	if err != nil {
 		return fmt.Errorf("could not start listening (is another program using the port?): %w", err)
 	}
+	sender := &deliver.Sender{Store: db, Log: log, Version: version, AllowPrivate: cfg.AllowPrivateWebhooks, Now: time.Now}
 	handler, err := api.New(api.Options{
-		Log: log, In: &ingest.Handler{Store: db, Log: log, Now: time.Now}, Store: db, Pages: ui.Handler(),
+		Log: log, Deliver: sender, In: &ingest.Handler{Store: db, Log: log, Now: time.Now}, Store: db, Pages: ui.Handler(),
 		Version: version, PublicURL: cfg.PublicURL, Proxies: cfg.TrustedProxies, Now: time.Now, Stopping: ctx.Done(),
 	})
 	if err != nil {
@@ -154,6 +159,12 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 	if err := offerSetup(ctx, db, cfg, stdout); err != nil {
 		log.Error("could not make a setup link", "error", err)
 	}
+
+	delivering, stopDelivering := context.WithCancel(ctx)
+	var delivered sync.WaitGroup
+	delivered.Go(func() { sender.Run(delivering) })
+	defer delivered.Wait() // before the database closes
+	defer stopDelivering()
 
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()
