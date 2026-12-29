@@ -1,6 +1,6 @@
 # Build plan: the PesaCast server
 
-- **Status:** Draft for review. No code yet.
+- **Status:** In progress. PR 1.1 is merged.
 - **Date:** 2026-12-29
 - **Read first:** [server.md](server.md), which says what it is and why. This says how it is built, in what order, and how we know each part works.
 - **Screens:** [the mockup](https://claude.ai/artifact/YSQw2i8aEqphDhgG6Rht91) (private to its owner)
@@ -64,7 +64,6 @@ server/
     config/                 settings from environment, checked at start
     store/                  all SQL; the only package that touches the database
       migrations/{sqlite,postgres}/
-      storetest/            the tests every database must pass
     payment/                payload parsing, cents, time, identity
     ingest/                 /in/ and its status rules
     deliver/                queue, retries, webhook sender
@@ -77,7 +76,7 @@ server/
   deploy/                   Dockerfile, Compose for SQLite and Postgres, Caddyfile
 ```
 
-`payment` and `store` import nothing else of ours. `ingest` never imports `deliver`: it commits, then sends a wake-up.
+`payment` imports nothing else of ours, and `store` only `secret`. `ingest` never imports `deliver`: it commits, then sends a wake-up.
 
 ### One set of SQL, not two
 
@@ -154,7 +153,7 @@ The code holds `https://pay.example.co.ke/pair#K7QF2M9D`. Eight characters, no l
 |---|---|---|
 | `PESACAST_PUBLIC_URL` | asked at first run | `https://`, needed for QR codes and passkeys |
 | `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…` to switch |
-| `PESACAST_DATA_DIR` | `/data` in Docker | |
+| `PESACAST_DATA_DIR` | `data` in the current folder; `/data` in Docker | |
 | `PESACAST_SECRET_KEY_FILE` | `secret.key` in the data folder, made at first start | Back it up **apart from** the database |
 | `PESACAST_LISTEN` | `127.0.0.1:8080`; `:8080` in the Docker image | This computer only, unless told otherwise |
 | `PESACAST_TRUSTED_PROXIES` | none | Whose word we take for a visitor's address |
@@ -180,10 +179,12 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 **PR 1.1, the skeleton.** `server/` with Go 1.26 or newer, config, `serve` and `version`, `/healthz`, log rules and their test. `pesacast-server` in the pnpm workspace, `server` commit scope, CI job (`go vet`, `staticcheck`, `go test -race`, `govulncheck`). `CONTEXT.md` words, `AGENTS.md` commands. ADR-0018.
 
-**PR 1.2, the store.** Migrations, tables needed so far, encryption key, single-process lock. `storetest` runs on SQLite and on a real Postgres in CI. ADR-0019.
+**PR 1.2, the store.** Migrations, tables needed so far, encryption key, single-process lock. One suite runs on SQLite and on a real Postgres in CI. ADR-0019.
 - A test lists every store method and fails if one that takes business data has no "another business gets nothing" case. New methods cannot skip it.
 
 **PR 1.3, ingest.** `/in/`, signature check, status rules, `pesacast-server number add` to create a number from the command line, Dockerfile and Compose files. ADR-0020.
+- The database belongs to one process, so `number add` cannot simply open it while the server runs. Decide how: talk to the running server, or a short visit that never updates tables.
+- Delete raw messages after 30 days.
 - One test per row of the status table in `server.md`, plus: any other path starting `/in`, including `/in/x/` and `//in/x`, gives `401` and never `404` or a redirect; the signature example from the Android tests; phone and desktop copies become one payment; a transfer between two of your numbers becomes two; a payment with a missing `ref` is kept raw and flagged, not dropped.
 - Kill the process between commit and answer, send again: one payment.
 

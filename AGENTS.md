@@ -28,6 +28,7 @@ cd android && ./gradlew :app:lintDebug         # Android lint
 cd android && ./gradlew :app:testDebugUnitTest # Android unit tests (parser, BLE framing, WiFi auth)
 cd desktop && pnpm tauri dev                   # run desktop app
 pnpm --filter pesacast-server test             # server tests (Go 1.26, fetched by Go itself)
+pnpm --filter pesacast-server test:postgres    # the same on SQLite and a temporary Postgres (needs initdb)
 pnpm --filter pesacast-server lint             # gofmt, vet, staticcheck, known vulnerabilities
 pnpm --filter pesacast-server dev              # run the server on 127.0.0.1:8080
 pnpm --filter pesacast-site build              # build the website (site/dist)
@@ -55,6 +56,7 @@ Run the commands for every side you touched before saying work is done. Say plai
 - **Do not edit `desktop/src-tauri/vendor/`** without an ADR update; see [ADR-0007](docs/adr/0007-vendor-btleplug.md).
 - **Android storage and permissions** ([ADR-0014](docs/adr/0014-android-hardening.md)): keep `allowBackup="false"`; store secrets only through `KeystoreSecretCipher`; log sizes, never SMS text, tokens, secrets or payloads (a test enforces it); declare only permissions that are used, and never make an optional permission (Bluetooth, notifications) block the service.
 - **Server logs** go only through `server/internal/logs`: fixed messages, and only the fields listed there (a test enforces it). Never put a name, amount, token or path in one.
+- **Server SQL** lives only in `server/internal/store` and must work on SQLite and Postgres ([ADR-0019](docs/adr/0019-server-storage.md)). A method that touches business data takes a `BusinessID` and needs a case in `apart` (a test enforces it). Migrations only add; never edit one that was released.
 - Security-sensitive defaults stay conservative: local broadcast server is off by default and refuses browser origins.
 
 ## Pull requests

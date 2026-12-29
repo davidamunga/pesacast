@@ -1,0 +1,269 @@
+package store
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"strings"
+	"time"
+)
+
+// BusinessID has its own type so that a test can find every method that takes one, and check that
+// it keeps businesses apart.
+type BusinessID string
+
+type Business struct {
+	ID   BusinessID
+	Name string
+}
+
+// Number is one M-PESA number or till.
+type Number struct {
+	ID    string
+	Name  string
+	Phone string
+}
+
+// NewSender holds what a phone or desktop needs to send payments. Token is shown only now: the
+// database keeps just its hash.
+type NewSender struct {
+	ID     string
+	Token  string
+	Secret string
+}
+
+// Credential is what a request to a number's address is checked against.
+type Credential struct {
+	Business  BusinessID
+	SenderID  string
+	Secret    string
+	MustSign  bool // it has signed before, so its token alone is no longer enough
+	tokenHash string
+}
+
+func (c Credential) HasToken(token string) bool {
+	return subtle.ConstantTimeCompare([]byte(c.tokenHash), []byte(hash(token))) == 1
+}
+
+// Payment uses whole cents. Balance and Cost are nil when the message did not say.
+type Payment struct {
+	Ref       string
+	Time      time.Time
+	Direction string
+	Type      string
+	Currency  string
+	Amount    int64
+	Party     string
+	Balance   *int64
+	Cost      *int64
+}
+
+type StoredPayment struct {
+	Payment
+	ID       string
+	NumberID string
+	Seq      int64 // counts up by one within a business
+}
+
+// Event is one request from a sender.
+type Event struct {
+	SenderID string
+	At       time.Time
+	Body     []byte
+	Signed   bool
+	Problem  string // why the body could not be read in full, if so
+	Payments []Payment
+}
+
+type Recorded struct {
+	ID  string
+	New bool // false if it was already stored
+}
+
+func (s *Store) CreateBusiness(ctx context.Context, name string) (Business, error) {
+	b := Business{BusinessID(newID("biz")), clean(name)}
+	return b, s.write(ctx, func(t tx) error {
+		return t.exec(`INSERT INTO businesses (id, name, created_at) VALUES (?, ?, ?)`, b.ID, b.Name, now())
+	})
+}
+
+func (s *Store) Businesses(ctx context.Context) ([]Business, error) {
+	return list(ctx, s, func(r scanner) (b Business, err error) {
+		return b, r.Scan(&b.ID, &b.Name)
+	}, `SELECT id, name FROM businesses ORDER BY created_at, id`)
+}
+
+func (s *Store) AddNumber(ctx context.Context, business BusinessID, name, phone string) (Number, error) {
+	n := Number{newID("num"), clean(name), clean(phone)}
+	return n, s.write(ctx, func(t tx) error {
+		if err := t.mustExist(`SELECT 1 FROM businesses WHERE id = ?`, business); err != nil {
+			return err
+		}
+		return t.exec(`INSERT INTO numbers (id, business_id, name, phone, created_at) VALUES (?, ?, ?, ?, ?)`,
+			n.ID, business, n.Name, n.Phone, now())
+	})
+}
+
+// Numbers leaves out removed ones.
+func (s *Store) Numbers(ctx context.Context, business BusinessID) ([]Number, error) {
+	return list(ctx, s, func(r scanner) (n Number, err error) {
+		return n, r.Scan(&n.ID, &n.Name, &n.Phone)
+	}, `SELECT id, name, phone FROM numbers WHERE business_id = ? AND removed_at IS NULL ORDER BY created_at, id`, business)
+}
+
+func (s *Store) AddSender(ctx context.Context, business BusinessID, numberID string) (NewSender, error) {
+	n := NewSender{ID: newID("snd"), Token: newID("pct"), Secret: newID("pcs")}
+	err := s.write(ctx, func(t tx) error {
+		if err := t.mustExist(`SELECT 1 FROM numbers WHERE id = ? AND business_id = ? AND removed_at IS NULL`, numberID, business); err != nil {
+			return err
+		}
+		return t.exec(`INSERT INTO senders (id, business_id, number_id, token_hash, sealed_secret, must_sign, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			n.ID, business, numberID, hash(n.Token), s.key.Seal("sender:"+n.ID, n.Secret), false, now())
+	})
+	if err != nil {
+		return NewSender{}, err
+	}
+	return n, nil
+}
+
+// RevokeSender stops a sender for good. Doing it twice is fine.
+func (s *Store) RevokeSender(ctx context.Context, business BusinessID, senderID string) error {
+	return s.write(ctx, func(t tx) error {
+		if err := t.mustExist(`SELECT 1 FROM senders WHERE id = ? AND business_id = ?`, senderID, business); err != nil {
+			return err
+		}
+		return t.exec(`UPDATE senders SET revoked_at = ? WHERE id = ? AND business_id = ? AND revoked_at IS NULL`, now(), senderID, business)
+	})
+}
+
+// Credentials finds who may send to a number's address. It takes no business because a request does
+// not say which one it is for: that is learned here, from the sender that matches.
+func (s *Store) Credentials(ctx context.Context, numberID string) ([]Credential, error) {
+	return list(ctx, s, func(r scanner) (c Credential, err error) {
+		var sealed string
+		if err := r.Scan(&c.Business, &c.SenderID, &c.tokenHash, &sealed, &c.MustSign); err != nil {
+			return c, err
+		}
+		c.Secret, err = s.key.Open("sender:"+c.SenderID, sealed)
+		return c, err
+	}, `SELECT s.business_id, s.id, s.token_hash, s.sealed_secret, s.must_sign
+		FROM senders s JOIN numbers n ON n.id = s.number_id
+		WHERE s.number_id = ? AND s.revoked_at IS NULL AND n.removed_at IS NULL
+		ORDER BY s.created_at, s.id`, clean(numberID))
+}
+
+// Record stores a request and its payments together, or nothing. A payment that is already stored,
+// from this sender or another, is not stored again. The results are in the order of e.Payments.
+func (s *Store) Record(ctx context.Context, business BusinessID, e Event) ([]Recorded, error) {
+	var out []Recorded
+	err := s.write(ctx, func(t tx) error {
+		out = nil
+		at := e.At.UnixMilli()
+		var numberID string
+		// Checked again here, because the sender may have been revoked since its request was checked.
+		err := t.queryRow(`UPDATE senders SET last_heard_at = ?, must_sign = (must_sign OR ?)
+			WHERE id = ? AND business_id = ? AND revoked_at IS NULL RETURNING number_id`,
+			at, e.Signed, e.SenderID, business).Scan(&numberID)
+		if err != nil {
+			return notFound(err)
+		}
+		body := e.Body
+		if body == nil {
+			body = []byte{}
+		}
+		var problem *string
+		if e.Problem != "" {
+			problem = &e.Problem
+		}
+		if err := t.exec(`INSERT INTO raw_events (id, business_id, sender_id, received_at, body, problem) VALUES (?, ?, ?, ?, ?, ?)`,
+			newID("evt"), business, e.SenderID, at, body, problem); err != nil {
+			return err
+		}
+		for _, p := range e.Payments {
+			r, err := t.recordPayment(business, numberID, p)
+			if err != nil {
+				return err
+			}
+			if err := t.exec(`INSERT INTO payment_sources (business_id, payment_id, sender_id, received_at)
+				VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`, business, r.ID, e.SenderID, at); err != nil {
+				return err
+			}
+			out = append(out, r)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// recordPayment can look first and insert after, because only one writer exists. The unique key in
+// the table is the safety net.
+func (t tx) recordPayment(business BusinessID, numberID string, p Payment) (Recorded, error) {
+	ref, party, when := clean(p.Ref), clean(p.Party), p.Time.UnixMilli()
+	var id string
+	err := t.queryRow(`SELECT id FROM payments WHERE business_id = ? AND ref = ? AND time = ? AND direction = ?`,
+		business, ref, when, clean(p.Direction)).Scan(&id)
+	if err == nil {
+		return Recorded{ID: id}, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return Recorded{}, err
+	}
+	// Raised in the same transaction as the payment, so reading "everything after 41" never skips one.
+	var seq int64
+	if err := t.queryRow(`UPDATE businesses SET last_seq = last_seq + 1 WHERE id = ? RETURNING last_seq`, business).Scan(&seq); err != nil {
+		return Recorded{}, err
+	}
+	id = newID("pay")
+	return Recorded{id, true}, t.exec(`INSERT INTO payments
+		(id, business_id, number_id, seq, ref, time, direction, type, currency, amount, party, balance, cost, search, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, business, numberID, seq, ref, when, clean(p.Direction), clean(p.Type), clean(p.Currency), p.Amount, party,
+		p.Balance, p.Cost, strings.ToLower(party+" "+ref), now())
+}
+
+// PaymentsAfter lists payments in the order they were stored, starting after seq.
+func (s *Store) PaymentsAfter(ctx context.Context, business BusinessID, seq int64, limit int) ([]StoredPayment, error) {
+	return list(ctx, s, func(r scanner) (p StoredPayment, err error) {
+		var when int64
+		err = r.Scan(&p.ID, &p.NumberID, &p.Seq, &p.Ref, &when, &p.Direction, &p.Type, &p.Currency, &p.Amount, &p.Party, &p.Balance, &p.Cost)
+		p.Time = time.UnixMilli(when).UTC()
+		return p, err
+	}, `SELECT id, number_id, seq, ref, time, direction, type, currency, amount, party, balance, cost
+		FROM payments WHERE business_id = ? AND seq > ? ORDER BY seq LIMIT ?`, business, seq, limit)
+}
+
+func (t tx) mustExist(query string, args ...any) error {
+	var one int
+	return notFound(t.queryRow(query, args...).Scan(&one))
+}
+
+func notFound(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
+}
+
+// newID is random, so an id cannot be guessed or tell how many there are.
+func newID(prefix string) string { return prefix + "_" + strings.ToLower(rand.Text()) }
+
+func hash(token string) string {
+	h := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(h[:])
+}
+
+func now() int64 { return time.Now().UnixMilli() }
+
+// clean removes what Postgres refuses in text. Without it, one odd character in a payment would fail
+// every time, and the phone would keep sending it with all later payments waiting behind.
+func clean(s string) string {
+	return strings.ReplaceAll(strings.ToValidUTF8(s, "\uFFFD"), "\x00", "")
+}

@@ -101,14 +101,24 @@ jobs:
     defaults:
       run:
         working-directory: server
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
-          cache: false # no dependencies yet, so no go.sum to key on
+          cache-dependency-path: server/go.sum
       - run: sh ./lint.sh
       - run: go test -race ./...
+        env:
+          PESACAST_TEST_POSTGRES_URL: postgres://postgres@localhost:5432/postgres
       - run: go build -trimpath ./cmd/pesacast-server
 
   android:

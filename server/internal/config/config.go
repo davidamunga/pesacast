@@ -3,8 +3,11 @@
 package config
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"net"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,17 +16,28 @@ import (
 const prefix = "PESACAST_"
 
 // Every setting the server knows, so a misspelled one can be pointed out.
-var known = []string{"PESACAST_LISTEN"}
+var known = []string{
+	"PESACAST_DATABASE_URL",
+	"PESACAST_DATA_DIR",
+	"PESACAST_LISTEN",
+	"PESACAST_SECRET_KEY_FILE",
+}
 
 type Config struct {
 	// Listen is the address to accept connections on. The default is this computer only: the
 	// server speaks plain HTTP and expects a proxy that adds HTTPS in front of it.
 	Listen string
+	// DataDir holds the SQLite database, the key file and the lock.
+	DataDir string
+	// DatabaseURL is a postgres:// address, or empty for SQLite in DataDir.
+	DatabaseURL string
+	// SecretKeyFile encrypts what the server must be able to read back. Kept apart from the database.
+	SecretKeyFile string
 }
 
 // Load reads settings from environ (the form of os.Environ). The second result names settings that
 // start with PESACAST_ but mean nothing to this version. Errors never repeat a setting's value,
-// because later settings hold passwords.
+// because some hold passwords.
 func Load(environ []string) (Config, []string, error) {
 	env := map[string]string{}
 	var unknown []string
@@ -46,6 +60,12 @@ func Load(environ []string) (Config, []string, error) {
 			return Config{}, unknown, err
 		}
 		c.Listen = v
+	}
+	c.DataDir = cmp.Or(env["PESACAST_DATA_DIR"], "data")
+	c.SecretKeyFile = cmp.Or(env["PESACAST_SECRET_KEY_FILE"], filepath.Join(c.DataDir, "secret.key"))
+	c.DatabaseURL = env["PESACAST_DATABASE_URL"]
+	if u := c.DatabaseURL; u != "" && !strings.HasPrefix(u, "postgres://") && !strings.HasPrefix(u, "postgresql://") {
+		return Config{}, unknown, errors.New("PESACAST_DATABASE_URL must start with postgres://, or be left out to use SQLite")
 	}
 	return c, unknown, nil
 }
