@@ -17,6 +17,14 @@ export function getDeviceId(storage: Pick<Storage, "getItem" | "setItem"> = loca
   return fresh;
 }
 
+/**
+ * What the phone's test button sends (MpesaTransaction.makeTest). It is shown here like a payment,
+ * but nobody paid, so it must not reach other systems.
+ */
+export function isTestTransaction(txn: Pick<MpesaTransaction, "ref" | "from">): boolean {
+  return txn.ref === "TEST001XYZ" && txn.from === "Test Sender";
+}
+
 /** The request body for a push: same envelope the phone sends, with `source: "desktop"`. */
 export function buildWebhookBody(
   transactions: MpesaTransaction[],

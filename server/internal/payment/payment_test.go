@@ -77,6 +77,18 @@ func TestATestHoldsNoPayment(t *testing.T) {
 	}
 }
 
+// What the phone's test button sends to a desktop, which passes it on.
+func TestTheTestPaymentIsNoPayment(t *testing.T) {
+	const test = `{"direction":"received","amount":500,"from":"Test Sender","ref":"TEST001XYZ","time":"2026-12-29T09:00:00Z"}`
+	const real = `{"direction":"received","amount":500,"from":"JANE","ref":"TEST001XYZ","time":"2026-12-29T09:00:00Z"}`
+	for items, want := range map[string]int{test: 0, test + "," + test: 0, real: 1, test + "," + real: 1} {
+		m, err := Read([]byte(`{"schema_version":1,"source":"desktop","transactions":[` + items + `]}`))
+		if err != nil || len(m.Payments) != want || m.Test != (want == 0) || m.Problem != "" {
+			t.Errorf("%s: %+v, %v", items, m, err)
+		}
+	}
+}
+
 func TestMoneyIsExact(t *testing.T) {
 	for in, want := range map[string]int64{"0.29": 29, "1.15": 115, "500.0": 50000, "1.0E7": 1_000_000_000, "149999.99": 14999999, "0": 0} {
 		m, err := Read([]byte(message(strings.Replace(good, "1250.5", in, 1))))

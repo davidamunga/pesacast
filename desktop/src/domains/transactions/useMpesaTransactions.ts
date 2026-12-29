@@ -8,11 +8,12 @@ import {
   WEBHOOK_STORAGE_KEY_TOKEN,
   WEBHOOK_STORAGE_KEY_AUTO_PUSH,
 } from "./webhook-push";
-import { buildWebhookBody, buildWebhookHeaders, getDeviceId } from "./webhook-payload";
+import { buildWebhookBody, buildWebhookHeaders, getDeviceId, isTestTransaction } from "./webhook-payload";
 
 const MAX_TRANSACTIONS = 100;
 
 function autoPushTransaction(txn: MpesaTransaction) {
+  if (isTestTransaction(txn)) return;
   const enabled = localStorage.getItem(WEBHOOK_STORAGE_KEY_AUTO_PUSH) === "true";
   const url = localStorage.getItem(WEBHOOK_STORAGE_KEY_URL)?.trim();
   if (!enabled || !url) return;

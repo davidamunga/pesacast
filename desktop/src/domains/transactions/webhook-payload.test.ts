@@ -9,6 +9,7 @@ import {
   buildWebhookHeaders,
   getDeviceId,
   idempotencyKey,
+  isTestTransaction,
 } from "./webhook-payload";
 import type { MpesaTransaction } from "./types";
 
@@ -80,6 +81,21 @@ describe("webhook body", () => {
   it("counts a batch", () => {
     expect(buildWebhookBody([txn, { ...txn, ref: "B" }], "d").count).toBe(2);
     expect(buildWebhookBody([], "d").count).toBe(0);
+  });
+});
+
+describe("the phone's test", () => {
+  it("is told apart from a payment", () => {
+    // The values are in the Android app: MpesaTransaction.makeTest.
+    const kotlin = readFileSync(
+      resolve(__dirname, "../../../../android/app/src/main/kotlin/com/pesacast/android/model/MpesaTransaction.kt"),
+      "utf8",
+    );
+    const ref = /ref = "(\w+)"/.exec(kotlin)![1];
+    const from = /from = "([\w ]+)"/.exec(kotlin)![1];
+    expect(isTestTransaction({ ref, from })).toBe(true);
+    expect(isTestTransaction(txn)).toBe(false);
+    expect(isTestTransaction({ ...txn, ref })).toBe(false);
   });
 });
 

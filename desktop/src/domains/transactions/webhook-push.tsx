@@ -12,7 +12,7 @@ import {
   PopoverDescription,
 } from "@/components/ui/popover";
 import { MpesaTransaction } from "./types";
-import { buildWebhookBody, buildWebhookHeaders, getDeviceId } from "./webhook-payload";
+import { buildWebhookBody, buildWebhookHeaders, getDeviceId, isTestTransaction } from "./webhook-payload";
 
 export const WEBHOOK_STORAGE_KEY_URL = "pesacast:webhook-push-url";
 export const WEBHOOK_STORAGE_KEY_TOKEN = "pesacast:webhook-push-token";
@@ -29,9 +29,11 @@ interface WebhookPushProps {
 }
 
 export function WebhookPush({
-  transactions,
-  filteredTransactions,
+  transactions: allShown,
+  filteredTransactions: filteredShown,
 }: WebhookPushProps) {
+  const transactions = allShown.filter((txn) => !isTestTransaction(txn));
+  const filteredTransactions = filteredShown.filter((txn) => !isTestTransaction(txn));
   const [url, setUrl] = useState(
     () => localStorage.getItem(STORAGE_KEY_URL) ?? "",
   );

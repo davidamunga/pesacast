@@ -49,6 +49,12 @@ const (
 	maxDevice    = 64
 )
 
+// The phone's test button sends this to a desktop, and desktops up to 0.10 pass it on like a payment.
+const (
+	testRef   = "TEST001XYZ"
+	testParty = "Test Sender"
+)
+
 func Read(body []byte) (Message, error) {
 	var top map[string]json.RawMessage
 	if err := json.Unmarshal(body, &top); err != nil || top == nil {
@@ -72,14 +78,18 @@ func Read(body []byte) (Message, error) {
 	if source := strings.Trim(string(top["source"]), `"`); source == "android" || source == "desktop" {
 		m.Source = source
 	}
+	tests := 0
 	for _, item := range items {
 		p, problem := readOne(item)
-		if problem == "" {
+		if problem == "" && p.Ref == testRef && p.Party == testParty {
+			tests++
+		} else if problem == "" {
 			m.Payments = append(m.Payments, p)
 		} else if m.Problem == "" {
 			m.Problem = problem
 		}
 	}
+	m.Test = tests == len(items)
 	return m, nil
 }
 
