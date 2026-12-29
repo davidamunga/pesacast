@@ -8,21 +8,28 @@ The self-hosted server: receives payments from phones, stores them and passes th
 
 ## Run it with Docker
 
-You need a computer that is always on, and a domain name that points to it, with ports 80 and 443 open.
+You need:
+
+- A computer that is always on, with [Docker](https://docs.docker.com/get-started/get-docker/) and Git.
+- A domain name that points to it. Ports 80 and 443 must be open to the internet, and no other web server may be using them.
+- PesaCast 0.10.0 or newer on the phone that gets the M-PESA messages. [How to install it](../docs/phone-setup.md).
 
 ```bash
-cd server/deploy
+git clone https://github.com/davidamunga/pesacast.git
+cd pesacast/server/deploy
 cp .env.example .env     # then set PESACAST_DOMAIN in it
 docker compose up -d --build
 ```
 
 For Postgres instead of SQLite, also set `POSTGRES_PASSWORD`, and add both files to every command: `docker compose -f compose.yaml -f compose.postgres.yaml up -d --build`.
 
+If the page does not open at `https://` and your domain, run `docker compose logs caddy`. It says why there is no certificate: most often the domain does not point to this computer yet, or a port is closed.
+
 Then connect your first phone:
 
 1. Run `docker compose logs server` and open the setup link in it. Make your account and name your business.
 2. Press **Add number**, and enter a name and the M-PESA number or till. The page then shows an address, an access token and a signing secret. It is easiest to do this on the phone itself, so that you can copy them.
-3. On the phone that gets that number's M-PESA messages, open PesaCast, then **Destinations > Your server**, enter the three and press **Save and send test**.
+3. On the phone that gets that number's M-PESA messages, open PesaCast, then **Destinations > Your server**, enter the three and press **Save and send test**. If the phone is still showing its setup steps, press **Add your server** there instead.
 
 The page says when the phone is connected. The next payment shows on **Payments**.
 

@@ -215,6 +215,8 @@ Four short experiments. Code is thrown away; results are written at the end of t
 - A week or a month ends with today, and is compared with the time before up to the same moment.
 
 **Done when** a new person goes from `docker compose up` to a payment on screen, by following only the README.
+- Tried on 29 December 2026 from a fresh clone, with Docker and an Android 16 emulator: it works. A simulated M-PESA message was on the page about 2 seconds after it was sent. Payments sent while the server was down arrived after it started, once each. A replaced phone keeps what it could not send and says why.
+- Still to try: a real phone, a real M-PESA message, and a real domain with its certificate.
 
 ## Release 3: phones
 

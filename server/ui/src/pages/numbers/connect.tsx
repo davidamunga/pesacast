@@ -38,7 +38,7 @@ export function Connect({ business, name, to }: { business: string; name: string
       <Heading title="Enter this on the phone" text={`The one that gets the M-PESA messages for ${name}.`} />
       <Panel>
         <ol className="grid gap-3 p-5">
-          {["Open PesaCast on the phone.", "Go to Destinations, then add “Your server”.", "Enter these three, then press “Save and send test”."].map((step, i) => (
+          {["Open PesaCast on the phone.", "Go to Destinations, then “Your server”. In the first setup, press “Add your server”.", "Enter these three, then press “Save and send test”."].map((step, i) => (
             <li key={step} className="flex items-center gap-3">
               <span aria-hidden className="grid size-7 flex-none place-items-center rounded-full bg-fill text-[13px] font-semibold">
                 {i + 1}
