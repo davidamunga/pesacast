@@ -50,45 +50,6 @@ Each docs page is also built as plain Markdown (`/docs/<name>.md`) and listed in
 
 ## Put it online
 
-The site is hosted at Cloudflare as plain files, set up in `wrangler.jsonc`. Why: [ADR-0027](../docs/adr/0027-website-on-cloudflare.md).
-
-**To publish:** on GitHub, open **Actions**, **Publish website**, and choose **Run workflow** on `main`. It builds, checks, publishes, and then compares every live file with the build.
-
-**To go back:** in Cloudflare, open the `pesacast-site` Worker, **Deployments**, and roll back to an earlier one.
-
-To see it on this computer as Cloudflare serves it, build it and run:
-
-```bash
-pnpm --filter pesacast-site host              # http://localhost:8787
-python3 site/live.py http://localhost:8787    # in a second terminal
-```
-
-### Set up once
-
-In Cloudflare, for `pesacast.com`:
-
-1. **DNS, Records.** Delete the `A`, `AAAA` and `CNAME` records of `pesacast.com` and `www`. They are left over from the parking page. **Keep the `MX` and `TXT` records**: they forward email and prove to Google who owns the domain.
-2. **DNS, Records.** Add an `AAAA` record: name `www`, address `100::`, proxied. It leads nowhere, and only lets the next rule work.
-3. **Rules, Templates, Redirect from WWW to root.** Keep it as it is, and deploy it.
-4. **SSL/TLS, Edge Certificates.** Turn on **Always Use HTTPS**.
-5. **Security, Settings.** Turn off **Email Address Obfuscation** and **Bot Fight Mode**. The first rewrites pages. The second can block the assistants that the docs are also written for.
-6. **AI Crawl Control.** Allow Search, Agent and Training, unless you don't want the docs used for training. A block there also changes `robots.txt`.
-
-For the workflow:
-
-7. **Manage Account, Account API tokens, Create Token.** Choose **Edit Cloudflare Workers**, limited to this account and to the zone `pesacast.com`.
-8. On GitHub, **Settings, Secrets and variables, Actions**: add the token as `CLOUDFLARE_API_TOKEN`, and the account's ID as `CLOUDFLARE_ACCOUNT_ID`.
-
-### After the first time
-
-- Send yourself a link in WhatsApp, and look at its picture.
-- Test the homepage and one docs page in Google's [Rich Results Test](https://search.google.com/test/rich-results).
-- In Search Console, add `https://pesacast.com/sitemap.xml`.
-- Replace the token. The first one can change every Worker in the account, because a new Worker can't be made with less. Now a token with **Workers Editor** for **Specified Workers**, `pesacast-site` only, should be enough. If publishing then fails at the domain, add **Workers Routes, Write** for the zone `pesacast.com`.
-- Set the repository's website on GitHub to `https://pesacast.com`.
-
-### Elsewhere
-
-Any host for static files works: publish `site/dist`. The host has to serve `/docs/webhook` from `docs/webhook.html`. Netlify also reads `public/_headers` and `public/_redirects`. Vercel reads `vercel.json`, which must say the same.
+Any host for static files works: build with `pnpm --filter pesacast-site build` and publish `site/dist`. The host has to serve `/docs/webhook` from `docs/webhook.html`. Cloudflare and Netlify read `public/_headers` and `public/_redirects`. Vercel reads `vercel.json`, which must say the same.
 
 Addresses in the pages start with `https://pesacast.com`. For another address, set `SITE_URL` when you build.
