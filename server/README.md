@@ -2,45 +2,28 @@
 
 The self-hosted server: receives payments from phones, stores them and passes them on. Why it exists: [ADR-0018](../docs/adr/0018-self-hosted-server.md). What is planned: [docs/plans/server-build.md](../docs/plans/server-build.md).
 
-**In progress.** It receives payments, stores each one once and shows them to the owner. Passing them on to other phones, computers and systems comes next.
+**In progress.** It receives payments, stores each one once, shows them to the owner, and gives them to other software. Passing them on to staff phones and computers comes next.
+
+- **[Set it up](../docs/server/setup.md)** on a shop computer or a rented server, and update it.
+- **[Connect your software](../docs/server/integrate.md)** with webhooks and the API.
 
 **An SMS is not proof of payment.** See [docs/webhooks.md](../docs/webhooks.md#sms-is-not-proof-of-payment).
 
 ## Run it with Docker
 
-You need:
-
-- A computer that is always on, with [Docker](https://docs.docker.com/get-started/get-docker/) and Git.
-- A domain name that points to it. Ports 80 and 443 must be open to the internet, and no other web server may be using them.
-- PesaCast 0.10.0 or newer on the phone that gets the M-PESA messages. [How to install it](../docs/phone-setup.md).
+Follow the [setup guide](../docs/server/setup.md). It uses the published image. To build it from this repository instead:
 
 ```bash
-git clone https://github.com/davidamunga/pesacast.git
-cd pesacast/server/deploy
+cd server/deploy
 cp .env.example .env     # then set PESACAST_DOMAIN in it
-docker compose up -d --build
+docker compose -f compose.yaml -f compose.source.yaml up -d --build
 ```
 
-For Postgres instead of SQLite, also set `POSTGRES_PASSWORD`, and add both files to every command: `docker compose -f compose.yaml -f compose.postgres.yaml up -d --build`.
-
-If the page does not open at `https://` and your domain, run `docker compose logs caddy`. It says why there is no certificate: most often the domain does not point to this computer yet, or a port is closed.
-
-Then connect your first phone:
-
-1. Run `docker compose logs server` and open the setup link in it. Make your account and name your business.
-2. Press **Add number**, and enter a name and the M-PESA number or till. The page then shows an address, an access token and a signing secret. It is easiest to do this on the phone itself, so that you can copy them.
-3. On the phone that gets that number's M-PESA messages, open PesaCast, then **Destinations > Your server**, enter the three and press **Save and send test**. If the phone is still showing its setup steps, press **Add your server** there instead.
-
-The page says when the phone is connected. The next payment shows on **Payments**.
-
-A number can also be added on the server, which prints the same three:
+A number can also be added on the server, which prints what its phone needs:
 
 ```bash
 docker compose exec server pesacast-server number add --business "Mama Njeri Stores" --name "Till A" --phone 0712345678
 ```
-
-- **Never put a redirect or a login page in front of `/in/`.** The phone deletes a payment that is redirected.
-- **Removing the `data` volume deletes every payment, and the backups in it.** Keep copies on another computer.
 
 ## Back up and restore
 
@@ -65,16 +48,17 @@ docker compose run --rm server restore pesacast-2026-12-29-0300.db   # one that 
 docker compose start server
 ```
 
-On a new computer, follow [Run it with Docker](#run-it-with-docker) first. Then put the backup and `secret.key` in `server/deploy`, and use this as the second command:
+On a new computer, follow the [setup guide](../docs/server/setup.md) first. Then put the backup and `secret.key` in the folder with `compose.yaml`, and use this as the second command:
 
 ```bash
 docker compose run --rm --user 0 -v "$PWD:/from:ro" server restore /from/pesacast-2026-12-29-0300.db --key /from/secret.key
 ```
 
-If the key is lost, use `--new-key` in place of `--key /from/secret.key`.
+If the key is lost, use `--new-key` in place of `--key /from/secret.key`. Webhooks then need a new signing secret too.
 
 - The restored server needs the same domain, or every phone needs the new address.
 - What was there before moves to a `before-restore-…` folder in the data. **Payments that came after the backup are only there.** The phones do not send them again.
+- Webhooks are paused, so that old payments are not sent again without you knowing. Look at each one and start it.
 - Everyone has to sign in again. A phone that was replaced after the backup is connected again, so replace it once more.
 
 ## Getting in
@@ -98,6 +82,7 @@ Each link works once, within 24 hours, and a new one replaces the last. See [ADR
 | `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…` |
 | `PESACAST_SECRET_KEY_FILE` | `secret.key` in the data folder | Made at first start |
 | `PESACAST_TRUSTED_PROXIES` | | Addresses or ranges of proxies that are not on this computer, like `172.16.0.0/12`. Set in the Compose file |
+| `PESACAST_ALLOW_PRIVATE_WEBHOOKS` | `false` | `true` lets webhooks go to this computer and its network, like a till system in the shop |
 
 Messages are kept as they came for 30 days, to look into problems. Payments are kept.
 
@@ -125,10 +110,11 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
 | `internal/ingest/` | `/in/`, where payments arrive. See [ADR-0020](../docs/adr/0020-server-trust-boundary.md) |
 | `internal/payment/` | Reads what the apps send |
 | `internal/store/` | All SQL, for SQLite and Postgres. See [ADR-0019](../docs/adr/0019-server-storage.md) |
+| `internal/deliver/` | Sends payments to webhooks. See [ADR-0023](../docs/adr/0023-server-webhooks-and-api.md) |
 | `internal/auth/` | Passwords, and slowing down guesses. See [ADR-0021](../docs/adr/0021-server-sign-in.md) |
 | `internal/secret/` | Encrypts what must be read back |
 | `internal/config/` | Settings from the environment |
 | `internal/logs/` | The only way to write a log line |
-| `internal/api/` | Where every request enters, and the admin's `/api`. Described in [pesacast-server.yaml](../docs/openapi/pesacast-server.yaml) |
+| `internal/api/` | Where every request enters, the admin's `/api`, and `/v1` for other people's scripts. Described in [pesacast-server.yaml](../docs/openapi/pesacast-server.yaml) |
 | `ui/` | The admin's pages: React, built into the binary by `ui.go`. Only `src/components/ui/` may use ui-sdk, which is beta |
-| `deploy/` | Dockerfile and Compose files |
+| `deploy/` | Dockerfile, and the Compose file that people install with. `COMPOSE_PROFILES` chooses Caddy, Cloudflare Tunnel and Postgres |

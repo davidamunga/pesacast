@@ -26,3 +26,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0020](0020-server-trust-boundary.md) | Decide what the server trusts, and answer so that no payment is lost | Accepted |
 | [0021](0021-server-sign-in.md) | Sign in to the server without email | Accepted |
 | [0022](0022-server-backups.md) | Back up the server to its own disk every night, without the key | Accepted |
+| [0023](0023-server-webhooks-and-api.md) | Give other software payments by signed webhook and by a read-only API | Accepted |

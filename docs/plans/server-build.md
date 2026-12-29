@@ -1,6 +1,6 @@
 # Build plan: the PesaCast server
 
-- **Status:** In progress. Release 1 is merged.
+- **Status:** In progress. Releases 1, 2 and 5 are built, and most of 7. 5 came before 3 and 4, because developers were asking for it.
 - **Date:** 2026-12-29
 - **Read first:** [server.md](server.md), which says what it is and why. This says how it is built, in what order, and how we know each part works.
 - **Screens:** [the mockup](https://claude.ai/artifact/YSQw2i8aEqphDhgG6Rht91) (private to its owner)
@@ -73,7 +73,7 @@ server/
     api/                    admin and public HTTP handlers
     secret/                 encryption of signing and two-step secrets
   ui/                       React app; its build is embedded in the binary
-  deploy/                   Dockerfile, Compose for SQLite and Postgres, Caddyfile
+  deploy/                   Dockerfile, and one Compose file: Caddy or Cloudflare Tunnel, SQLite or Postgres
 ```
 
 `payment` imports nothing else of ours, and `store` only `payment` and `secret`. `ingest` never imports `deliver`: it commits, then sends a wake-up.
@@ -221,7 +221,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 ## Release 3: phones
 
-**PR 3.1, server side.** Codes, `/pair`, `/connect`, deliveries for phones, online state. Subscribers screens. `balance` becomes optional in the schema and protocol. ADR-0023.
+**PR 3.1, server side.** Codes, `/pair`, `/connect`, deliveries for phones, online state. Subscribers screens. `balance` becomes optional in the desktop model. ADR-0024.
 - Tests: connection cut between save and confirm (sent again, shown once); offline for an hour; removed while offline; two connections with one token (newest wins); a code used twice at the same moment (one succeeds).
 
 **PR 3.2, Android: choose and pair.** The first-launch question, scan or type a code, check and join. *Send to your server* fills the existing server settings through the same test-before-enabling step as today, so that safety rule stays in one place.
@@ -239,7 +239,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 ## Release 4: accounts
 
-**PR 4.1, stronger sign-in.** Passkeys, two-step codes, recovery codes, *Confirm it's you*. ADR-0023. Setting a new password from a reset link must ask for the two-step code.
+**PR 4.1, stronger sign-in.** Passkeys, two-step codes, recovery codes, *Confirm it's you*. ADR-0025. Setting a new password from a reset link must ask for the two-step code.
 **PR 4.2, people.** Invites, roles, reset links, sessions, the last-owner rule. Permissions live in one table in code, and a test tries every route as every role, so a new route without a rule fails.
 **PR 4.3, the owner's rule.** Require two-step or a passkey, the changed-sign-in notice, activity log page.
 - Draw first: the manager's view, and *you can't do this*.
@@ -248,6 +248,8 @@ Four short experiments. Code is thrown away; results are written at the end of t
 **Done when** every row of "Getting back in" has a test, a manager cannot take over an owner by any route, and passkeys work on a real iPhone, Android phone, Mac and Windows PC.
 
 ## Release 5: systems
+
+**Built.** What differs from the plan below is in [ADR-0023](../adr/0023-server-webhooks-and-api.md).
 
 **PR 5.1, webhooks.** Same envelope, headers and signature as the phone, plus optional `business` and `number`. `source` and `device_id` stay those of the phone, because strict receivers accept only the values they know today.
 
@@ -276,7 +278,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 **PR 7.1, looking after data.** Payment limits by age. Backup and restore were built in PR 2.4.
 **PR 7.2, releasing.** Images for amd64 and arm64 on GHCR, binaries for Linux and macOS, signed checksums, *a new version is out* (no usage data sent).
-**PR 7.3, guides.** Docker, Cloudflare Tunnel, updating, moving house. Website pages. The guides warn against putting `/in/` behind a login page or a redirect, because **the phone deletes a payment that is redirected**.
+**PR 7.3, guides.** Built: [setup](../server/setup.md) and [integration](../server/integrate.md). Docker, Cloudflare Tunnel, updating, moving house. Website pages. The guides warn against putting `/in/` behind a login page or a redirect, because **the phone deletes a payment that is redirected**.
 
 Then a security review by someone who did not build it, and fixes.
 **Done when** someone else installs it from the guide while we watch and say nothing.

@@ -25,6 +25,8 @@
   <div class="prose">
     <div class="note"><p><strong>Read this first.</strong> A payment SMS is not proof of payment. It can be faked or delayed. Treat these requests as notifications, and confirm money-moving events through Safaricom&rsquo;s Daraja callbacks.</p></div>
 
+    <p>This page is about the phone sending payments by itself. There is also a <a href="https://github.com/davidamunga/pesacast/blob/main/docs/server/setup.md">PesaCast server that you run yourself</a>. It takes payments from several phones, keeps them, and gives your software <a href="https://github.com/davidamunga/pesacast/blob/main/docs/server/integrate.md">the same request plus an API</a> to look payments up.</p>
+
     <ul class="facts">
       <li><b>HTTPS only</b> A certificate the phone trusts. No redirects, ten-second timeout.</li>
       <li><b>At least once</b> The same payment can arrive twice. Use the idempotency key.</li>
