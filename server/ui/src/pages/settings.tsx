@@ -1,0 +1,229 @@
+import { useQuery } from "@tanstack/react-query"
+import { Link, useNavigate, useParams } from "@tanstack/react-router"
+import { useState, type ReactNode } from "react"
+import { address, ask, type Backup, type Settings as All } from "../api"
+import { Act } from "../components/act"
+import { Form } from "../components/form"
+import { Heading, Line, Lines, Panel, Part, Said, Up } from "../components/frame"
+import { Globe, Save, Warning } from "../components/icons"
+import { Command } from "../components/page"
+import { Button, ButtonLink } from "../components/ui/button"
+import { fileSize, lastContact } from "../format"
+import { queries, settings } from "../session"
+import { Trouble } from "./states"
+
+// Not in the page's address: the server would look for a file with that name.
+const ending = /\.db$/
+const guide = "https://github.com/davidamunga/pesacast/tree/main/server#back-up-and-restore"
+
+export function Settings() {
+  const now = useQuery(settings)
+  return (
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-6">
+      <Said />
+      <Heading title="Settings" text="For this server and every business on it." />
+      {now.data ? (
+        <>
+          {now.data.database === "sqlite" ? <Backups all={now.data} /> : <ProviderBackups />}
+          <Key />
+          <Address all={now.data} />
+          <p className="px-1 text-[13px] text-muted">
+            PesaCast {now.data.version} with {now.data.database === "sqlite" ? "SQLite" : "Postgres"}
+          </p>
+        </>
+      ) : now.error ? (
+        <Trouble error={now.error} again={() => void now.refetch()} />
+      ) : (
+        <div role="status" aria-label="Loading settings" className="wait bone h-[136px] rounded-2xl" />
+      )}
+    </main>
+  )
+}
+
+const Text = ({ children }: { children: ReactNode }) => <p className="px-1 text-muted">{children}</p>
+const Warn = ({ children }: { children: ReactNode }) => (
+  <p className="flex gap-2.5 rounded-xl bg-warn-tint px-4 py-3 text-warn">
+    <Warning />
+    <span className="min-w-0 flex-1">{children}</span>
+  </p>
+)
+
+function Backups({ all: { backups, backup_problem } }: { all: All }) {
+  const [every, showEvery] = useState(false)
+  const [made, setMade] = useState(false)
+  return (
+    <Part title="Backups">
+      <Text>Made every night at 3 AM and kept for 7 days on this server. If the server breaks they go with it, so keep a copy on another computer.</Text>
+      {backup_problem && (
+        <Warn>
+          The last backup failed. {backup_problem === "no_space" ? "The server does not have enough free space." : "Look at the server’s log to see why."}
+        </Warn>
+      )}
+      {backups.length > 0 ? (
+        <Lines label="Backups">
+          {backups.slice(0, every ? undefined : 1).map((b) => (
+            <li key={b.name}>
+              <Line icon={<Save />} title={when(b)} text={fileSize(b.size)}>
+                <ButtonLink size="small">
+                  <Link to="/settings/backups/$backup" params={{ backup: b.name.replace(ending, "") }}>
+                    Download<span className="sr-only"> the backup from {lastContact(b.at)}</span>
+                  </Link>
+                </ButtonLink>
+              </Line>
+            </li>
+          ))}
+        </Lines>
+      ) : (
+        <Panel>
+          <Line icon={<Save />} title="No backups yet" text="The first one is made within a few minutes." />
+        </Panel>
+      )}
+      <div className="flex flex-wrap gap-2.5 *:w-auto">
+        <Act
+          look="raised"
+          act={async () => {
+            setMade(false)
+            await ask("post", "/api/backups").finally(() => queries.invalidateQueries(settings))
+            setMade(true)
+          }}
+        >
+          Back up now
+        </Act>
+        {backups.length > 1 && !every && (
+          <Button look="raised" onClick={() => showEvery(true)}>
+            Show earlier backups
+          </Button>
+        )}
+        <p role="status" className="self-center font-medium text-green empty:hidden">
+          {made && "Backup made."}
+        </p>
+      </div>
+    </Part>
+  )
+}
+
+const when = (b: Backup) => {
+  const at = lastContact(b.at)
+  return at.charAt(0).toUpperCase() + at.slice(1)
+}
+
+const ProviderBackups = () => (
+  <Part title="Backups">
+    <Warn>PesaCast does not back up a Postgres database. Use pg_dump, or your provider’s backups.</Warn>
+  </Part>
+)
+
+function Key() {
+  return (
+    <Part title="The key to your backups">
+      <Panel>
+        <div className="grid gap-3 p-5">
+          <p>
+            Phones work with a restored backup only if you also have the server’s key file, <code className="font-mono text-[13px]">secret.key</code>. Copy it once, and keep it apart from the backups. It is not inside them.
+          </p>
+          <Command>docker compose cp server:/data/secret.key .</Command>
+          <p className="text-[13px] text-muted">Without Docker, it is in the server’s data folder. If you lose it you keep your payments, but every phone has to be connected again.</p>
+        </div>
+      </Panel>
+      <Text>
+        A backup is put back on the server itself.{" "}
+        <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-green underline underline-offset-2">
+          How to restore a backup
+        </a>
+      </Text>
+    </Part>
+  )
+}
+
+function Address({ all }: { all: All }) {
+  return (
+    <Part title="Address">
+      <Panel>
+        <Line
+          icon={<Globe />}
+          warn={!all.address}
+          title={all.address || "No address yet"}
+          text={all.address_fixed ? "Where phones reach this server. Set on the server itself, with PESACAST_DOMAIN or PESACAST_PUBLIC_URL." : all.address ? "Where phones reach this server" : "Phones need one that starts with https://"}
+        >
+          {!all.address_fixed && (
+            <ButtonLink size="small">
+              <Link to="/settings/address">
+                {all.address ? "Change" : "Add"}
+                <span className="sr-only"> address</span>
+              </Link>
+            </ButtonLink>
+          )}
+        </Line>
+      </Panel>
+    </Part>
+  )
+}
+
+const current = { name: "current" as const, label: "Current password", type: "password", autoComplete: "current-password", missing: "Enter your current password." }
+
+function Change({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
+  return (
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-5">
+      <Up>
+        <Link to="/settings">Settings</Link>
+      </Up>
+      <Heading title={title} text={text} />
+      {children}
+    </main>
+  )
+}
+
+export function DownloadBackup() {
+  const name = useParams({ from: "/settings/backups/$backup" }).backup + ".db"
+  const now = useQuery(settings)
+  const go = useNavigate()
+  const backup = now.data?.backups.find((b) => b.name === name)
+  if (now.data && !backup) return <Change title="This backup is gone" text="A newer one has taken its place." />
+  return (
+    <Change title="Download a backup" text={backup ? `From ${lastContact(backup.at)}, ${fileSize(backup.size)}` : ""}>
+      <Panel>
+        <div className="grid gap-4 p-5">
+          <p>It holds every payment, with names and amounts. Keep it private.</p>
+          <Form
+            fields={[current]}
+            button="Download"
+            cancel={<Link to="/settings">Cancel</Link>}
+            send={async (form) => {
+              await ask("post", "/api/account/confirm", form)
+              const link = document.createElement("a")
+              link.href = address("/api/backups/{backup}", { in: { backup: name } })
+              link.download = name
+              link.click()
+              await go({ to: "/settings", state: { said: "Download started. Keep the file on another computer." } })
+            }}
+          />
+        </div>
+      </Panel>
+    </Change>
+  )
+}
+
+export function ChangeAddress() {
+  const now = useQuery(settings)
+  const go = useNavigate()
+  if (!now.data) return now.error ? <Trouble error={now.error} again={() => void now.refetch()} /> : null
+  return (
+    <Change title={now.data.address ? "Change the address" : "Add the address"} text="Where phones reach this server from the internet.">
+      {now.data.address && <Warn>Connected phones keep using the old address. Keep it working until you have connected each phone again, or payments can be lost.</Warn>}
+      <Panel>
+        <div className="p-5">
+          <Form
+            fields={[{ name: "address", label: "Address", inputMode: "url", autoComplete: "off", autoCapitalize: "none", spellCheck: false, defaultValue: now.data.address, hint: "Like https://pay.example.co.ke", missing: "Enter the address." }, current]}
+            button="Save"
+            cancel={<Link to="/settings">Cancel</Link>}
+            send={async (form) => {
+              await ask("post", "/api/settings/address", form)
+              await queries.invalidateQueries(settings)
+              await go({ to: "/settings", state: { said: "Address saved. Phones you connect from now on will use it." }, replace: true })
+            }}
+          />
+        </div>
+      </Panel>
+    </Change>
+  )
+}

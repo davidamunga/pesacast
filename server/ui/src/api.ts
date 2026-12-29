@@ -8,6 +8,8 @@ export type Payment = components["schemas"]["Payment"]
 export type PaymentList = components["schemas"]["PaymentList"]
 export type Totals = components["schemas"]["Totals"]
 export type TillNumber = components["schemas"]["Number"]
+export type Settings = components["schemas"]["Settings"]
+export type Backup = components["schemas"]["Backup"]
 export type Connection = components["schemas"]["Connection"]
 
 /** An answer that says no, with words that can be shown. */

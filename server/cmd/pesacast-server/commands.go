@@ -54,7 +54,10 @@ func addNumber(ctx context.Context, args, environ []string, stdout io.Writer) er
 	if isNew {
 		where = "to a new business,"
 	}
-	address := cfg.PublicURL
+	address, err := publicAddress(ctx, db, cfg)
+	if err != nil {
+		return err
+	}
 	if address == "" {
 		address = "https://YOUR-ADDRESS"
 	}
@@ -103,7 +106,7 @@ Set up PesaCast in your browser:
 
 The link works once, within 24 hours. Whoever opens it becomes the owner.
 
-`, webAddress(cfg), code)
+`, webAddress(ctx, db, cfg), code)
 	return err
 }
 
@@ -164,16 +167,8 @@ func resetOwner(ctx context.Context, args, environ []string, stdout io.Writer) e
   %s/reset#%s
 
 The link works once, within 24 hours. It also signs them out everywhere else.
-`, owners[0].Email, webAddress(cfg), code)
+`, owners[0].Email, webAddress(ctx, db, cfg), code)
 	return err
-}
-
-// webAddress is where to open the admin, as far as we know.
-func webAddress(cfg config.Config) string {
-	if cfg.PublicURL != "" {
-		return cfg.PublicURL
-	}
-	return "http://" + localAddress(cfg)
 }
 
 func localAddress(cfg config.Config) string {

@@ -87,8 +87,12 @@ type connection struct {
 	Secret  string `json:"secret"`
 }
 
-func (a *admin) connection(numberID string, s store.NewSender) connection {
-	return connection{numberID, a.PublicURL, "/in/" + numberID, s.Token, s.Secret}
+func (a *admin) connection(r *http.Request, numberID string, s store.NewSender) (any, error) {
+	address, err := a.publicAddress(r)
+	if err != nil {
+		return nil, err
+	}
+	return connection{numberID, address, "/in/" + numberID, s.Token, s.Secret}, nil
 }
 
 func (a *admin) addNumber(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
@@ -105,7 +109,7 @@ func (a *admin) addNumber(w http.ResponseWriter, r *http.Request, b store.Busine
 		return nil, err // the number is there, and its page offers to connect a phone
 	}
 	a.Log.Info("a number was added", "number", n.ID, "sender", s.ID)
-	return a.connection(n.ID, s), nil
+	return a.connection(r, n.ID, s)
 }
 
 func (a *admin) changeNumber(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
@@ -138,5 +142,5 @@ func (a *admin) replacePhone(_ http.ResponseWriter, r *http.Request, b store.Bus
 		return nil, err
 	}
 	a.Log.Info("a new phone may connect", "number", n.ID, "sender", s.ID)
-	return a.connection(n.ID, s), nil
+	return a.connection(r, n.ID, s)
 }

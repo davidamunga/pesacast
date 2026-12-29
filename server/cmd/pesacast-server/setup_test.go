@@ -104,3 +104,16 @@ func TestSetupAndResetFromTheCommandLine(t *testing.T) {
 		t.Fatal("offers setup again after it was done:", out2.String())
 	}
 }
+
+func postAs(t *testing.T, url, token, body string) (int, string) {
+	t.Helper()
+	r, _ := http.NewRequest("POST", url, strings.NewReader(body))
+	r.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(b)
+}

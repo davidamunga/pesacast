@@ -36,7 +36,7 @@ export function Title({ children, unseen }: { children: string; unseen?: boolean
 }
 
 /** Something to type on the server itself. It breaks between options, not inside one. */
-function Command({ children }: { children: string }) {
+export function Command({ children }: { children: string }) {
   return (
     <code className="block rounded-[10px] bg-fill px-3.5 py-3 font-mono text-[13px] leading-relaxed wrap-anywhere select-all">
       {children.split(/ (?=--)/).map((part, i) => (

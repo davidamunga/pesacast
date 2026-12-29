@@ -21,6 +21,8 @@ export const daysAgo = (days: number, now: number, look: "weekday" | "date") => 
 export const inSentence = (dayName: string) => dayName.replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())
 export const lastContact = (at: string) => `${inSentence(dayName(at))}, ${time(at)}`
 
+export const fileSize = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : bytes < 1e9 ? `${(bytes / 1e6).toFixed(1)} MB` : `${(bytes / 1e9).toFixed(1)} GB`)
+
 export const count = (n: number, one: string) => `${n === 0 ? "No" : n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`
 
 /** Today, Yesterday, or the date. */

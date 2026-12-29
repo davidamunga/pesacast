@@ -214,8 +214,9 @@ Seven releases, each usable on its own, after a short round of experiments: rece
 - **0019** Two databases behind one store, and the `(business, ref, time, direction)` key.
 - **0020** Server trust boundary: businesses kept apart, credentials, first-run code, encryption key.
 - **0021** Sign in without email: setup link, passwords, sessions, slowed guessing.
-- **0022** Pairing by QR code, and phones that subscribe over a WebSocket without Firebase.
-- **0023** Stronger accounts: passkeys, two-step sign-in, and who can let whom back in.
+- **0022** Backups: nightly on the same disk, the key kept apart, restore from the command line.
+- **0023** Pairing by QR code, and phones that subscribe over a WebSocket without Firebase.
+- **0024** Stronger accounts: passkeys, two-step sign-in, and who can let whom back in.
 
 ## Risks
 

@@ -45,14 +45,16 @@ type site struct {
 	log      bytes.Buffer
 }
 
-func newSite(t *testing.T) *site {
+func newSite(t *testing.T) *site { return newSiteAt(t, "https://pay.example.co.ke") }
+
+func newSiteAt(t *testing.T, address string) *site {
 	t.Helper()
 	s := &site{t: t, dir: t.TempDir(), contract: loadContract(t), now: time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC)}
 	var err error
 	s.store, err = store.Open(t.Context(), store.Options{DataDir: s.dir, KeyFile: filepath.Join(s.dir, "secret.key")})
 	must(t, err)
 	t.Cleanup(func() { s.store.Close() })
-	s.handler, err = New(Options{Log: logs.New(&s.log, slog.LevelInfo), In: in, Store: s.store, Pages: pages, PublicURL: "https://pay.example.co.ke",
+	s.handler, err = New(Options{Log: logs.New(&s.log, slog.LevelInfo), In: in, Store: s.store, Pages: pages, PublicURL: address, Version: "1.2.3",
 		Proxies: []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}, Now: func() time.Time { return s.now }})
 	must(t, err)
 	return s

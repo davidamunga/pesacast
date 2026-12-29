@@ -103,3 +103,6 @@ site/dist/
 # ──────────────────────────────────────────
 server/bin/
 server/data/
+server/deploy/backups/
+server/deploy/*.db
+server/deploy/secret.key

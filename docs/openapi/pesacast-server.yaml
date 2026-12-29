@@ -182,6 +182,102 @@ paths:
         "403": { $ref: "#/components/responses/Refused" }
         "422": { $ref: "#/components/responses/Invalid" }
         "503": { $ref: "#/components/responses/Refused" }
+  /api/account/confirm:
+    post:
+      operationId: confirm
+      summary: Confirm that it is you
+      description: Needs the current password. For 10 minutes this browser can then download backups.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current]
+              additionalProperties: false
+              properties:
+                current: { type: string }
+      responses:
+        "204": { description: Confirmed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: The server's address, backups and version
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/address:
+    post:
+      operationId: changeAddress
+      summary: Change where phones reach the server
+      description: Needs the current password. Phones that are connected keep using the address they have.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address, current]
+              additionalProperties: false
+              properties:
+                address: { type: string }
+                current: { type: string }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "409":
+          description: It is set in the server's environment, which wins.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refusal" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/backups:
+    post:
+      operationId: makeBackup
+      summary: Make a backup now
+      description: It replaces one from the same day. Not with Postgres.
+      responses:
+        "200":
+          description: The backup.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Backup" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/backups/{backup}:
+    parameters:
+      - { name: backup, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: downloadBackup
+      summary: Download a backup
+      description: Needs `/api/account/confirm` first. The file holds every payment, but not the key file.
+      responses:
+        "200":
+          description: The file, an SQLite database.
+          content:
+            application/vnd.sqlite3: {}
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
   /api/account:
     patch:
       operationId: renameSelf
@@ -741,6 +837,25 @@ components:
         name: { type: string, examples: [Chrome on Mac] }
         used_at: { type: string, format: date-time, description: To the hour. }
         this: { type: boolean, description: Whether it is the browser that asks. }
+    Settings:
+      type: object
+      required: [version, database, address, address_fixed, backups]
+      additionalProperties: false
+      properties:
+        version: { type: string }
+        database: { enum: [sqlite, postgres], description: PesaCast makes backups only with sqlite. }
+        address: { type: string, description: Where phones reach the server. Empty if it was not told. }
+        address_fixed: { type: boolean, description: Set in the server's environment, so it cannot be changed here. }
+        backups: { type: array, description: Newest first., items: { $ref: "#/components/schemas/Backup" } }
+        backup_problem: { enum: [no_space, failed], description: Why the last try failed. }
+    Backup:
+      type: object
+      required: [name, at, size]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        at: { type: string, format: date-time }
+        size: { type: integer, description: In bytes. }
     Refusal:
       type: object
       required: [code, message]
@@ -748,7 +863,7 @@ components:
       properties:
         code:
           enum:
-            [already_set_up, bad_request, busy, failed, invalid, link_ended, not_allowed, not_found,
+            [already_set_up, bad_request, busy, confirm, failed, fixed, invalid, link_ended, not_allowed, not_found,
              other_site, signed_out, slow_down, wrong_password]
         message: { type: string, description: Can be shown as it is. }
-        field: { enum: [name, email, password, current, phone], description: What to correct. }
+        field: { enum: [name, email, password, current, phone, address], description: What to correct. }
