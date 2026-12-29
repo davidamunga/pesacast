@@ -2,12 +2,46 @@
   "name": "pesacast-server",
   "private": true,
   "version": "0.0.0",
-  "description": "The self-hosted PesaCast server. Go; this file gives Changesets a version to manage.",
+  "description": "The self-hosted PesaCast server: Go, with a React admin inside. This file also gives Changesets a version to manage.",
+  "type": "module",
   "scripts": {
     "dev": "go run ./cmd/pesacast-server serve",
-    "build": "go build -trimpath -ldflags \"-X main.version=$npm_package_version\" -o bin/pesacast-server ./cmd/pesacast-server",
+    "dev:ui": "vite ui",
+    "build:ui": "vite build ui",
+    "build": "pnpm build:ui && go build -trimpath -ldflags \"-X main.version=$npm_package_version\" -o bin/pesacast-server ./cmd/pesacast-server",
     "test": "go test -race ./...",
     "test:postgres": "sh ./test-postgres.sh",
-    "lint": "sh ./lint.sh"
+    "test:ui": "playwright test -c ui",
+    "lint": "sh ./lint.sh",
+    "lint:ui": "eslint ui && tsc -p ui && pnpm types --check",
+    "types": "openapi-typescript ../docs/openapi/pesacast-server.yaml -o ui/src/api.gen.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "6.0.1",
+    "@tanstack/react-query": "5.109.0",
+    "@tanstack/react-router": "1.172.1",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/react": "0.1.0-beta.26",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "^25.3.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.13.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.13.0",
+    "openapi-typescript": "7.13.0",
+    "playwright-core": "1.66.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.72.0",
+    "vite": "8.4.6"
   }
 }

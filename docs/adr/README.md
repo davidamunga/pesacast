@@ -24,3 +24,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0018](0018-self-hosted-server.md) | Add a self-hosted server | Accepted |
 | [0019](0019-server-storage.md) | Store server data in SQLite or Postgres through one writer | Accepted |
 | [0020](0020-server-trust-boundary.md) | Decide what the server trusts, and answer so that no payment is lost | Accepted |
+| [0021](0021-server-sign-in.md) | Sign in to the server without email | Accepted |

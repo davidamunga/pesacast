@@ -484,12 +484,34 @@ func TestOldMessagesAreDeletedAndPaymentsAreNot(t *testing.T) {
 
 // serverWide are the methods that take no business, and why that is right.
 var serverWide = map[string]string{
-	"CreateBusiness":  "makes one",
-	"Businesses":      "for the server's owner",
-	"DeleteRawEvents": "the same limit for all",
-	"Credentials":     "finds the business that a request is for",
-	"Ping":            "reads nothing",
-	"Close":           "reads nothing",
+	"CreateBusiness":   "makes one",
+	"Businesses":       "for the server's owner",
+	"Overviews":        "for the server's owner",
+	"Sessions":         "a person is not part of a business",
+	"EndSessionByID":   "a person is not part of a business",
+	"EndOtherSessions": "a person is not part of a business",
+	"RenamePerson":     "a person is not part of a business",
+	"ChangeEmail":      "a person is not part of a business",
+	"ChangePassword":   "a person is not part of a business",
+	"DeleteRawEvents":  "the same limit for all",
+	"Credentials":      "finds the business that a request is for",
+	"Ping":             "reads nothing",
+	"IsSetUp":          "about the server",
+	"NewSetupLink":     "about the server",
+	"CheckSetupLink":   "about the server",
+	"SetUp":            "makes the server's owner",
+	"Owners":           "they run the whole server",
+	"PersonByEmail":    "a person is not part of a business",
+	"NewResetLink":     "a person is not part of a business",
+	"CheckResetLink":   "a person is not part of a business",
+	"ResetPassword":    "a person is not part of a business",
+	"StartSession":     "a person is not part of a business",
+	"PersonBySession":  "a person is not part of a business",
+	"EndSession":       "a person is not part of a business",
+	"BrowserMark":      "a person is not part of a business",
+	"IsBrowserMark":    "a person is not part of a business",
+	"DeleteEnded":      "the same limit for all",
+	"Close":            "reads nothing",
 }
 
 // apart has one case for each method that takes a business. It is given two shops, each with a
@@ -526,6 +548,81 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		wantNotFound(t, s.Heard(t.Context(), mine.business, theirs.sender.ID, noon, true))
 		if c, err := s.Credentials(t.Context(), theirs.number); err != nil || c[0].MustSign {
 			t.Fatal("their sender was changed", err)
+		}
+	},
+	"Business": func(t *testing.T, s *Store, mine, _ shop) {
+		b, err := s.Business(t.Context(), mine.business)
+		if err != nil || b.ID != mine.business {
+			t.Fatal(b, err)
+		}
+		_, err = s.Business(t.Context(), "biz_none")
+		wantNotFound(t, err)
+	},
+	"Payments": func(t *testing.T, s *Store, mine, theirs shop) {
+		if p, err := s.Payments(t.Context(), mine.business, Filter{}, 10); err != nil || len(p) != 1 || p[0].NumberID != mine.number {
+			t.Fatal(p, err)
+		}
+		for _, f := range []Filter{{NumberID: theirs.number}, {Before: all(t, s, theirs.business)[0].ID}} {
+			if p, err := s.Payments(t.Context(), mine.business, f, 10); err != nil || len(p) != 0 {
+				t.Fatal(f, p, err)
+			}
+		}
+	},
+	"Payment": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.Payment(t.Context(), mine.business, all(t, s, theirs.business)[0].ID)
+		wantNotFound(t, err)
+	},
+	"Search": func(t *testing.T, s *Store, mine, _ shop) {
+		for _, text := range []string{"EXP1", "500"} { // 500 also goes through the OR
+			if p, err := s.Search(t.Context(), mine.business, text, 10); err != nil || len(p) != 1 || p[0].NumberID != mine.number {
+				t.Fatal(p, err)
+			}
+		}
+	},
+	"Totals": func(t *testing.T, s *Store, mine, _ shop) {
+		d, err := s.Totals(t.Context(), mine.business, Period{Start: noon.Add(-time.Hour), Step: time.Hour, Steps: 2, Back: 24 * time.Hour}, noon)
+		if err != nil || d.Count != 1 || d.Sums[1] != 50_000 || len(d.Numbers) != 1 || d.Numbers[0].ID != mine.number {
+			t.Fatal(d, err)
+		}
+	},
+	"RenameBusiness": func(t *testing.T, s *Store, mine, theirs shop) {
+		must(t, s.RenameBusiness(t.Context(), mine.business, "Mine"))
+		if b, err := s.Business(t.Context(), theirs.business); err != nil || b.Name == "Mine" {
+			t.Fatal(b, err)
+		}
+		wantNotFound(t, s.RenameBusiness(t.Context(), "biz_none", "x"))
+	},
+	"Number": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.Number(t.Context(), mine.business, theirs.number)
+		wantNotFound(t, err)
+	},
+	"ChangeNumber": func(t *testing.T, s *Store, mine, theirs shop) {
+		wantNotFound(t, s.ChangeNumber(t.Context(), mine.business, theirs.number, "x", "x"))
+		if n, err := s.Number(t.Context(), theirs.business, theirs.number); err != nil || n.Name == "x" {
+			t.Fatal(n, err)
+		}
+	},
+	"RemoveNumber": func(t *testing.T, s *Store, mine, theirs shop) {
+		wantNotFound(t, s.RemoveNumber(t.Context(), mine.business, theirs.number))
+		if c, err := s.Credentials(t.Context(), theirs.number); err != nil || len(c) != 1 {
+			t.Fatal("their phone was stopped", err)
+		}
+	},
+	"ReplaceSender": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.ReplaceSender(t.Context(), mine.business, theirs.number)
+		wantNotFound(t, err)
+		if c, err := s.Credentials(t.Context(), theirs.number); err != nil || len(c) != 1 {
+			t.Fatal("their phone was stopped", err)
+		}
+	},
+	"Watch": func(t *testing.T, s *Store, mine, theirs shop) {
+		changed, stop := s.Watch(mine.business)
+		defer stop()
+		record(t, s, theirs, pay("EXP2"))
+		select {
+		case <-changed:
+			t.Fatal("told about another business")
+		default:
 		}
 	},
 	"PaymentsAfter": func(t *testing.T, s *Store, mine, theirs shop) {
@@ -597,4 +694,76 @@ func TestACallerThatLeavesIsNotWaitedFor(t *testing.T) {
 		t.Fatal(err)
 	}
 	newShop(t, s)
+}
+
+func TestReplacingAPhone(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		s := open(t, o)
+		ctx := t.Context()
+		h := newShop(t, s)
+		works := func(d NewSender) bool {
+			t.Helper()
+			err := s.Heard(ctx, h.business, d.ID, noon, false)
+			if err != nil && !errors.Is(err, ErrNotFound) {
+				t.Fatal(err)
+			}
+			return err == nil
+		}
+		waiting := func() bool {
+			t.Helper()
+			n, err := s.Number(ctx, h.business, h.number)
+			must(t, err)
+			return n.Waiting
+		}
+		if !waiting() || !works(h.sender) || waiting() {
+			t.Fatal("the first phone")
+		}
+		lost, err := s.ReplaceSender(ctx, h.business, h.number)
+		must(t, err)
+		next, err := s.ReplaceSender(ctx, h.business, h.number)
+		must(t, err)
+		if !waiting() || works(lost) || !works(h.sender) {
+			t.Fatal("the old phone must go on until the new one is there")
+		}
+		desktop, err := s.AddSender(ctx, h.business, h.number)
+		must(t, err)
+		record(t, s, shop{h.business, h.number, next}, pay("EXP1"))
+		if waiting() || works(h.sender) || works(desktop) || !works(next) {
+			t.Fatal("only the new phone should work now")
+		}
+		// It replaced once. One that is added later stays.
+		desktop, err = s.AddSender(ctx, h.business, h.number)
+		must(t, err)
+		if !works(next) || !works(desktop) {
+			t.Fatal("a second sender was stopped")
+		}
+	})
+}
+
+func TestRemovingANumber(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		s := open(t, o)
+		ctx := t.Context()
+		h := newShop(t, s)
+		record(t, s, h, pay("EXP1"))
+		must(t, s.ChangeNumber(ctx, h.business, h.number, "Moi Avenue", "0711"))
+		if o, err := s.Overviews(ctx, noon); err != nil || len(o) != 1 || o[0].Numbers != 1 || o[0].Received != 50_000 {
+			t.Fatal(o, err)
+		}
+		if o, err := s.Overviews(ctx, noon.Add(time.Second)); err != nil || o[0].Received != 0 {
+			t.Fatal(o, err)
+		}
+		must(t, s.RemoveNumber(ctx, h.business, h.number))
+		wantNotFound(t, s.Heard(ctx, h.business, h.sender.ID, noon, false))
+		wantNotFound(t, s.RemoveNumber(ctx, h.business, h.number))
+		wantNotFound(t, s.ChangeNumber(ctx, h.business, h.number, "x", "x"))
+		_, err := s.ReplaceSender(ctx, h.business, h.number)
+		wantNotFound(t, err)
+		if n, err := s.Numbers(ctx, h.business); err != nil || len(n) != 0 {
+			t.Fatal(n, err)
+		}
+		if p := all(t, s, h.business); len(p) != 1 || p[0].NumberName != "Moi Avenue" {
+			t.Fatal("its payments must stay", p)
+		}
+	})
 }

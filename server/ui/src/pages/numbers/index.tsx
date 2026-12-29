@@ -1,0 +1,55 @@
+import { useQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
+import type { Business, TillNumber } from "../../api"
+import { Heading, Line, Lines, Said } from "../../components/frame"
+import { Next, Phone, Plus } from "../../components/icons"
+import { ButtonLink } from "../../components/ui/button"
+import { lastContact, money } from "../../format"
+import { numbers, totals, useLive } from "../../payments"
+import { Trouble } from "../states"
+
+export function Numbers({ business: { id: business } }: { business: Business }) {
+  useLive(business)
+  const all = useQuery(numbers(business))
+  const today = useQuery(totals(business, "today"))
+  const error = all.error ?? today.error
+  const received = (n: TillNumber) => today.data?.numbers.find((t) => t.id === n.id)?.received ?? 0
+  return (
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-5">
+      <Said />
+      <Heading title="Numbers" text={all.data?.length === 0 ? "None yet. Add the first one to see its payments." : "Received today, in KES."}>
+        <ButtonLink look="main" size="small">
+          <Link to="/b/$business/numbers/new" params={{ business }}>
+            <Plus />
+            Add number
+          </Link>
+        </ButtonLink>
+      </Heading>
+      {all.data && today.data ? (
+        all.data.length > 0 && (
+          <Lines label="Numbers">
+            {all.data.map((n) => (
+              <li key={n.id}>
+                <Link to="/b/$business/numbers/$number" params={{ business, number: n.id }} className="block -outline-offset-3 hover:bg-fill/50">
+                  <Line icon={<Phone />} title={n.name} text={n.heard_at ? `Last contact ${lastContact(n.heard_at)}` : n.phone}>
+                    <span className="flex flex-none items-center gap-3">
+                      {n.heard_at ? <span className="font-semibold">{money(received(n))}</span> : <span className="rounded-md bg-fill px-2 py-0.5 text-[13px] font-medium text-muted">Connect phone</span>}
+                      <span className="text-muted">
+                        <Next />
+                      </span>
+                    </span>
+                  </Line>
+                </Link>
+              </li>
+            ))}
+          </Lines>
+        )
+      ) : error ? (
+        <Trouble error={error} again={() => void Promise.all([all.refetch(), today.refetch()])} />
+      ) : (
+        <div role="status" aria-label="Loading numbers" className="wait bone h-36 rounded-2xl" />
+      )}
+      <p className="px-1 text-[13px] text-muted">Each phone covers one number, because M-PESA messages don’t say which number was paid.</p>
+    </main>
+  )
+}

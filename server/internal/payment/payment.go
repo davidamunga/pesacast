@@ -139,14 +139,14 @@ func cents(amount *float64) (*int64, bool) {
 	return &n, true
 }
 
-// M-PESA writes Kenyan time, which has no daylight saving.
-var nairobi = time.FixedZone("EAT", 3*60*60)
+// Nairobi is the time that M-PESA writes, and that a day is counted in. It has no daylight saving.
+var Nairobi = time.FixedZone("EAT", 3*60*60)
 
 // readTime takes every form Android's and the desktop's libraries write. Whole milliseconds are kept.
 func readTime(s string) (time.Time, bool) {
 	s, _, _ = strings.Cut(strings.TrimSpace(s), "[") // 2026-12-29T10:00+03:00[Africa/Nairobi]
 	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04Z07:00", "2006-01-02T15:04:05", "2006-01-02T15:04"} {
-		if t, err := time.ParseInLocation(layout, s, nairobi); err == nil {
+		if t, err := time.ParseInLocation(layout, s, Nairobi); err == nil {
 			return t.UTC().Truncate(time.Millisecond), true
 		}
 	}

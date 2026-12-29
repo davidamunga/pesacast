@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/* The letters used in Kenya and most of Europe. Other scripts use the system's font. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0;
+}
+
+/* Green, from the logo, is for what you can act on, for money and for what works. Surfaces stay grey.
+   It is darker than the logo's #00a73c, on which white text is too faint. Amber and red are for problems, always with words. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f1f1f4, #0b0b0d);
+  --card: light-dark(#ffffff, #1b1b1f);
+  --fill: light-dark(#eeeef2, #2f2f36);
+  --ink: light-dark(#171717, #f4f4f6);
+  --muted: light-dark(#5c5c5c, #a3a3ad);
+  --line: light-dark(#e9e9ed, #2c2c32);
+  --edge: light-dark(#8c8c8c, #6e6e78);
+  --green: light-dark(#007a2c, #4ade80);
+  --tint: light-dark(#d3f8df, #123d22);
+  --bar: #00a63e;
+  --track: light-dark(#e4e4e9, #232328);
+  --tab: light-dark(#ffffff, #3a3a42);
+  --warn: light-dark(#8a4200, #fcd34d);
+  --warn-tint: light-dark(#ffedc8, #43300b);
+  --bad: light-dark(#b91c1c, #fca5a5);
+}
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-fill: var(--fill);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-green: var(--green);
+  --color-tint: var(--tint);
+  --color-bar: var(--bar);
+  --color-track: var(--track);
+  --color-tab: var(--tab);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-bad: var(--bad);
+  --shadow-card: 0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07)), 0 12px 32px -12px rgb(0 0 0 / 0.14);
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: light-dark(#c5efd2, #14532d);
+  }
+  :focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: 2px;
+  }
+  input {
+    caret-color: var(--green);
+  }
+  code {
+    font-weight: 500;
+    color: var(--ink);
+  }
+}
+
+/* The logo's rings. They light up one after the other when a payment arrives, and keep going while
+   the page waits for something. */
+.rings path {
+  animation: ring 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.rings path:nth-of-type(1) {
+  animation-delay: 0.15s;
+}
+.rings path:nth-of-type(2) {
+  animation-delay: 0.35s;
+}
+.rings[data-waiting] path {
+  animation: ring-wait 2.2s ease-in-out infinite;
+}
+.rings[data-waiting] path:nth-of-type(2) {
+  animation-delay: 0.3s;
+}
+@keyframes ring {
+  from {
+    opacity: 0.12;
+  }
+}
+@keyframes ring-wait {
+  0%,
+  70%,
+  100% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+/* Only what arrives while the page is open moves: data-drawn comes after the first drawing. */
+[data-drawn] .new-total {
+  transition: 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-property: opacity, translate;
+  @starting-style {
+    opacity: 0;
+    translate: 0 45%;
+  }
+}
+.row {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.row > * {
+  min-height: 0;
+  overflow: hidden;
+}
+[data-newest] .row:first-child {
+  transition:
+    grid-template-rows 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 2.4s ease-out;
+  @starting-style {
+    grid-template-rows: 0fr;
+    background-color: var(--tint);
+  }
+}
+
+.bone {
+  border-radius: 6px;
+  background: var(--fill);
+  animation: bone 1.6s ease-in-out infinite;
+}
+@keyframes bone {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.wait {
+  animation: wait 1.8s ease-in-out 0.4s infinite both;
+}
+@keyframes wait {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wait,
+  .bone,
+  .rings path {
+    animation: none !important;
+  }
+  .row,
+  .new-total {
+    transition: none !important;
+  }
+}

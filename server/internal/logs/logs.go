@@ -32,6 +32,8 @@ var Fields = []string{
 	"method",   // one of a fixed list
 	"ms",       // a duration
 	"new",      // a count
+	"number",   // an id
+	"person",   // an id
 	"problem",  // one of a fixed list, from package payment
 	"repeated", // a count
 	"route",    // the pattern that matched, not the path

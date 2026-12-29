@@ -1,10 +1,21 @@
-# Build from the server folder: docker build -f deploy/Dockerfile .
+# Build from the top folder: docker build -f server/deploy/Dockerfile .
+FROM --platform=$BUILDPLATFORM node:24-alpine AS pages
+WORKDIR /src
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY server/package.json server/
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter pesacast-server
+COPY server/ui server/ui
+RUN pnpm --filter pesacast-server build:ui
+
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
 WORKDIR /src
-COPY go.mod go.sum ./
+COPY server/go.mod server/go.sum ./
 RUN go mod download
-COPY cmd cmd
-COPY internal internal
+COPY server/cmd cmd
+COPY server/internal internal
+COPY server/ui/ui.go ui/
+COPY --from=pages /src/server/ui/dist ui/dist
 ARG TARGETOS TARGETARCH VERSION=dev
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /out/pesacast-server ./cmd/pesacast-server

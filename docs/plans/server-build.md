@@ -1,6 +1,6 @@
 # Build plan: the PesaCast server
 
-- **Status:** In progress. Release 1 is in review.
+- **Status:** In progress. Release 1 is merged.
 - **Date:** 2026-12-29
 - **Read first:** [server.md](server.md), which says what it is and why. This says how it is built, in what order, and how we know each part works.
 - **Screens:** [the mockup](https://claude.ai/artifact/YSQw2i8aEqphDhgG6Rht91) (private to its owner)
@@ -151,12 +151,12 @@ The code holds `https://pay.example.co.ke/pair#K7QF2M9D`. Eight characters, no l
 
 | Variable | Default | |
 |---|---|---|
-| `PESACAST_PUBLIC_URL` | none; asked at first run from release 2 | `https://`, needed for QR codes and passkeys |
+| `PESACAST_PUBLIC_URL` | none; asked in Settings from PR 2.4 | `https://`, needed for QR codes and passkeys |
 | `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…` to switch |
 | `PESACAST_DATA_DIR` | `data` in the current folder; `/data` in Docker | |
 | `PESACAST_SECRET_KEY_FILE` | `secret.key` in the data folder, made at first start | Back it up **apart from** the database |
 | `PESACAST_LISTEN` | `127.0.0.1:8080`; `:8080` in the Docker image | This computer only, unless told otherwise |
-| `PESACAST_TRUSTED_PROXIES` | none | Whose word we take for a visitor's address |
+| `PESACAST_TRUSTED_PROXIES` | none; this computer is always trusted | Whose word we take for a visitor's address |
 
 If the database holds encrypted secrets and the key is missing or wrong, the server refuses to start and says so. It never makes a new key quietly.
 
@@ -192,22 +192,33 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 ## Release 2: admin
 
-**PR 2.1, sign-in.** Setup link, first owner, password sign-in (Argon2id), sessions, slowed guessing, `setup-link`, `reset-owner`. Limits on requests to `/in` too, answered with `429`. Cross-site requests are refused with Go's own `http.CrossOriginProtection`. `api`, OpenAPI file and generated types.
+**PR 2.1, sign-in.** Setup link, first owner, password sign-in (Argon2id), sessions, slowed guessing, `setup-link`, `reset-owner`. Limits on requests to `/in` too, answered with `429`. Cross-site requests are refused with Go's own `http.CrossOriginProtection`. `api` and its OpenAPI file, which tests check every answer against. ADR-0021.
 
-**PR 2.2, the look.** React app embedded in the binary. Colours, type, light and dark, logo rings, the wrapped ui-sdk parts, page frame with top menu, sign-in and setup screens. A strict content security policy from day one, with a new nonce for each page, which ui-sdk needs.
+**PR 2.2, the look.** React app embedded in the binary. Colours, type, light and dark, logo rings, the wrapped ui-sdk parts, page frame with top menu, sign-in and setup screens. TypeScript types generated from the OpenAPI file, with a CI check that they are current. The sign-in page says so when it is opened without HTTPS, where the cookie cannot work. A strict content security policy from day one, with a new nonce for each page, which ui-sdk needs.
+- The logo's moving rings wait for PR 2.3, the first page that has a use for them.
+- Pages are tested in Chromium. **Before release 2:** try them in Safari and Firefox, and with a screen reader.
 
 **PR 2.3, Payments.** The page, one payment, search, filters, CSV, live updates. The live event carries only "something changed"; the page then asks again, so permissions are checked in one place.
 - States: loading, empty, first payment, nothing found, connection lost.
 - CSV cells that start with `=`, `+`, `-` or `@` are made harmless, since names come from strangers.
+- A day is a day in Kenya, wherever the page is opened.
+- Search is a `POST`, and what is searched for stays out of the page's address: it is often a customer's name, and proxies log addresses.
+- Only money that came in can answer a code search with *M-PESA message received*.
+- Who got a payment waits for release 3.
 
-**PR 2.4, Businesses, Numbers, Settings, Your account.** Adding a number shows the address, token and secret to copy by hand, until release 3 replaces that with a QR code. Rename, pause, replace, remove.
-- Draw first: *a number that is fine*, *Pause?*, *Replace the phone?*, 7 and 30 day periods, and Numbers without an online state.
+**PR 2.4, Businesses, Numbers, Settings, Your account.** The top menu. Adding a number shows the address, token and secret to copy by hand, until release 3 replaces that with a QR code. Rename, replace, remove. 7 and 30 day periods.
+- Built, except **Settings**.
+- **Pause moves to release 3.** It only holds deliveries, and there are none before that, so the button would do nothing.
+- A new phone replaces the old one at its first contact, not before. A replacement that is never finished loses nothing.
+- The token and secret are in the page's memory only. Whoever closes it too early starts *Connect phone* again and gets new ones.
+- Numbers say when the phone last made contact, and never that it is offline. It makes contact only when a payment arrives.
+- A week or a month ends with today, and is compared with the time before up to the same moment.
 
 **Done when** a new person goes from `docker compose up` to a payment on screen, by following only the README.
 
 ## Release 3: phones
 
-**PR 3.1, server side.** Codes, `/pair`, `/connect`, deliveries for phones, online state. Subscribers screens. `balance` becomes optional in the schema and protocol. ADR-0021.
+**PR 3.1, server side.** Codes, `/pair`, `/connect`, deliveries for phones, online state. Subscribers screens. `balance` becomes optional in the schema and protocol. ADR-0022.
 - Tests: connection cut between save and confirm (sent again, shown once); offline for an hour; removed while offline; two connections with one token (newest wins); a code used twice at the same moment (one succeeds).
 
 **PR 3.2, Android: choose and pair.** The first-launch question, scan or type a code, check and join. *Send to your server* fills the existing server settings through the same test-before-enabling step as today, so that safety rule stays in one place.
@@ -225,7 +236,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 ## Release 4: accounts
 
-**PR 4.1, stronger sign-in.** Passkeys, two-step codes, recovery codes, *Confirm it's you*. ADR-0022.
+**PR 4.1, stronger sign-in.** Passkeys, two-step codes, recovery codes, *Confirm it's you*. ADR-0023. Setting a new password from a reset link must ask for the two-step code.
 **PR 4.2, people.** Invites, roles, reset links, sessions, the last-owner rule. Permissions live in one table in code, and a test tries every route as every role, so a new route without a rule fails.
 **PR 4.3, the owner's rule.** Require two-step or a passkey, the changed-sign-in notice, activity log page.
 - Draw first: the manager's view, and *you can't do this*.
@@ -338,7 +349,7 @@ The current debug build, unchanged, on an emulator, with simulated M-PESA messag
 | Clock 20 minutes wrong | Our `401`, kept, delivered once the clock was right |
 | `401` | Paused and kept |
 | Redirect | **Payment dropped**, shown as "Not sent" |
-| Server off for one hour | Still running when this was written |
+| Server off for one hour | Three payments waited on the phone. All arrived 13 minutes after the server came back, once each |
 
 **A trap found:** Go's own router answers `//in/x` with a redirect and `/in/x/` with `404`. The phone drops the payment for either. `/in` must be handled before the router sees it.
 
