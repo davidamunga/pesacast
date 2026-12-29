@@ -19,12 +19,14 @@ type Filter struct {
 
 const received = "received"
 
-const selectPayments = `SELECT p.id, p.number_id, n.name, p.seq, p.ref, p.time, p.direction, p.type, p.currency, p.amount, p.party, p.balance, p.cost
+const paymentColumns = `p.id, p.number_id, n.name, n.phone, p.seq, p.ref, p.time, p.direction, p.type, p.currency, p.amount, p.party, p.balance, p.cost`
+
+const selectPayments = `SELECT ` + paymentColumns + `
 	FROM payments p JOIN numbers n ON n.id = p.number_id WHERE p.business_id = ? `
 
 func scanPayment(r scanner) (p StoredPayment, err error) {
 	var when int64
-	err = r.Scan(&p.ID, &p.NumberID, &p.NumberName, &p.Seq, &p.Ref, &when, &p.Direction, &p.Type, &p.Currency, &p.Amount, &p.Party, &p.Balance, &p.Cost)
+	err = r.Scan(&p.ID, &p.NumberID, &p.NumberName, &p.NumberPhone, &p.Seq, &p.Ref, &when, &p.Direction, &p.Type, &p.Currency, &p.Amount, &p.Party, &p.Balance, &p.Cost)
 	p.Time = time.UnixMilli(when).UTC()
 	return p, err
 }

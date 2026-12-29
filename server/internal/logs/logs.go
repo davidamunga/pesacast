@@ -28,19 +28,22 @@ var Fields = []string{
 	"bytes",    // a size
 	"database", // sqlite or postgres
 	"error",    // see safeError
+	"key",      // the id of an API key, never the key
 	"listen",   // our own address
 	"method",   // one of a fixed list
 	"ms",       // a duration
 	"new",      // a count
 	"number",   // an id
 	"person",   // an id
-	"problem",  // one of a fixed list, from package payment
+	"problem",  // one of a fixed list, from package payment or deliver
 	"repeated", // a count
 	"route",    // the pattern that matched, not the path
 	"sender",   // an id
 	"setting",  // the name of a setting, not its value
 	"status",
+	"tries", // a count
 	"version",
+	"webhook", // an id
 }
 
 func New(w io.Writer, level slog.Level) *slog.Logger {

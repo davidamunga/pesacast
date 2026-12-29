@@ -32,6 +32,8 @@ type Payment struct {
 type Message struct {
 	Test     bool // from the app's test button; it holds no payment
 	Payments []Payment
+	Source   string // android or desktop, or empty if it did not say
+	Device   string // the app's own id for itself, or empty
 	Problem  string // why some of it could not be read, if so. Never repeats what was sent
 }
 
@@ -44,6 +46,7 @@ const (
 	// Longer ones would not fit in the database's index, and would fail again on every retry.
 	maxRef       = 64
 	maxDirection = 32
+	maxDevice    = 64
 )
 
 func Read(body []byte) (Message, error) {
@@ -62,6 +65,13 @@ func Read(body []byte) (Message, error) {
 		return Message{Problem: "it holds no payments"}, nil
 	}
 	var m Message
+	var device string
+	if json.Unmarshal(top["device_id"], &device) == nil && plain(device, maxDevice) {
+		m.Device = device
+	}
+	if source := strings.Trim(string(top["source"]), `"`); source == "android" || source == "desktop" {
+		m.Source = source
+	}
 	for _, item := range items {
 		p, problem := readOne(item)
 		if problem == "" {

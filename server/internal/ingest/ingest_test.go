@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/davidamunga/pesacast/server/internal/logs"
+	"github.com/davidamunga/pesacast/server/internal/secret"
 	"github.com/davidamunga/pesacast/server/internal/store"
 )
 
@@ -90,7 +91,7 @@ func fromPhone(d device, body string, at time.Time) *http.Request {
 	r := fromDesktop(d, body)
 	timestamp := strconv.FormatInt(at.Unix(), 10)
 	r.Header.Set("X-PesaCast-Timestamp", timestamp)
-	r.Header.Set("X-PesaCast-Signature", sign(d.Secret, timestamp, []byte(body)))
+	r.Header.Set("X-PesaCast-Signature", secret.Sign(d.Secret, timestamp, []byte(body)))
 	return r
 }
 
@@ -120,7 +121,7 @@ func (s *server) want(what string, r *http.Request, status int, says string) {
 
 // The example that the Android app's tests and the reference receiver's tests use too.
 func TestSignatureMatchesTheApps(t *testing.T) {
-	if got := sign("s3cret", "1700000000", []byte(`{"a":1}`)); got != "v1=1698a50bc74d1ff1db85c4e0a5297c2ad9fdba245d5737cdb789e4cc6e098940" {
+	if got := secret.Sign("s3cret", "1700000000", []byte(`{"a":1}`)); got != "v1=1698a50bc74d1ff1db85c4e0a5297c2ad9fdba245d5737cdb789e4cc6e098940" {
 		t.Fatal(got)
 	}
 }
