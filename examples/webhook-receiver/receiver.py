@@ -7,8 +7,9 @@ What it demonstrates (docs/webhooks.md, docs/openapi/pesacast-webhook.yaml):
   * authenticate with the HMAC signature (phone) and/or the bearer token (phone or desktop),
   * reject stale timestamps,
   * answer test pings without recording anything,
-  * de-duplicate in the database: PRIMARY KEY (ref, time) means a retry, or the same transaction
-    sent by both the phone and the desktop, is stored once,
+  * de-duplicate in the database: PRIMARY KEY (ref, time, direction) means a retry, or the same
+    transaction sent by both the phone and the desktop, is stored once. The direction is needed
+    because a payment between two of your own numbers has one ref and time on both sides,
   * keep the raw event for audit and replay,
   * pick status codes on purpose: 2xx accepted, 401 bad credentials (the phone pauses and keeps its
     queue), 400 only for a body that can never be processed (the phone drops that item).
@@ -80,10 +81,10 @@ class Store:
             );
             CREATE TABLE IF NOT EXISTS transactions (
                 ref TEXT NOT NULL, time TEXT NOT NULL,
-                direction TEXT, amount REAL, currency TEXT, counterparty TEXT,
+                direction TEXT NOT NULL, amount REAL, currency TEXT, counterparty TEXT,
                 balance REAL, transaction_cost REAL,
                 first_source TEXT, first_device_id TEXT, received_at REAL NOT NULL,
-                PRIMARY KEY (ref, time)
+                PRIMARY KEY (ref, time, direction)
             );
             """
         )
@@ -101,7 +102,7 @@ class Store:
                     cur = self._db.execute(
                         "INSERT OR IGNORE INTO transactions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                         (
-                            t["ref"], t["time"], t.get("direction"), t.get("amount"), t.get("currency"),
+                            t["ref"], t["time"], t["direction"], t.get("amount"), t.get("currency"),
                             t.get("from"), t.get("balance"), t.get("transaction_cost"),
                             payload.get("source"), payload.get("device_id"), now,
                         ),

@@ -72,6 +72,19 @@ class ReceiverTest(unittest.TestCase):
         self.assertEqual(200, self.post({"Authorization": f"Bearer {TOKEN}"}, desktop)[0])
         self.assertEqual(1, self.store.count("transactions"))
 
+    def test_both_sides_of_a_payment_between_own_numbers_are_stored(self):
+        for direction in ("sent", "received"):
+            b = body([txn(direction=direction)])
+            self.assertEqual(200, self.post(phone_headers(b), b)[0])
+        self.assertEqual(2, self.store.count("transactions"))
+
+    def test_a_payment_from_the_server_without_a_balance_is_stored(self):
+        t = txn(id="pay_1", seq=1, number={"id": "num_1", "name": "Till A"})
+        del t["balance"]
+        b = body([t], business={"id": "biz_1", "name": "Baraka Hardware"})
+        self.assertEqual(200, self.post(phone_headers(b), b)[0])
+        self.assertEqual(1, self.store.count("transactions"))
+
     def test_a_batch_stores_each_transaction(self):
         b = body([txn("A"), txn("B"), txn("A")], source="desktop")
         self.assertEqual(200, self.post({"Authorization": f"Bearer {TOKEN}"}, b)[0])
