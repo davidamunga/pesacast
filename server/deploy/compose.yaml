@@ -2,11 +2,14 @@
 services:
   server:
     build:
-      context: ..
-      dockerfile: deploy/Dockerfile
+      context: ../..
+      dockerfile: server/deploy/Dockerfile
     restart: unless-stopped
     environment:
       PESACAST_PUBLIC_URL: https://${PESACAST_DOMAIN:?Set PESACAST_DOMAIN in the .env file}
+      # Caddy says where each visitor comes from. Nothing else can reach the server, and Docker
+      # gives Caddy an address in one of these ranges.
+      PESACAST_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
     volumes:
       - data:/data
     # Not published: only Caddy can reach it.

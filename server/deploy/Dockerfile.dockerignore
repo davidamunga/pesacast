@@ -1,6 +1,13 @@
 *
-!go.mod
-!go.sum
-!cmd
-!internal
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!server/package.json
+!server/go.mod
+!server/go.sum
+!server/cmd
+!server/internal
+!server/ui
+server/ui/dist/app
+server/ui/tests
 **/*_test.go

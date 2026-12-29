@@ -1,0 +1,42 @@
+import type { ReactNode } from "react"
+
+function Icon({ size = 18, children }: { size?: number; children: ReactNode }) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="flex-none">
+      {children}
+    </svg>
+  )
+}
+
+export const Find = () => <Icon size={20}><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></Icon>
+export const Close = () => <Icon><path d="M18 6 6 18M6 6l12 12" /></Icon>
+export const Check = ({ size }: { size?: number }) => <Icon size={size}><path d="M20 6 9 17l-5-5" /></Icon>
+export const Choose = () => <Icon size={14}><path d="m7 15 5 5 5-5M7 9l5-5 5 5" /></Icon>
+export const Save = () => <Icon size={17}><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" /></Icon>
+export const Back = () => <Icon size={16}><path d="M19 12H5M11 6l-6 6 6 6" /></Icon>
+export const Copy = () => <Icon size={16}><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></Icon>
+export const Again = () => <Icon size={20}><path d="M20 11a8 8 0 0 0-14.5-3.5L3 10M3 4v6h6M4 13a8 8 0 0 0 14.5 3.5L21 14M21 20v-6h-6" /></Icon>
+
+export const Money = () => <Icon><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 11h18M7 15h3" /></Icon>
+export const Phone = () => <Icon><rect x="7" y="3" width="10" height="18" rx="2.5" /><path d="M11 17.5h2" /></Icon>
+export const Computer = () => <Icon><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M9 20h6M12 16v4" /></Icon>
+export const Shop = () => <Icon><path d="M4 9.5 5.5 4h13L20 9.5M5 12v8h14v-8M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0ZM10 20v-4h4v4" /></Icon>
+export const Plus = () => <Icon><path d="M12 5v14M5 12h14" /></Icon>
+export const Next = () => <Icon size={16}><path d="m9 6 6 6-6 6" /></Icon>
+export const Pencil = () => <Icon><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4" /></Icon>
+export const Bin = () => <Icon><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></Icon>
+export const Mail = () => <Icon><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7.5 8 6 8-6" /></Icon>
+export const Lock = () => <Icon><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Icon>
+export const Stop = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="m6 6 12 12" /></Icon>
+export const Warning = () => <Icon><path d="M12 4 2.8 19.5h18.4zM12 10v4M12 17v.01" /></Icon>
+
+/** The rings of the logo. */
+export function Rings({ size = 32, waiting }: { size?: number; waiting?: boolean }) {
+  return (
+    <svg aria-hidden="true" data-waiting={waiting || undefined} width={size} height={size} viewBox="3 3 42 42" fill="none" stroke="currentColor" strokeWidth={4.4} strokeLinecap="round" className="rings flex-none">
+      <circle cx="24" cy="24" r="4" fill="currentColor" stroke="none" />
+      <path d="M18 32A10 10 0 1 1 30 32" />
+      <path d="M13.2 38.4A18 18 0 1 1 34.8 38.4" />
+    </svg>
+  )
+}

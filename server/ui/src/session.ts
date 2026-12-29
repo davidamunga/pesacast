@@ -1,0 +1,32 @@
+import { QueryCache, QueryClient, queryOptions } from "@tanstack/react-query"
+import { ask, Refusal, type Session } from "./api"
+
+export const session = queryOptions({ queryKey: ["session"], queryFn: () => ask("get", "/api/session") as Promise<Session> })
+export const businesses = queryOptions({ queryKey: ["businesses"], queryFn: () => ask("get", "/api/businesses") })
+
+export const devices = queryOptions({ queryKey: ["devices"], queryFn: () => ask("get", "/api/account/devices") })
+
+export const queries = new QueryClient({
+  // Signed out somewhere else, or after a long time: look again, and the page follows.
+  queryCache: new QueryCache({
+    onError: (error) => {
+      if (error instanceof Refusal && error.code === "signed_out") void queries.invalidateQueries(session)
+    },
+  }),
+  defaultOptions: { queries: { retry: (count, error) => count < 2 && error instanceof Refusal && (error.code === "offline" || error.code === "failed") } },
+})
+
+/** Call after the server says someone is signed in. It checks that the browser kept the cookie. */
+export async function enter() {
+  const now = await queries.fetchQuery({ ...session, staleTime: 0 })
+  if (now.state !== "signed_in") {
+    throw new Refusal("not_kept", "Your browser did not keep you signed in. Allow cookies for this address, and open it with https://.")
+  }
+}
+
+export async function leave() {
+  await ask("delete", "/api/session")
+  await queries.fetchQuery({ ...session, staleTime: 0 })
+  // Payments must not stay behind for the next person.
+  queries.removeQueries({ predicate: (q) => q.queryKey[0] !== session.queryKey[0] })
+}

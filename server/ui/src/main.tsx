@@ -1,0 +1,114 @@
+import { QueryClientProvider, useQuery } from "@tanstack/react-query"
+import { createRootRoute, createRoute, createRouter, Navigate, RouterProvider, useParams } from "@tanstack/react-router"
+import { StrictMode, type ReactNode } from "react"
+import { createRoot } from "react-dom/client"
+import type { Business, Person, Session } from "./api"
+import { Frame, lastBusiness } from "./components/frame"
+import { Account, ChangeEmail, ChangeName, ChangePassword } from "./pages/account"
+import { AddBusiness, Businesses, RenameBusiness } from "./pages/businesses"
+import { Numbers } from "./pages/numbers"
+import { AddNumber, ConnectPhone, EditNumber, RemoveNumber } from "./pages/numbers/change"
+import { OneNumber } from "./pages/numbers/one"
+import { OnePayment } from "./pages/payment"
+import { isFilter, Payments, type Filter } from "./pages/payments"
+import { FirstBusiness, Setup } from "./pages/setup"
+import { CantSignIn, Reset, SignIn } from "./pages/sign-in"
+import { CannotReach, NeedsHttps, NotFound, Waiting } from "./pages/states"
+import { businesses, queries, session } from "./session"
+import "./style.css"
+
+const start = { setup: "/setup", signed_out: "/sign-in", signed_in: "/" } as const
+
+/** Shows a page only to someone it is for, and sends others to where they should start. */
+function For({ state, children }: { state: Session["state"]; children: ReactNode | ((now: Session) => ReactNode) }) {
+  const now = useQuery(session)
+  if (now.data) {
+    if (now.data.state !== state) return <Navigate to={start[now.data.state]} replace />
+    return typeof children === "function" ? children(now.data) : children
+  }
+  if (now.error) return <CannotReach error={now.error} again={() => void now.refetch()} />
+  return <Waiting />
+}
+
+type Here = { person: Person; business: Business; all: Business[] }
+
+/**
+ * Shows a page inside the frame. The address says which business it is about; a page that is not
+ * about one keeps the last one around it, or none if it is about all of them.
+ */
+function Inside({ about = "one", children }: { about?: "one" | "you" | "all"; children: (here: Here) => ReactNode }) {
+  return <For state="signed_in">{(now) => now.person && <Chosen person={now.person} about={about}>{children}</Chosen>}</For>
+}
+
+function Chosen({ person, about, children }: { person: Person; about: "one" | "you" | "all"; children: (here: Here) => ReactNode }) {
+  const all = useQuery(businesses)
+  const { business: id } = useParams({ strict: false })
+  if (!all.data) return all.error ? <CannotReach error={all.error} again={() => void all.refetch()} /> : <Waiting />
+  const first = all.data.find((b) => b.id === lastBusiness()) ?? all.data[0]
+  if (!first) return <Navigate to="/setup/business" replace />
+  if (!id && about === "one") return <Navigate to="/b/$business" params={{ business: first.id }} replace />
+  const business = id ? all.data.find((b) => b.id === id) : first
+  if (!business) return <NotFound />
+  return (
+    <Frame person={person} business={about === "all" ? undefined : business} all={all.data}>
+      {children({ person, business, all: all.data })}
+    </Frame>
+  )
+}
+
+const root = createRootRoute({ notFoundComponent: NotFound })
+const page = <P extends string>(path: P, component: () => ReactNode) => createRoute({ getParentRoute: () => root, path, component })
+
+const router = createRouter({
+  routeTree: root.addChildren([
+    page("/", () => <Inside>{() => null}</Inside>),
+    createRoute({
+      getParentRoute: () => root,
+      path: "/b/$business",
+      validateSearch: (search): Filter => (isFilter(search) ? search : {}),
+      component: () => <Inside>{({ business }) => <Payments key={business.id} business={business} />}</Inside>,
+    }),
+    page("/b/$business/payments/$payment", () => <Inside>{(h) => <OnePayment business={h.business} />}</Inside>),
+    page("/b/$business/numbers", () => <Inside>{(h) => <Numbers key={h.business.id} business={h.business} />}</Inside>),
+    page("/b/$business/numbers/new", () => <Inside>{(h) => <AddNumber business={h.business} />}</Inside>),
+    page("/b/$business/numbers/$number", () => <Inside>{(h) => <OneNumber business={h.business} />}</Inside>),
+    page("/b/$business/numbers/$number/edit", () => <Inside>{(h) => <EditNumber business={h.business} />}</Inside>),
+    page("/b/$business/numbers/$number/phone", () => <Inside>{(h) => <ConnectPhone business={h.business} />}</Inside>),
+    page("/b/$business/numbers/$number/remove", () => <Inside>{(h) => <RemoveNumber business={h.business} />}</Inside>),
+    page("/b/$business/rename", () => <Inside about="all">{(h) => <RenameBusiness business={h.business} />}</Inside>),
+    page("/businesses", () => <Inside about="all">{(h) => <Businesses all={h.all} />}</Inside>),
+    page("/businesses/new", () => <Inside about="all">{() => <AddBusiness />}</Inside>),
+    page("/account", () => <Inside about="you">{(h) => <Account person={h.person} />}</Inside>),
+    page("/account/name", () => <Inside about="you">{(h) => <ChangeName person={h.person} />}</Inside>),
+    page("/account/email", () => <Inside about="you">{(h) => <ChangeEmail person={h.person} />}</Inside>),
+    page("/account/password", () => <Inside about="you">{(h) => <ChangePassword person={h.person} />}</Inside>),
+    page("/setup", () => <For state="setup"><Setup /></For>),
+    page("/setup/business", () => <For state="signed_in"><FirstBusiness /></For>),
+    page("/sign-in", () => <For state="signed_out"><SignIn /></For>),
+    page("/cant-sign-in", CantSignIn),
+    page("/reset", Reset),
+  ]),
+  scrollRestoration: true,
+  defaultErrorComponent: ({ error }) => <CannotReach error={error} again={() => window.location.reload()} />,
+})
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router
+  }
+  interface HistoryState {
+    /** What is searched for. Not in the address, because it can be a customer's name. */
+    search?: string
+    /** What a change that sent you here did. */
+    said?: string
+  }
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <QueryClientProvider client={queries}>
+      {/* The session cookie works only over HTTPS, or on this computer itself. */}
+      {window.isSecureContext ? <RouterProvider router={router} /> : <NeedsHttps />}
+    </QueryClientProvider>
+  </StrictMode>,
+)
