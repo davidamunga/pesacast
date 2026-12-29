@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import type { Connection } from "../../api"
-import { CopyButton } from "../../components/copy"
 import { Heading, Panel } from "../../components/frame"
 import { Rings } from "../../components/icons"
+import { Values } from "../../components/once"
 import { ButtonLink } from "../../components/ui/button"
 import { oneNumber, useLive } from "../../payments"
 
@@ -47,17 +47,9 @@ export function Connect({ business, name, to }: { business: string; name: string
             </li>
           ))}
         </ol>
-        <dl className="border-t border-line">
-          {[["Address", address], ["Access token", to.token], ["Signing secret", to.secret]].map(([label = "", value = ""]) => (
-            <div key={label} className="border-t border-line px-5 py-3 first:border-t-0">
-              <dt className="flex items-center justify-between gap-4 text-[13px] text-muted">
-                {label}
-                <CopyButton what={label.toLowerCase()} text={value} />
-              </dt>
-              <dd className="font-mono text-sm font-medium wrap-anywhere select-all">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="border-t border-line">
+          <Values values={[["Address", address], ["Access token", to.token], ["Signing secret", to.secret]]} />
+        </div>
       </Panel>
       {!address.startsWith("https://") && (
         <p className="rounded-xl bg-warn-tint px-4 py-3 text-warn">

@@ -10,6 +10,10 @@ export type Totals = components["schemas"]["Totals"]
 export type TillNumber = components["schemas"]["Number"]
 export type Settings = components["schemas"]["Settings"]
 export type Backup = components["schemas"]["Backup"]
+export type Integrations = components["schemas"]["Integrations"]
+export type Webhook = components["schemas"]["Webhook"]
+export type Key = components["schemas"]["Key"]
+export type Delivery = components["schemas"]["Delivery"]
 export type Connection = components["schemas"]["Connection"]
 
 /** An answer that says no, with words that can be shown. */

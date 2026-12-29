@@ -35,7 +35,7 @@ export const business = "Baraka Hardware"
 export const test = base.extend<{ server: Server; signedUp: typeof owner }>({
   server: async ({ page, browserName }, use) => {
     const data = mkdtempSync(path.join(tmpdir(), "pesacast-ui-"))
-    const env = { PATH: process.env.PATH, HOME: data, PESACAST_DATA_DIR: data, PESACAST_LISTEN: "127.0.0.1:0" }
+    const env = { PATH: process.env.PATH, HOME: data, PESACAST_DATA_DIR: data, PESACAST_LISTEN: "127.0.0.1:0", PESACAST_ALLOW_PRIVATE_WEBHOOKS: "true" }
     let running: ReturnType<typeof serve>
     const serve = () => {
       const child = spawn(binary, ["serve"], { env })

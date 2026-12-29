@@ -7,6 +7,7 @@ import { Again } from "../../components/icons"
 import { Title } from "../../components/page"
 import { SearchBox } from "../../components/ui/search-box"
 import { list, numbers, totals, useDrawn, useLive } from "../../payments"
+import { StoppedWebhooks } from "../integrations/stopped"
 import { Trouble } from "../states"
 import { Day } from "./day"
 import { Earlier } from "./earlier"
@@ -73,6 +74,7 @@ export function Payments({ business }: { business: Business }) {
         <Found business={business.id} text={asked} several={several} clear={() => type("")} />
       ) : (
         <>
+          <StoppedWebhooks business={business.id} />
           <Latest business={business.id} day={day.data} upTo={connected ? undefined : day.dataUpdatedAt} />
           <Earlier business={business.id} latest={day.data.latest} numbers={till.data} several={several} />
           <Day business={business.id} stale={!connected} several={several} />

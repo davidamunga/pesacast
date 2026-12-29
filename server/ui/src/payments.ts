@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { address, ask, type Payment } from "./api"
+import { address, ask, type Payment, type Webhook } from "./api"
 import { businesses, queries, session } from "./session"
 
 export type Filter = { show?: "in" | "out"; number?: string }
@@ -23,6 +23,19 @@ export const numbers = (business: string) =>
 
 export const oneNumber = (business: string, number: string) =>
   queryOptions({ queryKey: [...all(business), "number", number], queryFn: () => ask("get", "/api/businesses/{business}/numbers/{number}", undefined, { in: { business, number } }) })
+
+// An open page hears about a payment that arrives, but not about one that was sent on.
+export const integrations = (business: string) =>
+  queryOptions({ queryKey: [...all(business), "integrations"], queryFn: () => ask("get", "/api/businesses/{business}/integrations", undefined, { in: { business } }), refetchInterval: minute })
+
+/** How soon to look again at a webhook that has something to send. */
+export const whileSending = (w: Webhook, waiting = w.waiting > 0) => (!waiting || w.paused ? minute : w.problem ? 10_000 : 2_000)
+
+export const oneWebhook = (business: string, webhook: string) =>
+  queryOptions({ queryKey: [...all(business), "webhook", webhook], queryFn: () => ask("get", "/api/businesses/{business}/webhooks/{webhook}", undefined, { in: { business, webhook } }), refetchInterval: (q) => q.state.data && whileSending(q.state.data) })
+
+export const deliveries = (business: string, webhook: string, show?: "failed") =>
+  queryOptions({ queryKey: [...all(business), "deliveries", webhook, show], queryFn: () => ask("get", "/api/businesses/{business}/webhooks/{webhook}/deliveries", undefined, { in: { business, webhook }, query: { show } }), placeholderData: keepPreviousData })
 
 /** Call after a change to a business or its numbers. The list of businesses counts them. */
 export const changed = (business: string) => Promise.all([queries.invalidateQueries({ queryKey: all(business) }), queries.invalidateQueries(businesses)])

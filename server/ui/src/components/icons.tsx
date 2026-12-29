@@ -30,6 +30,10 @@ export const Lock = () => <Icon><rect x="5" y="11" width="14" height="9" rx="2.5
 export const Stop = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="m6 6 12 12" /></Icon>
 export const Globe = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17" /></Icon>
 export const Gear = () => <Icon><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></Icon>
+export const Send = () => <Icon><path d="M20 4 10.5 13.5M20 4l-6 16-3.5-6.5L4 10z" /></Icon>
+export const KeyIcon = () => <Icon><circle cx="8" cy="15.5" r="4" /><path d="m11 12.5 8.5-8.5M16 7.5l3 3" /></Icon>
+export const Plug = () => <Icon><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" /></Icon>
+export const Pause = () => <Icon><path d="M9 6v12M15 6v12" /></Icon>
 export const Warning = () => <Icon><path d="M12 4 2.8 19.5h18.4zM12 10v4M12 17v.01" /></Icon>
 
 /** The rings of the logo. */

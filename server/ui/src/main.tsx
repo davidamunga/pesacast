@@ -6,6 +6,10 @@ import type { Business, Person, Session } from "./api"
 import { Frame, lastBusiness } from "./components/frame"
 import { Account, ChangeEmail, ChangeName, ChangePassword } from "./pages/account"
 import { AddBusiness, Businesses, RenameBusiness } from "./pages/businesses"
+import { Integrations } from "./pages/integrations"
+import { AddKey, RemoveKey } from "./pages/integrations/keys"
+import { AddWebhook, EditWebhook, RemoveWebhook, ReplaceSecret } from "./pages/integrations/change"
+import { OneWebhook } from "./pages/integrations/webhook"
 import { Numbers } from "./pages/numbers"
 import { AddNumber, ConnectPhone, EditNumber, RemoveNumber } from "./pages/numbers/change"
 import { OneNumber } from "./pages/numbers/one"
@@ -76,6 +80,14 @@ const router = createRouter({
     page("/b/$business/numbers/$number/edit", () => <Inside>{(h) => <EditNumber business={h.business} />}</Inside>),
     page("/b/$business/numbers/$number/phone", () => <Inside>{(h) => <ConnectPhone business={h.business} />}</Inside>),
     page("/b/$business/numbers/$number/remove", () => <Inside>{(h) => <RemoveNumber business={h.business} />}</Inside>),
+    page("/b/$business/integrations", () => <Inside>{(h) => <Integrations key={h.business.id} business={h.business} />}</Inside>),
+    page("/b/$business/integrations/webhooks/new", () => <Inside>{(h) => <AddWebhook business={h.business} />}</Inside>),
+    page("/b/$business/integrations/webhooks/$webhook", () => <Inside>{(h) => <OneWebhook business={h.business} />}</Inside>),
+    page("/b/$business/integrations/webhooks/$webhook/edit", () => <Inside>{(h) => <EditWebhook business={h.business} />}</Inside>),
+    page("/b/$business/integrations/webhooks/$webhook/secret", () => <Inside>{(h) => <ReplaceSecret business={h.business} />}</Inside>),
+    page("/b/$business/integrations/webhooks/$webhook/remove", () => <Inside>{(h) => <RemoveWebhook business={h.business} />}</Inside>),
+    page("/b/$business/integrations/keys/new", () => <Inside>{(h) => <AddKey business={h.business} />}</Inside>),
+    page("/b/$business/integrations/keys/$key/remove", () => <Inside>{(h) => <RemoveKey business={h.business} />}</Inside>),
     page("/b/$business/rename", () => <Inside about="all">{(h) => <RenameBusiness business={h.business} />}</Inside>),
     page("/businesses", () => <Inside about="all">{(h) => <Businesses all={h.all} />}</Inside>),
     page("/businesses/new", () => <Inside about="all">{() => <AddBusiness />}</Inside>),
