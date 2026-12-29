@@ -13,11 +13,12 @@ import (
 	"time"
 )
 
-// New returns the handler for everything the server answers. ping says whether the database works.
-func New(log *slog.Logger, ping func(context.Context) error) http.Handler {
+// New returns the handler for everything the server answers. in takes payments, and
+// ping says whether the database works.
+func New(log *slog.Logger, in http.Handler, ping func(context.Context) error) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthz(log, ping))
-	return observe(log, headers(payments(mux)))
+	return observe(log, headers(payments(in, mux)))
 }
 
 func healthz(log *slog.Logger, ping func(context.Context) error) http.HandlerFunc {
@@ -34,21 +35,16 @@ func healthz(log *slog.Logger, ping func(context.Context) error) http.HandlerFun
 	}
 }
 
-// payments answers everything under /in before the router can. The router replies to an untidy path
-// with a redirect or 404, and the phone app deletes a payment that gets either (docs/protocol.md,
-// "Delivery"). 503 makes it keep the payment and try again. Receiving payments is not built yet, so
-// for now that is the answer to all of them.
-func payments(next http.Handler) http.Handler {
+// payments sends everything that starts with /in to its handler before the router sees it. The router
+// answers an untidy path with a redirect or 404, and the phone app deletes a payment that gets either.
+func payments(in, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if p := path.Clean("/" + r.URL.Path); p != "/in" && !strings.HasPrefix(p, "/in/") {
 			next.ServeHTTP(w, r)
 			return
 		}
 		r.Pattern = "/in/"
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.WriteHeader(http.StatusServiceUnavailable)
-		// The phone shows this line to its user.
-		io.WriteString(w, "This server can't take payments yet.\n")
+		in.ServeHTTP(w, r)
 	})
 }
 

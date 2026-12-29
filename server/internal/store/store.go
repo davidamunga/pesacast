@@ -10,6 +10,8 @@ import (
 	"errors"
 	"strings"
 	"time"
+
+	"github.com/davidamunga/pesacast/server/internal/payment"
 )
 
 // BusinessID has its own type so that a test can find every method that takes one, and check that
@@ -49,18 +51,7 @@ func (c Credential) HasToken(token string) bool {
 	return subtle.ConstantTimeCompare([]byte(c.tokenHash), []byte(hash(token))) == 1
 }
 
-// Payment uses whole cents. Balance and Cost are nil when the message did not say.
-type Payment struct {
-	Ref       string
-	Time      time.Time
-	Direction string
-	Type      string
-	Currency  string
-	Amount    int64
-	Party     string
-	Balance   *int64
-	Cost      *int64
-}
+type Payment = payment.Payment
 
 type StoredPayment struct {
 	Payment
@@ -157,20 +148,36 @@ func (s *Store) Credentials(ctx context.Context, numberID string) ([]Credential,
 		ORDER BY s.created_at, s.id`, clean(numberID))
 }
 
+// Heard notes that a sender made contact without a payment.
+func (s *Store) Heard(ctx context.Context, business BusinessID, senderID string, at time.Time, signed bool) error {
+	return s.write(ctx, func(t tx) error {
+		_, err := t.heard(business, senderID, at.UnixMilli(), signed)
+		return err
+	})
+}
+
+// heard also checks again that the sender may send: it may have been revoked since its request was
+// checked.
+func (t tx) heard(business BusinessID, senderID string, at int64, signed bool) (numberID string, err error) {
+	err = t.queryRow(`UPDATE senders SET last_heard_at = ?, must_sign = (must_sign OR ?)
+		WHERE id = ? AND business_id = ? AND revoked_at IS NULL RETURNING number_id`,
+		at, signed, senderID, business).Scan(&numberID)
+	return numberID, notFound(err)
+}
+
 // Record stores a request and its payments together, or nothing. A payment that is already stored,
 // from this sender or another, is not stored again. The results are in the order of e.Payments.
 func (s *Store) Record(ctx context.Context, business BusinessID, e Event) ([]Recorded, error) {
+	if s.visiting {
+		return nil, ErrInUse // recordPayment relies on being the only one
+	}
 	var out []Recorded
 	err := s.write(ctx, func(t tx) error {
 		out = nil
 		at := e.At.UnixMilli()
-		var numberID string
-		// Checked again here, because the sender may have been revoked since its request was checked.
-		err := t.queryRow(`UPDATE senders SET last_heard_at = ?, must_sign = (must_sign OR ?)
-			WHERE id = ? AND business_id = ? AND revoked_at IS NULL RETURNING number_id`,
-			at, e.Signed, e.SenderID, business).Scan(&numberID)
+		numberID, err := t.heard(business, e.SenderID, at, e.Signed)
 		if err != nil {
-			return notFound(err)
+			return err
 		}
 		body := e.Body
 		if body == nil {
@@ -238,6 +245,13 @@ func (s *Store) PaymentsAfter(ctx context.Context, business BusinessID, seq int6
 		return p, err
 	}, `SELECT id, number_id, seq, ref, time, direction, type, currency, amount, party, balance, cost
 		FROM payments WHERE business_id = ? AND seq > ? ORDER BY seq LIMIT ?`, business, seq, limit)
+}
+
+// DeleteRawEvents removes the messages received before a time. Their payments stay.
+func (s *Store) DeleteRawEvents(ctx context.Context, before time.Time) error {
+	return s.write(ctx, func(t tx) error {
+		return t.exec(`DELETE FROM raw_events WHERE received_at < ?`, before.UnixMilli())
+	})
 }
 
 func (t tx) mustExist(query string, args ...any) error {

@@ -23,3 +23,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0017](0017-destinations-and-setup-screens.md) | Treat the desktop and the server as destinations, and open setup one step at a time | Accepted |
 | [0018](0018-self-hosted-server.md) | Add a self-hosted server | Accepted |
 | [0019](0019-server-storage.md) | Store server data in SQLite or Postgres through one writer | Accepted |
+| [0020](0020-server-trust-boundary.md) | Decide what the server trusts, and answer so that no payment is lost | Accepted |

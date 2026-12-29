@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -20,6 +21,7 @@ var known = []string{
 	"PESACAST_DATABASE_URL",
 	"PESACAST_DATA_DIR",
 	"PESACAST_LISTEN",
+	"PESACAST_PUBLIC_URL",
 	"PESACAST_SECRET_KEY_FILE",
 }
 
@@ -27,6 +29,8 @@ type Config struct {
 	// Listen is the address to accept connections on. The default is this computer only: the
 	// server speaks plain HTTP and expects a proxy that adds HTTPS in front of it.
 	Listen string
+	// PublicURL is where phones reach the server, like https://pay.example.co.ke, or empty.
+	PublicURL string
 	// DataDir holds the SQLite database, the key file and the lock.
 	DataDir string
 	// DatabaseURL is a postgres:// address, or empty for SQLite in DataDir.
@@ -60,6 +64,14 @@ func Load(environ []string) (Config, []string, error) {
 			return Config{}, unknown, err
 		}
 		c.Listen = v
+	}
+	if v := strings.TrimSuffix(env["PESACAST_PUBLIC_URL"], "/"); v != "" {
+		// The phone app refuses http://. A path would hide /in/ from a proxy that does not remove it.
+		u, err := url.Parse(v)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" || v != "https://"+u.Host {
+			return Config{}, unknown, errors.New("PESACAST_PUBLIC_URL must look like https://pay.example.co.ke")
+		}
+		c.PublicURL = v
 	}
 	c.DataDir = cmp.Or(env["PESACAST_DATA_DIR"], "data")
 	c.SecretKeyFile = cmp.Or(env["PESACAST_SECRET_KEY_FILE"], filepath.Join(c.DataDir, "secret.key"))

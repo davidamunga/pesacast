@@ -29,9 +29,12 @@ func ask(t *testing.T, h http.Handler, method, target string) *http.Response {
 
 func up(context.Context) error { return nil }
 
+// in stands for package ingest, which has its own tests.
+var in = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(299) })
+
 func TestHealthWhenTheDatabaseIsDown(t *testing.T) {
 	var b bytes.Buffer
-	h := New(logs.New(&b, slog.LevelInfo), func(context.Context) error { return errors.New("s3cret") })
+	h := New(logs.New(&b, slog.LevelInfo), in, func(context.Context) error { return errors.New("s3cret") })
 	res := ask(t, h, "GET", "/healthz")
 	body, _ := io.ReadAll(res.Body)
 	if res.StatusCode != 503 || strings.Contains(string(body)+b.String(), "s3cret") || !strings.Contains(b.String(), "database") {
@@ -40,7 +43,7 @@ func TestHealthWhenTheDatabaseIsDown(t *testing.T) {
 }
 
 func TestHealth(t *testing.T) {
-	h := New(logs.New(io.Discard, slog.LevelInfo), up)
+	h := New(logs.New(io.Discard, slog.LevelInfo), in, up)
 	res := ask(t, h, "GET", "/healthz")
 	if res.StatusCode != 200 || res.Header.Get("Cache-Control") != "no-store" || res.Header.Get("X-Content-Type-Options") != "nosniff" {
 		t.Fatal(res.StatusCode, res.Header)
@@ -50,18 +53,13 @@ func TestHealth(t *testing.T) {
 	}
 }
 
-// The phone deletes a payment that is answered with a redirect or most 4xx codes.
-func TestNoPaymentAddressIsEverRedirectedOrNotFound(t *testing.T) {
-	h := New(logs.New(io.Discard, slog.LevelInfo), up)
+// The phone deletes a payment that is answered with a redirect or most 4xx codes, so none of these
+// may reach the router.
+func TestEveryPaymentAddressSkipsTheRouter(t *testing.T) {
+	h := New(logs.New(io.Discard, slog.LevelInfo), in, up)
 	for _, p := range []string{"/in", "/in/", "/in/num_1", "/in/num_1/", "//in/num_1", "/in//num_1", "/./in/x", "/x/../in/y", "/in/%2e%2e/in/z", "/in/a/b/c"} {
-		res := ask(t, h, "POST", p)
-		body, _ := io.ReadAll(res.Body)
-		if res.StatusCode != 503 {
+		if res := ask(t, h, "POST", p); res.StatusCode != 299 {
 			t.Errorf("%s: %d", p, res.StatusCode)
-		}
-		// The app shows the first line, up to 100 characters.
-		if first, _, _ := strings.Cut(string(body), "\n"); first == "" || len(first) > 100 {
-			t.Errorf("%s: %q", p, body)
 		}
 	}
 	if got := ask(t, h, "GET", "/index").StatusCode; got != 404 {
@@ -71,12 +69,12 @@ func TestNoPaymentAddressIsEverRedirectedOrNotFound(t *testing.T) {
 
 func TestLogsTheRouteAndNotTheAddress(t *testing.T) {
 	var b bytes.Buffer
-	h := New(logs.New(&b, slog.LevelInfo), up)
+	h := New(logs.New(&b, slog.LevelInfo), in, up)
 	ask(t, h, "POST", "/in/s3cret?token=s3cret")
 	ask(t, h, "S3CRET", "/s3cret")
 	ask(t, h, "GET", "/healthz")
 	got := b.String()
-	if strings.Contains(strings.ToLower(got), "s3cret") || !strings.Contains(got, "route=/in/") || !strings.Contains(got, "status=503") {
+	if strings.Contains(strings.ToLower(got), "s3cret") || !strings.Contains(got, "route=/in/") || !strings.Contains(got, "status=299") {
 		t.Fatal(got)
 	}
 	if strings.Contains(got, "healthz") {

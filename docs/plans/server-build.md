@@ -1,6 +1,6 @@
 # Build plan: the PesaCast server
 
-- **Status:** In progress. PR 1.1 is merged.
+- **Status:** In progress. Release 1 is in review.
 - **Date:** 2026-12-29
 - **Read first:** [server.md](server.md), which says what it is and why. This says how it is built, in what order, and how we know each part works.
 - **Screens:** [the mockup](https://claude.ai/artifact/YSQw2i8aEqphDhgG6Rht91) (private to its owner)
@@ -76,7 +76,7 @@ server/
   deploy/                   Dockerfile, Compose for SQLite and Postgres, Caddyfile
 ```
 
-`payment` imports nothing else of ours, and `store` only `secret`. `ingest` never imports `deliver`: it commits, then sends a wake-up.
+`payment` imports nothing else of ours, and `store` only `payment` and `secret`. `ingest` never imports `deliver`: it commits, then sends a wake-up.
 
 ### One set of SQL, not two
 
@@ -151,7 +151,7 @@ The code holds `https://pay.example.co.ke/pair#K7QF2M9D`. Eight characters, no l
 
 | Variable | Default | |
 |---|---|---|
-| `PESACAST_PUBLIC_URL` | asked at first run | `https://`, needed for QR codes and passkeys |
+| `PESACAST_PUBLIC_URL` | none; asked at first run from release 2 | `https://`, needed for QR codes and passkeys |
 | `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…` to switch |
 | `PESACAST_DATA_DIR` | `data` in the current folder; `/data` in Docker | |
 | `PESACAST_SECRET_KEY_FILE` | `secret.key` in the data folder, made at first start | Back it up **apart from** the database |
@@ -183,7 +183,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 - A test lists every store method and fails if one that takes business data has no "another business gets nothing" case. New methods cannot skip it.
 
 **PR 1.3, ingest.** `/in/`, signature check, status rules, `pesacast-server number add` to create a number from the command line, Dockerfile and Compose files. ADR-0020.
-- The database belongs to one process, so `number add` cannot simply open it while the server runs. Decide how: talk to the running server, or a short visit that never updates tables.
+- The database belongs to one process, so `number add` makes a short visit while the server runs: it may add rows, but not store payments or change tables.
 - Delete raw messages after 30 days.
 - One test per row of the status table in `server.md`, plus: any other path starting `/in`, including `/in/x/` and `//in/x`, gives `401` and never `404` or a redirect; the signature example from the Android tests; phone and desktop copies become one payment; a transfer between two of your numbers becomes two; a payment with a missing `ref` is kept raw and flagged, not dropped.
 - Kill the process between commit and answer, send again: one payment.
@@ -192,7 +192,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 ## Release 2: admin
 
-**PR 2.1, sign-in.** Setup link, first owner, password sign-in (Argon2id), sessions, slowed guessing, `setup-link`, `reset-owner`. Cross-site requests are refused with Go's own `http.CrossOriginProtection`. `api`, OpenAPI file and generated types.
+**PR 2.1, sign-in.** Setup link, first owner, password sign-in (Argon2id), sessions, slowed guessing, `setup-link`, `reset-owner`. Limits on requests to `/in` too, answered with `429`. Cross-site requests are refused with Go's own `http.CrossOriginProtection`. `api`, OpenAPI file and generated types.
 
 **PR 2.2, the look.** React app embedded in the binary. Colours, type, light and dark, logo rings, the wrapped ui-sdk parts, page frame with top menu, sign-in and setup screens. A strict content security policy from day one, with a new nonce for each page, which ui-sdk needs.
 

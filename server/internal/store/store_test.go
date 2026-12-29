@@ -93,7 +93,7 @@ func newShop(t *testing.T, s *Store) shop {
 
 var noon = time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC)
 
-func payment(ref string) Payment {
+func pay(ref string) Payment {
 	balance := int64(100_050)
 	return Payment{Ref: ref, Time: noon, Direction: "received", Type: "mpesa_txn", Currency: "KES", Amount: 50_000, Party: "TEST SENDER", Balance: &balance}
 }
@@ -122,13 +122,13 @@ func TestStoresAPaymentOnce(t *testing.T) {
 	onEach(t, func(t *testing.T, o Options) {
 		s := open(t, o)
 		h := newShop(t, s)
-		first := record(t, s, h, payment("EXP1"))[0]
-		again := record(t, s, h, payment("EXP1"))[0]
+		first := record(t, s, h, pay("EXP1"))[0]
+		again := record(t, s, h, pay("EXP1"))[0]
 		if !first.New || again.New || first.ID != again.ID {
 			t.Fatal(first, again)
 		}
 		got := all(t, s, h.business)
-		if len(got) != 1 || got[0].ID != first.ID || got[0].NumberID != h.number || !reflect.DeepEqual(got[0].Payment, payment("EXP1")) {
+		if len(got) != 1 || got[0].ID != first.ID || got[0].NumberID != h.number || !reflect.DeepEqual(got[0].Payment, pay("EXP1")) {
 			t.Fatalf("%+v", got)
 		}
 		if n := count(t, s, "raw_events"); n != 2 {
@@ -140,7 +140,7 @@ func TestStoresAPaymentOnce(t *testing.T) {
 		var err error
 		desktop.sender, err = s.AddSender(t.Context(), h.business, h.number)
 		must(t, err)
-		if record(t, s, desktop, payment("EXP1"))[0].New {
+		if record(t, s, desktop, pay("EXP1"))[0].New {
 			t.Fatal("stored twice")
 		}
 		if n := count(t, s, "payment_sources"); n != 2 {
@@ -153,10 +153,10 @@ func TestATransferBetweenTwoOfYourNumbersIsTwoPayments(t *testing.T) {
 	onEach(t, func(t *testing.T, o Options) {
 		s := open(t, o)
 		h := newShop(t, s)
-		out := payment("EXP1")
+		out := pay("EXP1")
 		out.Direction = "sent"
 		record(t, s, h, out)
-		record(t, s, h, payment("EXP1"))
+		record(t, s, h, pay("EXP1"))
 		if n := len(all(t, s, h.business)); n != 2 {
 			t.Fatal(n)
 		}
@@ -172,14 +172,14 @@ func TestSeqHasNoGapsAndNothingIsLostWhenManySendAtOnce(t *testing.T) {
 		for i := range 200 {
 			wg.Go(func() {
 				// Each payment is sent twice, at the same moment.
-				p := payment("EXP" + string(rune('A'+i/2%26)) + string(rune('A'+i/2/26)))
+				p := pay("EXP" + string(rune('A'+i/2%26)) + string(rune('A'+i/2/26)))
 				if _, err := s.Record(t.Context(), h.business, Event{SenderID: h.sender.ID, At: noon, Payments: []Payment{p}}); err != nil {
 					t.Error(err)
 				}
 			})
 			wg.Go(func() {
 				// Refused ones in the same commits must not disturb the rest.
-				if _, err := s.Record(t.Context(), other.business, Event{SenderID: h.sender.ID, At: noon, Payments: []Payment{payment("X")}}); !errors.Is(err, ErrNotFound) {
+				if _, err := s.Record(t.Context(), other.business, Event{SenderID: h.sender.ID, At: noon, Payments: []Payment{pay("X")}}); !errors.Is(err, ErrNotFound) {
 					t.Error(err)
 				}
 			})
@@ -202,7 +202,7 @@ func TestARequestIsStoredWholeOrNotAtAll(t *testing.T) {
 		s := open(t, o)
 		h := newShop(t, s)
 		err := s.write(t.Context(), func(x tx) error {
-			if _, err := x.recordPayment(h.business, h.number, payment("EXP1")); err != nil {
+			if _, err := x.recordPayment(h.business, h.number, pay("EXP1")); err != nil {
 				return err
 			}
 			return x.exec(`INSERT INTO numbers (id) VALUES ('broken')`)
@@ -216,7 +216,7 @@ func TestARequestIsStoredWholeOrNotAtAll(t *testing.T) {
 		if err := s.write(t.Context(), func(tx) error { panic("s3cret") }); err == nil || strings.Contains(err.Error(), "s3cret") {
 			t.Fatal(err)
 		}
-		record(t, s, h, payment("EXP2"))
+		record(t, s, h, pay("EXP2"))
 		if got := all(t, s, h.business); len(got) != 1 || got[0].Seq != 1 {
 			t.Fatalf("should carry on without a gap: %+v", got)
 		}
@@ -227,7 +227,7 @@ func TestOddTextIsStoredAndNotRefusedForever(t *testing.T) {
 	onEach(t, func(t *testing.T, o Options) {
 		s := open(t, o)
 		h := newShop(t, s)
-		p := payment("EXP\x001")
+		p := pay("EXP\x001")
 		p.Party = "Ñjeri \xff O'Brien ? \x00"
 		p.Balance = nil
 		for _, wantNew := range []bool{true, false} {
@@ -290,7 +290,7 @@ func TestEverythingIsThereAfterARestart(t *testing.T) {
 	onEach(t, func(t *testing.T, o Options) {
 		s := open(t, o)
 		h := newShop(t, s)
-		record(t, s, h, payment("EXP1"))
+		record(t, s, h, pay("EXP1"))
 		must(t, s.Close())
 		if _, err := s.CreateBusiness(t.Context(), "x"); !errors.Is(err, ErrClosed) {
 			t.Fatal(err)
@@ -359,7 +359,7 @@ func TestOpensADatabaseThatANewerServerUpdated(t *testing.T) {
 		}))
 		must(t, s.Close())
 		s = open(t, o)
-		record(t, s, newShop(t, s), payment("EXP1"))
+		record(t, s, newShop(t, s), pay("EXP1"))
 	})
 }
 
@@ -412,7 +412,7 @@ func TestPostgresConnectionLost(t *testing.T) {
 			time.Sleep(100 * time.Millisecond)
 		}
 		cut()
-		record(t, s, h, payment("EXP1"))
+		record(t, s, h, pay("EXP1"))
 
 		// Another server takes over while we are cut off. We must stop writing, or both would.
 		cut()
@@ -423,7 +423,7 @@ func TestPostgresConnectionLost(t *testing.T) {
 			t.Fatal("wrote without the lock:", err)
 		}
 		must(t, s2.Close())
-		record(t, s, h, payment("EXP2"))
+		record(t, s, h, pay("EXP2"))
 	})
 }
 
@@ -437,15 +437,59 @@ func TestAnAddressErrorDoesNotRepeatThePassword(t *testing.T) {
 	}
 }
 
+func TestACommandWorksBesideARunningServer(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		visit := o
+		visit.Visit = true
+
+		// With no server running it is an ordinary start, and also makes the database.
+		alone := open(t, visit)
+		h := newShop(t, alone)
+		record(t, alone, h, pay("EXP1"))
+		must(t, alone.Close())
+
+		running := open(t, o)
+		v := open(t, visit)
+		added := newShop(t, v)
+		if _, err := v.Record(t.Context(), h.business, Event{SenderID: h.sender.ID, At: noon}); !errors.Is(err, ErrInUse) {
+			t.Fatal("a visitor must not store payments:", err)
+		}
+		must(t, v.Close())
+		record(t, running, added, pay("EXP2")) // the server sees what was added
+
+		must(t, running.write(t.Context(), func(x tx) error { return x.exec(`DELETE FROM goose_db_version WHERE version_id > 0`) }))
+		if _, err := Open(t.Context(), visit); err == nil || !strings.Contains(err.Error(), "older version") {
+			t.Fatal("a visitor must not change the tables:", err)
+		}
+	})
+}
+
+func TestOldMessagesAreDeletedAndPaymentsAreNot(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		s := open(t, o)
+		h := newShop(t, s)
+		record(t, s, h, pay("EXP1"))
+		must(t, s.DeleteRawEvents(t.Context(), noon))
+		if count(t, s, "raw_events") != 1 {
+			t.Fatal("deleted too soon")
+		}
+		must(t, s.DeleteRawEvents(t.Context(), noon.Add(time.Second)))
+		if count(t, s, "raw_events") != 0 || len(all(t, s, h.business)) != 1 {
+			t.Fatal("should delete the message and keep the payment")
+		}
+	})
+}
+
 // Businesses are kept apart.
 
 // serverWide are the methods that take no business, and why that is right.
 var serverWide = map[string]string{
-	"CreateBusiness": "makes one",
-	"Businesses":     "for the server's owner",
-	"Credentials":    "finds the business that a request is for",
-	"Ping":           "reads nothing",
-	"Close":          "reads nothing",
+	"CreateBusiness":  "makes one",
+	"Businesses":      "for the server's owner",
+	"DeleteRawEvents": "the same limit for all",
+	"Credentials":     "finds the business that a request is for",
+	"Ping":            "reads nothing",
+	"Close":           "reads nothing",
 }
 
 // apart has one case for each method that takes a business. It is given two shops, each with a
@@ -472,10 +516,16 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		}
 	},
 	"Record": func(t *testing.T, s *Store, mine, theirs shop) {
-		_, err := s.Record(t.Context(), mine.business, Event{SenderID: theirs.sender.ID, At: noon, Payments: []Payment{payment("EXP9")}})
+		_, err := s.Record(t.Context(), mine.business, Event{SenderID: theirs.sender.ID, At: noon, Payments: []Payment{pay("EXP9")}})
 		wantNotFound(t, err)
 		if len(all(t, s, mine.business)) != 1 || len(all(t, s, theirs.business)) != 1 {
 			t.Fatal("something was stored")
+		}
+	},
+	"Heard": func(t *testing.T, s *Store, mine, theirs shop) {
+		wantNotFound(t, s.Heard(t.Context(), mine.business, theirs.sender.ID, noon, true))
+		if c, err := s.Credentials(t.Context(), theirs.number); err != nil || c[0].MustSign {
+			t.Fatal("their sender was changed", err)
 		}
 	},
 	"PaymentsAfter": func(t *testing.T, s *Store, mine, theirs shop) {
@@ -500,15 +550,15 @@ func TestBusinessesAreKeptApart(t *testing.T) {
 		for name, check := range apart {
 			t.Run(name, func(t *testing.T) {
 				mine, theirs := newShop(t, s), newShop(t, s)
-				record(t, s, mine, payment("EXP1"))
-				record(t, s, theirs, payment("EXP1"))
+				record(t, s, mine, pay("EXP1"))
+				record(t, s, theirs, pay("EXP1"))
 				check(t, s, mine, theirs)
 			})
 		}
 		t.Run("the tables refuse a mix", func(t *testing.T) {
 			mine, theirs := newShop(t, s), newShop(t, s)
 			if err := s.write(t.Context(), func(x tx) error {
-				_, err := x.recordPayment(mine.business, theirs.number, payment("EXP9"))
+				_, err := x.recordPayment(mine.business, theirs.number, pay("EXP9"))
 				return err
 			}); err == nil {
 				t.Fatal("stored one business's payment under another's number")

@@ -56,3 +56,16 @@ func TestWhereDataIsKept(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPublicURL(t *testing.T) {
+	for v, want := range map[string]string{
+		"https://pay.example.co.ke": "https://pay.example.co.ke", "https://pay.example.co.ke/": "https://pay.example.co.ke",
+		"https://x:8443": "https://x:8443", "": "",
+		"http://x": "bad", "pay.example.co.ke": "bad", "https://": "bad", "https://x/pay": "bad", "https://u:p@x": "bad", "https://x?a": "bad",
+	} {
+		c, _, err := Load([]string{"PESACAST_PUBLIC_URL=" + v})
+		if (err != nil) != (want == "bad") || err == nil && c.PublicURL != want {
+			t.Errorf("%q: %q, %v", v, c.PublicURL, err)
+		}
+	}
+}
