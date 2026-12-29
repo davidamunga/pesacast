@@ -85,6 +85,8 @@ export function EditWebhook({ business }: { business: Business }) {
 function Edit({ webhook: w, at }: { webhook: Webhook; at: { business: string; webhook: string } }) {
   const [access, setAccess] = useAccess(w)
   const go = useNavigate()
+  const kept = w.waiting + w.failed
+  const less = (w.money_out && !access.money_out) || (!access.every_number && (w.every_number || w.numbers.some((id) => !access.numbers.includes(id))))
   return (
     <>
       <Heading title={`Edit ${w.name}`} text="If you change the address, start it again with a test." />
@@ -92,7 +94,12 @@ function Edit({ webhook: w, at }: { webhook: Webhook; at: { business: string; we
         <div className="p-5">
           <Form
             fields={fields(w)}
-            extra={<AccessFields business={at.business} value={access} set={setAccess} />}
+            extra={
+              <>
+                <AccessFields business={at.business} value={access} set={setAccess} />
+                {less && kept > 0 && <Warn>{count(kept, "payment")} {kept === 1 ? "has" : "have"} not been taken yet. Those it no longer gets will not be sent to it, also if you change this back.</Warn>}
+              </>
+            }
             button="Save"
             cancel={<Link to="/b/$business/integrations/webhooks/$webhook" params={at}>Cancel</Link>}
             send={async (form) => {

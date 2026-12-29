@@ -726,6 +726,9 @@ export interface paths {
          * @description Without `after`, the newest come first. To follow along, or to catch up after your system was
          *     down, ask with `after` and keep `next` for the next time. Nothing is skipped that way, also when
          *     a phone delivers an old payment late.
+         *
+         *     `409` with the code `after_too_high` means that no payment has had this `seq` yet, so an older
+         *     database was put back. Start again from 0, and skip the payments that you already have.
          */
         get: operations["v1ListPayments"];
         put?: never;
@@ -1051,7 +1054,7 @@ export interface components {
         };
         Refusal: {
             /** @enum {unknown} */
-            code: "already_set_up" | "bad_request" | "busy" | "confirm" | "failed" | "fixed" | "invalid" | "link_ended" | "no_key" | "no_secret" | "not_allowed" | "not_found" | "other_site" | "signed_out" | "slow_down" | "wrong_password";
+            code: "after_too_high" | "already_set_up" | "bad_request" | "busy" | "confirm" | "failed" | "fixed" | "invalid" | "link_ended" | "no_key" | "no_secret" | "not_allowed" | "not_found" | "other_site" | "signed_out" | "slow_down" | "wrong_password";
             /** @description Can be shown as it is. */
             message: string;
             /**
@@ -2473,6 +2476,7 @@ export interface operations {
             };
             400: components["responses"]["Refused"];
             401: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
             429: components["responses"]["SlowDown"];
             503: components["responses"]["Refused"];
         };

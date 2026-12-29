@@ -197,6 +197,7 @@ func TestThePublicAPI(t *testing.T) {
 	if again := get(fmt.Sprint("?after=", page["next"]), ""); again["next"] != page["next"] || again["more"] != false {
 		t.Fatal(again)
 	}
+	full.want(409, "after_too_high", "GET", fmt.Sprint("/v1/payments?after=", page["next"].(float64)+1), nil)
 	get("?ref=a2", "A2")
 	get("?direction=received", "A3 A1")
 	get("?number="+h.number.ID, "A3 A2 A1")

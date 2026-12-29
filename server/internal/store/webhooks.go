@@ -369,7 +369,11 @@ func (s *Store) SendAgain(ctx context.Context, business BusinessID, webhook, pay
 			}
 			return t.exec(`UPDATE deliveries SET state = 'waiting' WHERE webhook_id = ? AND business_id = ? AND state = 'failed'`, webhook, business)
 		}
-		if err := t.mustExist(`SELECT 1 FROM deliveries WHERE webhook_id = ? AND payment_id = ? AND business_id = ?`, webhook, paymentID, business); err != nil {
+		// What it gets may have changed since it got this one.
+		if err := t.mustExist(`SELECT 1 FROM deliveries d JOIN payments p ON p.id = d.payment_id JOIN subscribers s ON s.id = d.webhook_id
+			WHERE d.webhook_id = ? AND d.payment_id = ? AND d.business_id = ? AND (s.money_out = ? OR p.direction = ?)
+			AND (s.every_number = ? OR p.number_id IN (SELECT number_id FROM subscriber_numbers WHERE subscriber_id = ?))`,
+			webhook, paymentID, business, true, received, true, webhook); err != nil {
 			return err
 		}
 		return t.exec(`UPDATE deliveries SET state = 'waiting' WHERE webhook_id = ? AND payment_id = ? AND business_id = ?`, webhook, paymentID, business)

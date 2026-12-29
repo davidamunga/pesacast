@@ -112,6 +112,9 @@ Payments that came after the backup are only there. Delete it when you are sure 
 	} else {
 		fmt.Fprint(stdout, "\nIf you replaced a phone or removed a number after the backup, do it again: the old phone is connected again.\n")
 	}
+	if done.KeysRemoved {
+		fmt.Fprint(stdout, "\nThe API keys were removed, because one that you removed after the backup would work again. Make new ones on the Integrations page.\n")
+	}
 	return nil
 }
 

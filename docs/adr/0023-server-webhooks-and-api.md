@@ -20,7 +20,8 @@ The server stores payments and shows them to an owner. Shops also want them in t
 9. **The signing secret is encrypted** with the server's key, and shown once. API keys are stored as a hash.
 10. **`/v1` is a promise.** Things are added to it, never renamed, removed or given another meaning. It can only read. It refuses parameters that it does not know, because a filter that is skipped could make a script take one payment for another. It sends no CORS headers, so a web page cannot use a key that every visitor could then read.
 11. **Catching up is by `seq`**, a number that grows as payments are stored, not by time: a phone that was off delivers old payments late.
-12. **A restored server pauses every webhook.** Its queue is from the past, and would send payments again that the receiver has long had.
+12. **A restored server pauses every webhook.** Its queue is from the past, and would send payments again that the receiver has long had. It also removes every API key, because one that was removed since the backup, perhaps after a leak, would work again. And `seq` goes on from the time of the restore in seconds, above every number used before: a script that had read further than the backup would otherwise miss new payments without a word. Where that cannot be done, as with a Postgres restore, asking for more than the highest `seq` is refused with `after_too_high`.
+13. **An edit drops only what the owner took away.** Payments of a number that was removed from the business stay in the queue, because nobody can choose that number any more. Nothing is sent again that the webhook may no longer get.
 
 ## Alternatives considered
 

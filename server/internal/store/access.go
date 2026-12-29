@@ -33,8 +33,14 @@ func (t tx) addSubscriber(business BusinessID, id, kind, name string, a Access) 
 	return t.setNumbers(business, id, a)
 }
 
+// setNumbers keeps numbers that were removed from the business. Nobody can choose them any more, so
+// leaving them out says nothing, and their payments may still be waiting.
 func (t tx) setNumbers(business BusinessID, id string, a Access) error {
-	if err := t.exec(`DELETE FROM subscriber_numbers WHERE subscriber_id = ? AND business_id = ?`, id, business); err != nil || a.EveryNumber {
+	if a.EveryNumber {
+		return t.exec(`DELETE FROM subscriber_numbers WHERE subscriber_id = ? AND business_id = ?`, id, business)
+	}
+	if err := t.exec(`DELETE FROM subscriber_numbers WHERE subscriber_id = ? AND business_id = ?
+		AND number_id IN (SELECT id FROM numbers WHERE business_id = ? AND removed_at IS NULL)`, id, business, business); err != nil {
 		return err
 	}
 	for _, number := range a.Numbers {
@@ -207,6 +213,12 @@ func (s *Store) PaymentsFor(ctx context.Context, business BusinessID, a Access, 
 		a.hide(&all[i])
 	}
 	return all, err
+}
+
+// LastSeq is the highest seq that the business has given out.
+func (s *Store) LastSeq(ctx context.Context, business BusinessID) (seq int64, err error) {
+	err = s.queryRow(ctx, `SELECT last_seq FROM businesses WHERE id = ?`, business).Scan(&seq)
+	return seq, notFound(err)
 }
 
 // PaymentFor is one payment, if they may see it.

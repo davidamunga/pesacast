@@ -257,6 +257,78 @@ func TestChangingAWebhook(t *testing.T) {
 	})
 }
 
+// Nobody can choose a removed number again, so an edit of something else must not drop its payments.
+func TestARemovedNumbersPaymentsStayInTheQueue(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		s := open(t, o)
+		h := newShop(t, s)
+		n, err := s.AddNumber(t.Context(), h.business, "Second", "1")
+		must(t, err)
+		id := addWebhook(t, s, h, Access{Numbers: []string{h.number, n.ID}})
+		record(t, s, h, pay("A1"))
+		must(t, s.RemoveNumber(t.Context(), h.business, h.number))
+		for range 2 {
+			must(t, s.ChangeWebhook(t.Context(), h.business, id, "Renamed", hook, Access{Numbers: []string{n.ID}}))
+		}
+		same(t, queued(t, s, h, id), "A1")
+
+		must(t, s.ChangeWebhook(t.Context(), h.business, id, "Renamed", hook, Access{EveryNumber: true}))
+		must(t, s.ChangeWebhook(t.Context(), h.business, id, "Renamed", hook, Access{Numbers: []string{n.ID}}))
+		if w, err := s.Webhook(t.Context(), h.business, id); err != nil || len(w.Numbers) != 1 {
+			t.Fatal(w, err)
+		}
+	})
+}
+
+func TestNothingIsSentAgainThatAWebhookMayNoLongerHave(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		s := open(t, o)
+		h := newShop(t, s)
+		n, err := s.AddNumber(t.Context(), h.business, "Second", "1")
+		must(t, err)
+		id := addWebhook(t, s, h, everything)
+		record(t, s, h, pay("A1"), sent("A2"))
+		same(t, queued(t, s, h, id), "A1", "A2")
+		p := all(t, s, h.business)
+		must(t, s.ChangeWebhook(t.Context(), h.business, id, "Shop", hook, Access{EveryNumber: true}))
+		must(t, s.SendAgain(t.Context(), h.business, id, p[0].ID))
+		wantNotFound(t, s.SendAgain(t.Context(), h.business, id, p[1].ID))
+		must(t, s.ChangeWebhook(t.Context(), h.business, id, "Shop", hook, Access{Numbers: []string{n.ID}, MoneyOut: true}))
+		wantNotFound(t, s.SendAgain(t.Context(), h.business, id, p[0].ID))
+	})
+}
+
+// A script that has read further than the backup goes must still get everything that comes after.
+func TestARestoreSkipsNothingAndForgetsKeys(t *testing.T) {
+	o := options(t)
+	s := open(t, o)
+	h := newShop(t, s)
+	_, token := addKey(t, s, h, Access{Numbers: []string{h.number}})
+	record(t, s, h, pay("A1"))
+	b, err := s.Backup(t.Context(), noon)
+	must(t, err)
+	record(t, s, h, pay("A2"), pay("A3"))
+	read, err := s.LastSeq(t.Context(), h.business)
+	must(t, err)
+	for i, at := range []time.Time{noon, noon.Add(time.Hour)} { // the same backup, twice
+		must(t, s.Close())
+		done, err := Restore(t.Context(), o, RestoreOptions{From: b.Name}, at)
+		if err != nil || !done.KeysRemoved {
+			t.Fatal(done, err)
+		}
+		s = open(t, o)
+		_, _, err = s.KeyByToken(t.Context(), token, noon)
+		wantNotFound(t, err)
+		ref := []string{"B1", "C1"}[i]
+		record(t, s, h, pay(ref))
+		got, err := s.PaymentsFor(t.Context(), h.business, everything, Query{After: read}, 10)
+		if err != nil || len(got) != 1 || got[0].Ref != ref {
+			t.Fatal(got, err)
+		}
+		read = got[0].Seq
+	}
+}
+
 // A copy beside the real server must not send everything a second time.
 func TestARestoredWebhookWaits(t *testing.T) {
 	for _, lost := range []bool{false, true} {

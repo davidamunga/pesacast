@@ -911,6 +911,9 @@ paths:
         Without `after`, the newest come first. To follow along, or to catch up after your system was
         down, ask with `after` and keep `next` for the next time. Nothing is skipped that way, also when
         a phone delivers an old payment late.
+
+        `409` with the code `after_too_high` means that no payment has had this `seq` yet, so an older
+        database was put back. Start again from 0, and skip the payments that you already have.
       security: [{ key: [] }]
       parameters:
         - { name: after, in: query, schema: { type: integer, minimum: 0 }, description: "Only payments with a higher seq, oldest first. Start with 0, then pass `next`." }
@@ -929,6 +932,7 @@ paths:
               schema: { $ref: "#/components/schemas/PaymentPage" }
         "400": { $ref: "#/components/responses/Refused" }
         "401": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
         "429": { $ref: "#/components/responses/SlowDown" }
         "503": { $ref: "#/components/responses/Refused" }
   /v1/payments/{payment}:
@@ -1309,7 +1313,7 @@ components:
       properties:
         code:
           enum:
-            [already_set_up, bad_request, busy, confirm, failed, fixed, invalid, link_ended, no_key, no_secret,
+            [after_too_high, already_set_up, bad_request, busy, confirm, failed, fixed, invalid, link_ended, no_key, no_secret,
              not_allowed, not_found, other_site, signed_out, slow_down, wrong_password]
         message: { type: string, description: Can be shown as it is. }
         field: { enum: [name, email, password, current, phone, address, url, numbers], description: What to correct. }

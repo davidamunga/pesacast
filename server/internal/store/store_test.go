@@ -662,6 +662,12 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 			t.Fatal(p, err)
 		}
 	},
+	"LastSeq": func(t *testing.T, s *Store, mine, theirs shop) {
+		record(t, s, theirs, pay("MORE"))
+		if a, err := s.LastSeq(t.Context(), mine.business); err != nil || a != 1 {
+			t.Fatal(a, err)
+		}
+	},
 	"PaymentFor": func(t *testing.T, s *Store, mine, theirs shop) {
 		_, err := s.PaymentFor(t.Context(), mine.business, everything, all(t, s, theirs.business)[0].ID)
 		wantNotFound(t, err)

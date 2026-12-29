@@ -161,6 +161,13 @@ test("changes, pauses and removes a webhook", async ({ page, server, shop }) => 
 
   await follow(page, "Edit")
   await field(page, "Name").fill("Accounts")
+  const losing = page.getByText("1 payment has not been taken yet.")
+  await expect(losing).toBeHidden()
+  await page.getByRole("checkbox", { name: "Every number" }).click()
+  await expect(losing).toBeVisible()
+  await look(page, "webhook-edit-less")
+  await page.getByRole("checkbox", { name: "Every number" }).click()
+  await expect(losing).toBeHidden()
   await page.getByRole("checkbox", { name: "Balances" }).click()
   await field(page, "Current password").fill("not this")
   await press(page, "Save")

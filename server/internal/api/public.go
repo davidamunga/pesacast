@@ -86,6 +86,8 @@ func (p *public) with(next keyed) handler {
 	}
 }
 
+var errAhead = &refusal{Status: http.StatusConflict, Code: "after_too_high", Message: "No payment has had this seq yet, so an older backup was probably put back. Start again from after=0, and skip the payments that you already have."}
+
 func badQuery(message string) error {
 	return &refusal{Status: http.StatusBadRequest, Code: "bad_request", Message: message}
 }
@@ -109,6 +111,14 @@ func (p *public) payments(r *http.Request, b store.BusinessID, a store.Access) (
 	for _, one := range all[:min(len(all), limit)] {
 		page.Payments = append(page.Payments, deliver.NewItem(one))
 		page.Next = one.Seq
+	}
+	if len(all) == 0 && q.After > 0 {
+		// An empty answer would look like "nothing new", for ever.
+		if last, err := p.Store.LastSeq(r.Context(), b); err != nil {
+			return nil, err
+		} else if q.After > last {
+			return nil, errAhead
+		}
 	}
 	return page, nil
 }

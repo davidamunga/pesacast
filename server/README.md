@@ -59,6 +59,8 @@ If the key is lost, use `--new-key` in place of `--key /from/secret.key`. Webhoo
 - The restored server needs the same domain, or every phone needs the new address.
 - What was there before moves to a `before-restore-…` folder in the data. **Payments that came after the backup are only there.** The phones do not send them again.
 - Webhooks are paused, so that old payments are not sent again without you knowing. Look at each one and start it.
+- API keys are removed, because one that you removed after the backup would work again. Make new ones.
+- With Postgres you restore with its own tools, and none of the above happens by itself: pause the webhooks, and check the keys, sessions and phones. A script that has read further than the backup gets the error `after_too_high`, and starts again from 0.
 - Everyone has to sign in again. A phone that was replaced after the backup is connected again, so replace it once more.
 
 ## Getting in
