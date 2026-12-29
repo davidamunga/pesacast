@@ -1,0 +1,754 @@
+openapi: 3.1.0
+info:
+  title: PesaCast server
+  version: "0"
+  summary: What the self-hosted PesaCast server answers.
+  description: |
+    Everything under `/api` is for the server's own web admin. It ships with that admin and can
+    change at any time, so do not build on it. An API for scripts will be under `/v1`.
+
+    Requests that change something must be `application/json` and must not come from another
+    website. The address that receives payments, `/in/{number}`, is described in
+    `docs/protocol.md` and `pesacast-webhook.yaml`.
+  license:
+    name: MIT
+servers:
+  - url: https://pay.example.co.ke
+    description: Your own server.
+security:
+  - session: []
+paths:
+  /api/session:
+    get:
+      operationId: getSession
+      summary: Whether the server is set up, and who is signed in
+      security: []
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        "503": { $ref: "#/components/responses/Refused" }
+    post:
+      operationId: signIn
+      summary: Sign in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/SignedIn" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+    delete:
+      operationId: signOut
+      summary: Sign out this browser
+      security: []
+      responses:
+        "204": { description: Signed out, or was not signed in. }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/setup/check:
+    post:
+      operationId: checkSetupCode
+      summary: Check a setup code without using it up
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/Code" }
+      responses:
+        "204": { description: The code works. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/setup:
+    post:
+      operationId: setUp
+      summary: Make the first owner and sign them in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, email, password]
+              additionalProperties: false
+              properties:
+                code: { type: string }
+                name: { type: string }
+                email: { type: string }
+                password: { type: string, description: At least 12 characters. }
+      responses:
+        "200": { $ref: "#/components/responses/SignedIn" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/reset/check:
+    post:
+      operationId: checkResetCode
+      summary: Say whose password a reset code is for, without using it up
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/Code" }
+      responses:
+        "200":
+          description: The code works.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email]
+                additionalProperties: false
+                properties:
+                  email: { type: string }
+        "400": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/reset:
+    post:
+      operationId: resetPassword
+      summary: Set a new password, sign out everywhere, and sign in here
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, password]
+              additionalProperties: false
+              properties:
+                code: { type: string }
+                password: { type: string, description: At least 12 characters. }
+      responses:
+        "200": { $ref: "#/components/responses/SignedIn" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses:
+    get:
+      operationId: listBusinesses
+      summary: Every business on the server, oldest first
+      responses:
+        "200":
+          description: The businesses.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Business" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+    post:
+      operationId: addBusiness
+      summary: Add a business
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string }
+      responses:
+        "200":
+          description: The new business.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Business" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account:
+    patch:
+      operationId: renameSelf
+      summary: Change your name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/email:
+    post:
+      operationId: changeEmail
+      summary: Change the email you sign in with
+      description: Needs the current password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, current]
+              additionalProperties: false
+              properties:
+                email: { type: string }
+                current: { type: string }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/password:
+    post:
+      operationId: changePassword
+      summary: Change your password
+      description: Needs the current password. Signs you out everywhere else.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password, current]
+              additionalProperties: false
+              properties:
+                password: { type: string }
+                current: { type: string }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/devices:
+    get:
+      operationId: listDevices
+      summary: Where you are signed in, this browser first
+      responses:
+        "200":
+          description: The browsers.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Device" } }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+    delete:
+      operationId: signOutOthers
+      summary: Sign out everywhere but here
+      responses:
+        "204": { description: Signed out. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/devices/{device}:
+    parameters: [{ name: device, in: path, required: true, schema: { type: string } }]
+    delete:
+      operationId: signOutDevice
+      summary: Sign out one browser
+      responses:
+        "204": { description: Signed out, or was not signed in. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}:
+    parameters: [{ $ref: "#/components/parameters/business" }]
+    patch:
+      operationId: renameBusiness
+      summary: Rename a business
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string }
+      responses:
+        "204": { description: Renamed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/numbers:
+    parameters: [{ $ref: "#/components/parameters/business" }]
+    get:
+      operationId: listNumbers
+      summary: The numbers of a business, oldest first
+      responses:
+        "200":
+          description: The numbers. Removed ones are left out.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Number" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+    post:
+      operationId: addNumber
+      summary: Add a number, and say what to enter on its phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone]
+              additionalProperties: false
+              properties:
+                name: { type: string }
+                phone: { type: string }
+      responses:
+        "200":
+          description: What to enter. The token and secret are never shown again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Connection" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/numbers/{number}:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: number, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getNumber
+      summary: One number, with the last payment it received
+      responses:
+        "200":
+          description: The number.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NumberDetails" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+    patch:
+      operationId: changeNumber
+      summary: Change how a number is shown
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone]
+              additionalProperties: false
+              properties:
+                name: { type: string }
+                phone: { type: string }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+    delete:
+      operationId: removeNumber
+      summary: Remove a number
+      description: Its phone can send nothing more. Its payments stay.
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/numbers/{number}/replace:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: number, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: replacePhone
+      summary: Connect a new phone in place of the old one
+      description: The old phone goes on until the new one makes contact. An earlier replacement that never did ends now.
+      responses:
+        "200":
+          description: What to enter on the new phone. The token and secret are never shown again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Connection" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/totals:
+    parameters: [{ $ref: "#/components/parameters/business" }]
+    get:
+      operationId: getTotals
+      summary: What came in today or lately, in Kenyan time, beside the time before
+      parameters:
+        - name: period
+          in: query
+          description: |
+            today: the 24 hours of today, beside the same day last week. The default.
+            week: the last 7 days with today, beside the 7 days before.
+            month: the last 30 days with today, beside the 30 days before.
+          schema: { enum: [today, week, month] }
+      responses:
+        "200":
+          description: The totals.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Totals" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/live:
+    parameters: [{ $ref: "#/components/parameters/business" }]
+    get:
+      operationId: watch
+      summary: Says when something arrived
+      description: |
+        Server-sent events. The event `changed` says only that something arrived, so the page asks
+        again and permissions are checked in one place. Events that come close together are sent as
+        one. The stream ends when the person is signed out.
+      responses:
+        "200":
+          description: The stream.
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/payments:
+    parameters: [{ $ref: "#/components/parameters/business" }]
+    get:
+      operationId: listPayments
+      summary: Payments, newest first, 25 at a time
+      parameters:
+        - { $ref: "#/components/parameters/show" }
+        - { $ref: "#/components/parameters/number" }
+        - name: before
+          in: query
+          description: The last payment of the page before.
+          schema: { type: string }
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentList" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/payments.csv:
+    parameters: [{ $ref: "#/components/parameters/business" }]
+    get:
+      operationId: exportPayments
+      summary: The same payments as a file for a spreadsheet
+      description: A cell that a spreadsheet could run as a formula starts with an apostrophe.
+      parameters:
+        - { $ref: "#/components/parameters/show" }
+        - { $ref: "#/components/parameters/number" }
+        - name: day
+          in: query
+          description: Only today, in Kenyan time. Without it, all.
+          schema: { enum: [today] }
+      responses:
+        "200":
+          description: The file.
+          content:
+            text/csv; charset=utf-8:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/payments/search:
+    parameters: [{ $ref: "#/components/parameters/business" }]
+    post:
+      operationId: searchPayments
+      summary: Find payments by code, name or amount, newest first, at most 50
+      description: Not a GET, so that names and codes stay out of a proxy's logs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              additionalProperties: false
+              properties:
+                text: { type: string }
+      responses:
+        "200":
+          description: What was found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentList" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/payments/{payment}:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: payment, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getPayment
+      summary: One payment
+      responses:
+        "200":
+          description: The payment.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+components:
+  parameters:
+    business: { name: business, in: path, required: true, schema: { type: string } }
+    show:
+      name: show
+      in: query
+      description: Only money that came in, or that went out.
+      schema: { enum: [in, out] }
+    number: { name: number, in: query, description: Only this number., schema: { type: string } }
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-pesacast
+  requestBodies:
+    Code:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code]
+            additionalProperties: false
+            properties:
+              code: { type: string }
+  responses:
+    Session:
+      description: The state of this browser.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: "#/components/schemas/SignedIn"
+              - type: object
+                required: [state]
+                additionalProperties: false
+                properties:
+                  state: { enum: [setup, signed_out] }
+    SignedIn:
+      description: Signed in. The session is in a cookie that scripts cannot read.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SignedIn" }
+    Refused:
+      description: Refused, with a reason to show.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Refusal" }
+    Invalid:
+      description: Something typed has to be corrected.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Refusal"
+            required: [field]
+    SlowDown:
+      description: Too many wrong tries.
+      headers:
+        Retry-After:
+          description: Seconds to wait.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Refusal" }
+  schemas:
+    SignedIn:
+      type: object
+      required: [state, person]
+      additionalProperties: false
+      properties:
+        state: { const: signed_in }
+        person: { $ref: "#/components/schemas/Person" }
+    Person:
+      type: object
+      required: [id, name, email, role]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        role: { enum: [owner, manager, viewer] }
+    Business:
+      type: object
+      required: [id, name, numbers, received]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        numbers: { type: integer, description: How many it has. }
+        received: { type: integer, description: "What came in today, in cents." }
+    NumberName:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+    Number:
+      type: object
+      required: [id, name, phone, waiting]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string, description: "The M-PESA number or till, as it was typed." }
+        heard_at:
+          type: string
+          format: date-time
+          description: When its phone last made contact. It does so only when a payment arrives.
+        waiting: { type: boolean, description: Whether a phone was given its token and has not made contact yet. }
+    NumberDetails:
+      type: object
+      required: [id, name, phone, waiting]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string, description: "The M-PESA number or till, as it was typed." }
+        heard_at:
+          type: string
+          format: date-time
+          description: When its phone last made contact. It does so only when a payment arrives.
+        waiting: { type: boolean, description: Whether a phone was given its token and has not made contact yet. }
+        latest: { $ref: "#/components/schemas/Payment" }
+    Payment:
+      description: Money is in whole cents.
+      type: object
+      required: [id, ref, time, direction, currency, amount, party, number]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        ref: { type: string, description: The M-PESA code. }
+        time: { type: string, format: date-time }
+        direction:
+          type: string
+          description: received, sent, paid, withdrawn, airtime, fuliza, or a new one. Only received is money in.
+        currency: { type: string }
+        amount: { type: integer }
+        party: { type: string, description: Who it came from or went to. }
+        balance: { type: integer, description: Left out if the message did not say. }
+        cost: { type: integer, description: Left out if the message did not say. }
+        number: { $ref: "#/components/schemas/NumberName" }
+    PaymentList:
+      type: object
+      required: [payments, more]
+      additionalProperties: false
+      properties:
+        payments:
+          type: array
+          items: { $ref: "#/components/schemas/Payment" }
+        more: { type: boolean, description: Whether there are older ones. }
+    Totals:
+      description: Money is in whole cents.
+      type: object
+      required: [received, count, sums, before, before_so_far, numbers]
+      additionalProperties: false
+      properties:
+        latest:
+          description: The newest payment that came in, on any day.
+          $ref: "#/components/schemas/Payment"
+        received: { type: integer }
+        count: { type: integer }
+        sums: { type: array, items: { type: integer }, description: What came in during each hour or day. }
+        before: { type: array, items: { type: integer }, description: The same for the time before. }
+        before_so_far: { type: integer, description: "Of before, up to the same moment." }
+        numbers:
+          description: What each number received, most first.
+          type: array
+          items:
+            type: object
+            required: [id, name, received]
+            additionalProperties: false
+            properties:
+              id: { type: string }
+              name: { type: string }
+              received: { type: integer }
+    Connection:
+      type: object
+      required: [number, address, path, token, secret]
+      additionalProperties: false
+      properties:
+        number: { type: string, description: Its id. }
+        address: { type: string, description: "The server's own address, or empty if PESACAST_PUBLIC_URL is not set." }
+        path: { type: string, description: What follows the address. }
+        token: { type: string }
+        secret: { type: string }
+    Device:
+      type: object
+      required: [id, name, used_at, this]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string, examples: [Chrome on Mac] }
+        used_at: { type: string, format: date-time, description: To the hour. }
+        this: { type: boolean, description: Whether it is the browser that asks. }
+    Refusal:
+      type: object
+      required: [code, message]
+      additionalProperties: false
+      properties:
+        code:
+          enum:
+            [already_set_up, bad_request, busy, failed, invalid, link_ended, not_allowed, not_found,
+             other_site, signed_out, slow_down, wrong_password]
+        message: { type: string, description: Can be shown as it is. }
+        field: { enum: [name, email, password, current, phone], description: What to correct. }

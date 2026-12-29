@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -66,6 +67,25 @@ func TestPublicURL(t *testing.T) {
 		c, _, err := Load([]string{"PESACAST_PUBLIC_URL=" + v})
 		if (err != nil) != (want == "bad") || err == nil && c.PublicURL != want {
 			t.Errorf("%q: %q, %v", v, c.PublicURL, err)
+		}
+	}
+}
+
+func TestTrustedProxies(t *testing.T) {
+	for value, want := range map[string]string{
+		"":                             "[127.0.0.0/8 ::1/128]",
+		"10.0.0.1, 172.16.0.0/12, ::2": "[127.0.0.0/8 ::1/128 10.0.0.1/32 172.16.0.0/12 ::2/128]",
+		"caddy":                        "bad",
+		"0.0.0.0/0":                    "bad",
+		"10.0.0.0/33":                  "bad",
+	} {
+		c, _, err := Load([]string{"PESACAST_TRUSTED_PROXIES=" + value})
+		got := fmt.Sprint(c.TrustedProxies)
+		if err != nil {
+			got = "bad"
+		}
+		if got != want {
+			t.Errorf("%q: %s, not %s", value, got, want)
 		}
 	}
 }

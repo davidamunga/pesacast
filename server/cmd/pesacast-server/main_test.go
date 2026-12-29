@@ -37,6 +37,9 @@ func TestCommands(t *testing.T) {
 	}{
 		{[]string{"version"}, 0, "pesacast-server dev", ""},
 		{[]string{"help"}, 0, "PESACAST_LISTEN", ""},
+		{[]string{"reset-owner", "--nope"}, 1, "", "nope"},
+		{[]string{"reset-owner", "jane"}, 1, "", "--email"},
+		{[]string{"setup-link", "x"}, 2, "", "Usage:"},
 		{nil, 2, "", "Usage:"},
 		{[]string{"srve"}, 2, "", "Usage:"},
 		{[]string{"serve", "--port=1"}, 2, "", "Usage:"},

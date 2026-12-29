@@ -6,19 +6,44 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"path"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/davidamunga/pesacast/server/internal/auth"
+	"github.com/davidamunga/pesacast/server/internal/store"
 )
 
-// New returns the handler for everything the server answers. in takes payments, and
-// ping says whether the database works.
-func New(log *slog.Logger, in http.Handler, ping func(context.Context) error) http.Handler {
+type Options struct {
+	Log   *slog.Logger
+	In    http.Handler // takes payments
+	Store *store.Store
+	Pages http.Handler // the admin's pages
+	// PublicURL is the server's own address, or empty.
+	PublicURL string
+	// Proxies are believed when they say where a request came from.
+	Proxies []netip.Prefix
+	Now     func() time.Time // time.Now, except in tests
+	// Stopping is closed when the server stops, to end live pages. They would hold it up.
+	Stopping <-chan struct{}
+}
+
+// New returns the handler for everything the server answers.
+func New(o Options) (http.Handler, error) {
+	from := &visitors{proxies: o.Proxies, log: o.Log}
+	admin, err := newAdmin(o, from)
+	if err != nil {
+		return nil, err
+	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", healthz(log, ping))
-	return observe(log, headers(payments(in, mux)))
+	mux.HandleFunc("GET /healthz", healthz(o.Log, o.Store.Ping))
+	mux.Handle("/api/", admin)
+	mux.Handle("/", o.Pages)
+	in := refusals(from, &auth.Limit{Burst: 100, Every: time.Second}, o.Now, o.In)
+	return observe(o.Log, headers(payments(in, mux))), nil
 }
 
 func healthz(log *slog.Logger, ping func(context.Context) error) http.HandlerFunc {
@@ -78,8 +103,8 @@ func observe(log *slog.Logger, next http.Handler) http.Handler {
 				rec.status = http.StatusOK
 			}
 			level := slog.LevelInfo
-			if r.Pattern == "GET /healthz" {
-				level = slog.LevelDebug // asked every few seconds by Docker
+			if r.Pattern == "GET /healthz" || r.Pattern == "/" {
+				level = slog.LevelDebug // asked every few seconds by Docker, or a page and its files
 			}
 			log.Log(r.Context(), level, "request", "method", method(r.Method), "route", route(r),
 				"status", rec.status, "ms", time.Since(start).Milliseconds())

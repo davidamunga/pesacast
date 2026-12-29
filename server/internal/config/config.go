@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"net/url"
 	"path/filepath"
 	"slices"
@@ -23,6 +24,7 @@ var known = []string{
 	"PESACAST_LISTEN",
 	"PESACAST_PUBLIC_URL",
 	"PESACAST_SECRET_KEY_FILE",
+	"PESACAST_TRUSTED_PROXIES",
 }
 
 type Config struct {
@@ -37,6 +39,8 @@ type Config struct {
 	DatabaseURL string
 	// SecretKeyFile encrypts what the server must be able to read back. Kept apart from the database.
 	SecretKeyFile string
+	// TrustedProxies may say where a request came from. This computer always may.
+	TrustedProxies []netip.Prefix
 }
 
 // Load reads settings from environ (the form of os.Environ). The second result names settings that
@@ -78,6 +82,21 @@ func Load(environ []string) (Config, []string, error) {
 	c.DatabaseURL = env["PESACAST_DATABASE_URL"]
 	if u := c.DatabaseURL; u != "" && !strings.HasPrefix(u, "postgres://") && !strings.HasPrefix(u, "postgresql://") {
 		return Config{}, unknown, errors.New("PESACAST_DATABASE_URL must start with postgres://, or be left out to use SQLite")
+	}
+	c.TrustedProxies = []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128")}
+	for v := range strings.SplitSeq(env["PESACAST_TRUSTED_PROXIES"], ",") {
+		if v = strings.TrimSpace(v); v == "" {
+			continue
+		}
+		p, err := netip.ParsePrefix(v)
+		if ip, notOne := netip.ParseAddr(v); notOne == nil {
+			p, err = ip.Prefix(ip.BitLen())
+		}
+		// Trusting everyone would let anyone claim any address.
+		if err != nil || p.Bits() == 0 {
+			return Config{}, unknown, errors.New("PESACAST_TRUSTED_PROXIES must be addresses or ranges with commas between, like 172.16.0.0/12")
+		}
+		c.TrustedProxies = append(c.TrustedProxies, p)
 	}
 	return c, unknown, nil
 }

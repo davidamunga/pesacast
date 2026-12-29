@@ -45,18 +45,35 @@ func startProcess(t *testing.T, dir string) process {
 	var log output
 	c := command(t, dir, "serve")
 	c.Stderr = &log
+	return begin(t, c, &log)
+}
+
+// begin starts a server that writes its log to log, and waits until it listens.
+func begin(t *testing.T, c *exec.Cmd, log *output) process {
+	t.Helper()
 	if err := c.Start(); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { c.Process.Kill() })
+	listen, address := regexp.MustCompile(`listen=(\S+)`), ""
+	eventually(t, func() bool {
+		if m := listen.FindStringSubmatch(log.String()); m != nil {
+			address = "http://" + m[1]
+		}
+		return address != ""
+	})
+	return process{c, address}
+}
+
+func eventually(t *testing.T, done func() bool) {
+	t.Helper()
 	for range 500 {
-		if m := regexp.MustCompile(`listen=(\S+)`).FindStringSubmatch(log.String()); m != nil {
-			return process{c, "http://" + m[1]}
+		if done() {
+			return
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatal("did not start:", log.String())
-	return process{}
+	t.Fatal("did not happen within 5 seconds")
 }
 
 var values = regexp.MustCompile(`https://pay\.example\.co\.ke(/in/\S+)\n +Access token +(\S+)\n +Signing secret +(\S+)`)
