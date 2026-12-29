@@ -55,6 +55,7 @@ type Store struct {
 	lockFile *os.File
 	key      *secret.Key
 	visiting bool // beside a running server, without the lock
+	watching watchers
 
 	conn *sql.Conn // used only by the writer, once it runs
 	jobs chan job

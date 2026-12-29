@@ -25,9 +25,11 @@ type Business struct {
 
 // Number is one M-PESA number or till.
 type Number struct {
-	ID    string
-	Name  string
-	Phone string
+	ID      string
+	Name    string
+	Phone   string
+	Heard   time.Time // when its phone last made contact, or zero
+	Waiting bool      // a phone was given its token and has not made contact yet
 }
 
 // NewSender holds what a phone or desktop needs to send payments. Token is shown only now: the
@@ -55,9 +57,10 @@ type Payment = payment.Payment
 
 type StoredPayment struct {
 	Payment
-	ID       string
-	NumberID string
-	Seq      int64 // counts up by one within a business
+	ID         string
+	NumberID   string
+	NumberName string
+	Seq        int64 // counts up by one within a business
 }
 
 // Event is one request from a sender.
@@ -82,14 +85,45 @@ func (s *Store) CreateBusiness(ctx context.Context, name string) (Business, erro
 	})
 }
 
+func (s *Store) RenameBusiness(ctx context.Context, id BusinessID, name string) error {
+	return s.write(ctx, func(t tx) error {
+		if err := t.mustExist(`SELECT 1 FROM businesses WHERE id = ?`, id); err != nil {
+			return err
+		}
+		return t.exec(`UPDATE businesses SET name = ? WHERE id = ?`, clean(name), id)
+	})
+}
+
+// Overview is a business in a list of all of them.
+type Overview struct {
+	Business
+	Numbers  int
+	Received int64 // since a time
+}
+
+// Overviews lists every business with what came in since a time.
+func (s *Store) Overviews(ctx context.Context, since time.Time) ([]Overview, error) {
+	return list(ctx, s, func(r scanner) (o Overview, err error) {
+		return o, r.Scan(&o.ID, &o.Name, &o.Numbers, &o.Received)
+	}, `SELECT id, name, (SELECT COUNT(*) FROM numbers WHERE business_id = businesses.id AND removed_at IS NULL),
+		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = businesses.id AND direction = ? AND time >= ?)
+		FROM businesses ORDER BY created_at, id`, received, since.UnixMilli())
+}
+
 func (s *Store) Businesses(ctx context.Context) ([]Business, error) {
 	return list(ctx, s, func(r scanner) (b Business, err error) {
 		return b, r.Scan(&b.ID, &b.Name)
 	}, `SELECT id, name FROM businesses ORDER BY created_at, id`)
 }
 
+// Business finds one by its id.
+func (s *Store) Business(ctx context.Context, id BusinessID) (b Business, err error) {
+	err = s.queryRow(ctx, `SELECT id, name FROM businesses WHERE id = ?`, clean(string(id))).Scan(&b.ID, &b.Name)
+	return b, notFound(err)
+}
+
 func (s *Store) AddNumber(ctx context.Context, business BusinessID, name, phone string) (Number, error) {
-	n := Number{newID("num"), clean(name), clean(phone)}
+	n := Number{ID: newID("num"), Name: clean(name), Phone: clean(phone)}
 	return n, s.write(ctx, func(t tx) error {
 		if err := t.mustExist(`SELECT 1 FROM businesses WHERE id = ?`, business); err != nil {
 			return err
@@ -101,20 +135,78 @@ func (s *Store) AddNumber(ctx context.Context, business BusinessID, name, phone 
 
 // Numbers leaves out removed ones.
 func (s *Store) Numbers(ctx context.Context, business BusinessID) ([]Number, error) {
-	return list(ctx, s, func(r scanner) (n Number, err error) {
-		return n, r.Scan(&n.ID, &n.Name, &n.Phone)
-	}, `SELECT id, name, phone FROM numbers WHERE business_id = ? AND removed_at IS NULL ORDER BY created_at, id`, business)
+	return list(ctx, s, scanNumber, selectNumbers+`ORDER BY created_at, id`, business)
 }
 
-func (s *Store) AddSender(ctx context.Context, business BusinessID, numberID string) (NewSender, error) {
-	n := NewSender{ID: newID("snd"), Token: newID("pct"), Secret: newID("pcs")}
-	err := s.write(ctx, func(t tx) error {
-		if err := t.mustExist(`SELECT 1 FROM numbers WHERE id = ? AND business_id = ? AND removed_at IS NULL`, numberID, business); err != nil {
+// Number finds one by its id, unless it was removed.
+func (s *Store) Number(ctx context.Context, business BusinessID, id string) (Number, error) {
+	n, err := scanNumber(s.queryRow(ctx, selectNumbers+`AND id = ?`, business, clean(id)))
+	return n, notFound(err)
+}
+
+const selectNumbers = `SELECT id, name, phone, (SELECT MAX(last_heard_at) FROM senders WHERE number_id = numbers.id),
+	EXISTS (SELECT 1 FROM senders WHERE number_id = numbers.id AND revoked_at IS NULL AND last_heard_at IS NULL)
+	FROM numbers WHERE business_id = ? AND removed_at IS NULL `
+
+func scanNumber(r scanner) (n Number, err error) {
+	var heard *int64
+	if err = r.Scan(&n.ID, &n.Name, &n.Phone, &heard, &n.Waiting); heard != nil {
+		n.Heard = time.UnixMilli(*heard).UTC()
+	}
+	return n, err
+}
+
+const activeNumber = `SELECT 1 FROM numbers WHERE id = ? AND business_id = ? AND removed_at IS NULL`
+
+func (s *Store) ChangeNumber(ctx context.Context, business BusinessID, id, name, phone string) error {
+	return s.write(ctx, func(t tx) error {
+		if err := t.mustExist(activeNumber, clean(id), business); err != nil {
 			return err
 		}
-		return t.exec(`INSERT INTO senders (id, business_id, number_id, token_hash, sealed_secret, must_sign, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			n.ID, business, numberID, hash(n.Token), s.key.Seal("sender:"+n.ID, n.Secret), false, now())
+		return t.exec(`UPDATE numbers SET name = ?, phone = ? WHERE id = ? AND business_id = ?`, clean(name), clean(phone), clean(id), business)
+	})
+}
+
+// RemoveNumber stops its phones for good. Its payments stay.
+func (s *Store) RemoveNumber(ctx context.Context, business BusinessID, id string) error {
+	return s.write(ctx, func(t tx) error {
+		if err := t.mustExist(activeNumber, clean(id), business); err != nil {
+			return err
+		}
+		if err := t.exec(`UPDATE senders SET revoked_at = ? WHERE number_id = ? AND business_id = ? AND revoked_at IS NULL`, now(), clean(id), business); err != nil {
+			return err
+		}
+		return t.exec(`UPDATE numbers SET removed_at = ? WHERE id = ? AND business_id = ?`, now(), clean(id), business)
+	})
+}
+
+// AddSender lets one more phone or desktop send a number's payments.
+func (s *Store) AddSender(ctx context.Context, business BusinessID, numberID string) (NewSender, error) {
+	return s.addSender(ctx, business, numberID, false)
+}
+
+// ReplaceSender is for a new phone. The old one goes on until the new one makes contact, so a
+// replacement that is never finished loses nothing. One that was started before ends now.
+func (s *Store) ReplaceSender(ctx context.Context, business BusinessID, numberID string) (NewSender, error) {
+	return s.addSender(ctx, business, numberID, true)
+}
+
+func (s *Store) addSender(ctx context.Context, business BusinessID, numberID string, replaces bool) (NewSender, error) {
+	numberID = clean(numberID)
+	n := NewSender{ID: newID("snd"), Token: newID("pct"), Secret: newID("pcs")}
+	err := s.write(ctx, func(t tx) error {
+		if err := t.mustExist(activeNumber, numberID, business); err != nil {
+			return err
+		}
+		if replaces {
+			if err := t.exec(`UPDATE senders SET revoked_at = ? WHERE number_id = ? AND business_id = ? AND revoked_at IS NULL AND last_heard_at IS NULL`,
+				now(), numberID, business); err != nil {
+				return err
+			}
+		}
+		return t.exec(`INSERT INTO senders (id, business_id, number_id, token_hash, sealed_secret, must_sign, created_at, replaces)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			n.ID, business, numberID, hash(n.Token), s.key.Seal("sender:"+n.ID, n.Secret), false, now(), replaces)
 	})
 	if err != nil {
 		return NewSender{}, err
@@ -150,19 +242,31 @@ func (s *Store) Credentials(ctx context.Context, numberID string) ([]Credential,
 
 // Heard notes that a sender made contact without a payment.
 func (s *Store) Heard(ctx context.Context, business BusinessID, senderID string, at time.Time, signed bool) error {
-	return s.write(ctx, func(t tx) error {
+	err := s.write(ctx, func(t tx) error {
 		_, err := t.heard(business, senderID, at.UnixMilli(), signed)
 		return err
 	})
+	if err == nil {
+		s.watching.tell(business)
+	}
+	return err
 }
 
 // heard also checks again that the sender may send: it may have been revoked since its request was
 // checked.
 func (t tx) heard(business BusinessID, senderID string, at int64, signed bool) (numberID string, err error) {
+	var replaces bool
 	err = t.queryRow(`UPDATE senders SET last_heard_at = ?, must_sign = (must_sign OR ?)
-		WHERE id = ? AND business_id = ? AND revoked_at IS NULL RETURNING number_id`,
-		at, signed, senderID, business).Scan(&numberID)
-	return numberID, notFound(err)
+		WHERE id = ? AND business_id = ? AND revoked_at IS NULL RETURNING number_id, replaces`,
+		at, signed, senderID, business).Scan(&numberID, &replaces)
+	if err != nil || !replaces {
+		return numberID, notFound(err)
+	}
+	if err := t.exec(`UPDATE senders SET revoked_at = ? WHERE number_id = ? AND business_id = ? AND id <> ? AND revoked_at IS NULL`,
+		at, numberID, business, senderID); err != nil {
+		return "", err
+	}
+	return numberID, t.exec(`UPDATE senders SET replaces = ? WHERE id = ? AND business_id = ?`, false, senderID, business)
 }
 
 // Record stores a request and its payments together, or nothing. A payment that is already stored,
@@ -207,6 +311,8 @@ func (s *Store) Record(ctx context.Context, business BusinessID, e Event) ([]Rec
 	if err != nil {
 		return nil, err
 	}
+	// Also if nothing was new. The first try may have been saved after its sender stopped waiting.
+	s.watching.tell(business)
 	return out, nil
 }
 
@@ -238,13 +344,7 @@ func (t tx) recordPayment(business BusinessID, numberID string, p Payment) (Reco
 
 // PaymentsAfter lists payments in the order they were stored, starting after seq.
 func (s *Store) PaymentsAfter(ctx context.Context, business BusinessID, seq int64, limit int) ([]StoredPayment, error) {
-	return list(ctx, s, func(r scanner) (p StoredPayment, err error) {
-		var when int64
-		err = r.Scan(&p.ID, &p.NumberID, &p.Seq, &p.Ref, &when, &p.Direction, &p.Type, &p.Currency, &p.Amount, &p.Party, &p.Balance, &p.Cost)
-		p.Time = time.UnixMilli(when).UTC()
-		return p, err
-	}, `SELECT id, number_id, seq, ref, time, direction, type, currency, amount, party, balance, cost
-		FROM payments WHERE business_id = ? AND seq > ? ORDER BY seq LIMIT ?`, business, seq, limit)
+	return list(ctx, s, scanPayment, selectPayments+`AND p.seq > ? ORDER BY p.seq LIMIT ?`, business, seq, limit)
 }
 
 // DeleteRawEvents removes the messages received before a time. Their payments stay.
