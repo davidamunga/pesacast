@@ -119,7 +119,7 @@ jobs:
       - run: go test -race ./...
         env:
           PESACAST_TEST_POSTGRES_URL: postgres://postgres@localhost:5432/postgres
-      - run: go build -trimpath ./cmd/pesacast-server
+      - run: docker build -f deploy/Dockerfile .
 
   android:
     name: Android (compile, lint, test)

@@ -31,7 +31,11 @@ var Fields = []string{
 	"listen",   // our own address
 	"method",   // one of a fixed list
 	"ms",       // a duration
+	"new",      // a count
+	"problem",  // one of a fixed list, from package payment
+	"repeated", // a count
 	"route",    // the pattern that matched, not the path
+	"sender",   // an id
 	"setting",  // the name of a setting, not its value
 	"status",
 	"version",

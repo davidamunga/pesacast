@@ -17,6 +17,7 @@ import (
 
 	"github.com/davidamunga/pesacast/server/internal/api"
 	"github.com/davidamunga/pesacast/server/internal/config"
+	"github.com/davidamunga/pesacast/server/internal/ingest"
 	"github.com/davidamunga/pesacast/server/internal/logs"
 	"github.com/davidamunga/pesacast/server/internal/store"
 )
@@ -28,11 +29,17 @@ const usage = `The self-hosted PesaCast server.
 
 Usage: pesacast-server <command>
 
-  serve      Start the server
-  version    Print the version
+  serve        Start the server
+  number add   Add an M-PESA number, and print what its phone needs
+      --business "Mama Njeri Stores"   made if there is none with this name
+      --name "Till A"
+      --phone 0712345678
+  health       Check that the server on this computer works
+  version      Print the version
 
 Settings come from the environment:
   PESACAST_LISTEN           Address and port to listen on (default 127.0.0.1:8080)
+  PESACAST_PUBLIC_URL       Where phones reach the server, like https://pay.example.co.ke
   PESACAST_DATA_DIR         Folder for the database and key (default ./data)
   PESACAST_DATABASE_URL     A postgres:// address, to use Postgres instead of SQLite
   PESACAST_SECRET_KEY_FILE  Key for stored secrets (default secret.key in the data folder).
@@ -56,14 +63,23 @@ func run(ctx context.Context, args, environ []string, stdout, stderr io.Writer) 
 	command := ""
 	if len(args) == 1 {
 		command = args[0]
+	} else if len(args) > 2 && args[0] == "number" && args[1] == "add" {
+		command = "number add"
+	}
+	finish := func(err error) int {
+		if err == nil {
+			return 0
+		}
+		fmt.Fprintln(stderr, "pesacast-server:", err)
+		return 1
 	}
 	switch command {
 	case "serve":
-		if err := serve(ctx, environ, stderr); err != nil {
-			fmt.Fprintln(stderr, "pesacast-server:", err)
-			return 1
-		}
-		return 0
+		return finish(serve(ctx, environ, stderr))
+	case "number add":
+		return finish(addNumber(ctx, args[2:], environ, stdout))
+	case "health":
+		return finish(health(ctx, environ))
 	case "version", "--version":
 		fmt.Fprintf(stdout, "pesacast-server %s (%s, %s/%s)\n", version, runtime.Version(), runtime.GOOS, runtime.GOARCH)
 		return 0
@@ -87,18 +103,19 @@ func serve(ctx context.Context, environ []string, stderr io.Writer) error {
 
 	starting, cancel := context.WithTimeout(ctx, startWithin)
 	defer cancel()
-	db, err := store.Open(starting, store.Options{DataDir: cfg.DataDir, DatabaseURL: cfg.DatabaseURL, KeyFile: cfg.SecretKeyFile})
+	db, err := store.Open(starting, options(cfg))
 	if err != nil {
 		return err
 	}
 	defer db.Close()
+	go tidy(ctx, db, log)
 
 	ln, err := net.Listen("tcp", cfg.Listen)
 	if err != nil {
 		return fmt.Errorf("could not start listening (is another program using the port?): %w", err)
 	}
 	srv := &http.Server{
-		Handler:  api.New(log, db.Ping),
+		Handler:  api.New(log, &ingest.Handler{Store: db, Log: log, Now: time.Now}, db.Ping),
 		ErrorLog: logs.ForHTTP(log),
 		// No write timeout: live pages and phones will hold a connection open for hours.
 		ReadHeaderTimeout: 10 * time.Second,
@@ -134,4 +151,24 @@ func database(cfg config.Config) string {
 		return "postgres"
 	}
 	return "sqlite"
+}
+
+func options(cfg config.Config) store.Options {
+	return store.Options{DataDir: cfg.DataDir, DatabaseURL: cfg.DatabaseURL, KeyFile: cfg.SecretKeyFile}
+}
+
+// Messages are kept as they came for this long, to look into problems. Payments are kept.
+const keepMessages = 30 * 24 * time.Hour
+
+func tidy(ctx context.Context, db *store.Store, log *slog.Logger) {
+	for {
+		if err := db.DeleteRawEvents(ctx, time.Now().Add(-keepMessages)); err != nil && ctx.Err() == nil {
+			log.Error("could not delete old messages", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(6 * time.Hour):
+		}
+	}
 }

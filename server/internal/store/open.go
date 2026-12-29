@@ -42,6 +42,10 @@ type Options struct {
 	DataDir     string // made if missing
 	DatabaseURL string // postgres://…, or empty for SQLite in DataDir
 	KeyFile     string // made if missing and the database is new
+
+	// Visit is for a short command. If a server is using the database, the command works beside it:
+	// it can add things, but it cannot store payments or change the tables.
+	Visit bool
 }
 
 type Store struct {
@@ -50,6 +54,7 @@ type Store struct {
 	postgres bool
 	lockFile *os.File
 	key      *secret.Key
+	visiting bool // beside a running server, without the lock
 
 	conn *sql.Conn // used only by the writer, once it runs
 	jobs chan job
@@ -70,7 +75,7 @@ func Open(ctx context.Context, o Options) (_ *Store, err error) {
 		}
 	}()
 	if o.DatabaseURL == "" {
-		err = s.openSQLite(o.DataDir)
+		err = s.openSQLite(o.DataDir, o.Visit)
 	} else {
 		err = s.openPostgres(o.DatabaseURL)
 	}
@@ -78,7 +83,12 @@ func Open(ctx context.Context, o Options) (_ *Store, err error) {
 		return nil, err
 	}
 	// Taken before the migrations, so two servers never run them at once.
-	if err := s.connect(ctx); err != nil {
+	err = s.connect(ctx)
+	if o.Visit && errors.Is(err, ErrInUse) {
+		s.visiting = true
+		err = s.connect(ctx)
+	}
+	if err != nil {
 		if errors.Is(err, ErrInUse) {
 			return nil, err
 		}
@@ -95,17 +105,20 @@ func Open(ctx context.Context, o Options) (_ *Store, err error) {
 	return s, nil
 }
 
-func (s *Store) openSQLite(dir string) error {
+func (s *Store) openSQLite(dir string, visit bool) error {
 	lock, err := os.OpenFile(filepath.Join(dir, "pesacast.lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return fmt.Errorf("could not write in the data folder: %w", err)
 	}
 	s.lockFile = lock
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		if errors.Is(err, syscall.EWOULDBLOCK) {
+		if !errors.Is(err, syscall.EWOULDBLOCK) {
+			return fmt.Errorf("could not lock the data folder: %w", err)
+		}
+		if !visit {
 			return ErrInUse
 		}
-		return fmt.Errorf("could not lock the data folder: %w", err)
+		s.visiting = true
 	}
 
 	path, err := filepath.Abs(filepath.Join(dir, "pesacast.db"))
@@ -163,8 +176,10 @@ func (s *Store) connect(ctx context.Context) error {
 	if !s.postgres {
 		return nil
 	}
-	var ours bool
-	if err := conn.QueryRowContext(ctx, `SELECT pg_try_advisory_lock($1)`, int64(lockID)).Scan(&ours); err != nil {
+	ours := s.visiting
+	if ours {
+		// The lock stays with the server.
+	} else if err := conn.QueryRowContext(ctx, `SELECT pg_try_advisory_lock($1)`, int64(lockID)).Scan(&ours); err != nil {
 		s.disconnect()
 		return err
 	}
@@ -206,7 +221,15 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if _, err := p.Up(ctx); err != nil {
+	if s.visiting {
+		pending, err := p.HasPending(ctx)
+		if err == nil && pending {
+			err = errors.New("the running server is an older version. Restart it with this version first")
+		}
+		if err != nil {
+			return err
+		}
+	} else if _, err := p.Up(ctx); err != nil {
 		return err
 	}
 	if s.conn == nil {

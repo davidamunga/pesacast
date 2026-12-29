@@ -1,0 +1,154 @@
+// Package payment reads what the phone and desktop apps send (docs/webhook-payload.schema.json).
+//
+// It is forgiving on purpose. The sender deletes its copy of whatever we refuse, so anything that
+// is not clearly broken is accepted, and what cannot be read in full is reported as a problem for
+// someone to look at.
+package payment
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"math"
+	"strings"
+	"time"
+	"unicode"
+)
+
+// Payment uses whole cents. Balance and Cost are nil when the message did not say.
+type Payment struct {
+	Ref       string
+	Time      time.Time
+	Direction string // received, sent, paid, withdrawn, airtime, fuliza, or one we do not know yet
+	Type      string
+	Currency  string
+	Amount    int64
+	Party     string
+	Balance   *int64
+	Cost      *int64
+}
+
+// Message is one request.
+type Message struct {
+	Test     bool // from the app's test button; it holds no payment
+	Payments []Payment
+	Problem  string // why some of it could not be read, if so. Never repeats what was sent
+}
+
+// ErrUnreadable is for what no version of this server could ever read.
+var ErrUnreadable = errors.New("not a JSON object")
+
+const (
+	supportedVersion = "1"
+	maxCents         = 1e15 // far above any payment, and still exact
+	// Longer ones would not fit in the database's index, and would fail again on every retry.
+	maxRef       = 64
+	maxDirection = 32
+)
+
+func Read(body []byte) (Message, error) {
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(body, &top); err != nil || top == nil {
+		return Message{}, ErrUnreadable
+	}
+	if string(top["test"]) == "true" {
+		return Message{Test: true}, nil
+	}
+	if string(top["schema_version"]) != supportedVersion {
+		return Message{Problem: "sent in a format this version does not know"}, nil
+	}
+	var items []json.RawMessage
+	if err := json.Unmarshal(top["transactions"], &items); err != nil || len(items) == 0 {
+		return Message{Problem: "it holds no payments"}, nil
+	}
+	var m Message
+	for _, item := range items {
+		p, problem := readOne(item)
+		if problem == "" {
+			m.Payments = append(m.Payments, p)
+		} else if m.Problem == "" {
+			m.Problem = problem
+		}
+	}
+	return m, nil
+}
+
+func readOne(item json.RawMessage) (Payment, string) {
+	var t struct {
+		Type      string
+		Direction string
+		Amount    *float64
+		Currency  string
+		From      string
+		Ref       string
+		Time      string
+		Balance   *float64
+		Cost      *float64 `json:"transaction_cost"`
+	}
+	if err := json.Unmarshal(item, &t); err != nil || bytes.Equal(item, []byte("null")) {
+		return Payment{}, "a payment is not in the expected form"
+	}
+	p := Payment{
+		Ref:       strings.TrimSpace(t.Ref),
+		Direction: strings.TrimSpace(t.Direction),
+		Type:      t.Type,
+		Currency:  t.Currency,
+		Party:     strings.TrimSpace(t.From),
+	}
+	if p.Type == "" {
+		p.Type = "mpesa_txn"
+	}
+	if p.Currency == "" {
+		p.Currency = "KES"
+	}
+	if !plain(p.Ref, maxRef) {
+		return Payment{}, "a payment has no usable code"
+	}
+	if !plain(p.Direction, maxDirection) {
+		return Payment{}, "a payment does not say if money came in or went out"
+	}
+	var ok bool
+	if p.Time, ok = readTime(t.Time); !ok {
+		return Payment{}, "a payment has no usable time"
+	}
+	amount, ok := cents(t.Amount)
+	if !ok || amount == nil || *amount < 0 {
+		return Payment{}, "a payment has no usable amount"
+	}
+	p.Amount = *amount
+	// These are extra. An odd one is no reason to set the payment aside.
+	p.Balance, _ = cents(t.Balance)
+	p.Cost, _ = cents(t.Cost)
+	return p, ""
+}
+
+func plain(s string, limit int) bool {
+	return s != "" && len(s) <= limit && !strings.ContainsFunc(s, unicode.IsControl)
+}
+
+// cents rounds, because 0.29 as a binary number times 100 is a little under 29.
+func cents(amount *float64) (*int64, bool) {
+	if amount == nil {
+		return nil, true
+	}
+	c := math.Round(*amount * 100)
+	if math.Abs(c) > maxCents {
+		return nil, false
+	}
+	n := int64(c)
+	return &n, true
+}
+
+// M-PESA writes Kenyan time, which has no daylight saving.
+var nairobi = time.FixedZone("EAT", 3*60*60)
+
+// readTime takes every form Android's and the desktop's libraries write. Whole milliseconds are kept.
+func readTime(s string) (time.Time, bool) {
+	s, _, _ = strings.Cut(strings.TrimSpace(s), "[") // 2026-12-29T10:00+03:00[Africa/Nairobi]
+	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04Z07:00", "2006-01-02T15:04:05", "2006-01-02T15:04"} {
+		if t, err := time.ParseInLocation(layout, s, nairobi); err == nil {
+			return t.UTC().Truncate(time.Millisecond), true
+		}
+	}
+	return time.Time{}, false
+}
