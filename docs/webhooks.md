@@ -6,7 +6,9 @@ How to accept transactions that the Android app (or the desktop app) pushes to y
 
 ## SMS is not proof of payment
 
-PesaCast forwards the text of an M-PESA SMS. That is useful for notifications, dashboards and reconciliation, but it is not authoritative: the sender name on an SMS can be spoofed, and a message can be delayed, duplicated or missing if the phone was off or out of signal. If your system releases goods or credits an account, confirm the payment with Safaricom's official Daraja callbacks (C2B or STK push) and treat PesaCast events as a convenience alongside them.
+PesaCast forwards the text of an M-PESA SMS. That is useful for notifications, dashboards and reconciliation, but it is not authoritative: the sender name on an SMS can be spoofed, and a message can be delayed, duplicated or missing if the phone was off or out of signal. Before you release goods or credit an account, let a person check the M-PESA balance or statement of the phone that was paid.
+
+Safaricom's Daraja API can't confirm these payments. It covers [transactions on a business account](https://developer.safaricom.co.ke/apis/TransactionStatus) (a paybill or till), and PesaCast reads payments to a phone number. If your system must release or credit automatically, take payments to a paybill or till with Daraja instead (C2B or STK push).
 
 ## Contract and a starting point
 

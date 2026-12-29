@@ -10,7 +10,7 @@ For developers. Your PesaCast server can give M-PESA payments to a website, a ti
 
 Most systems use both: a webhook for speed, and the API once a day to be sure that nothing is missing.
 
-> **An SMS is not proof of payment.** A message can be faked, late or missing. Before you hand over goods or credit an account by itself, confirm the payment with Safaricom's Daraja API. [More](../webhooks.md#sms-is-not-proof-of-payment).
+> **An SMS is not proof of payment.** A message can be faked, late or missing. Let a person check the M-PESA balance or statement before you hand over goods or credit an account. To do that automatically, take payments with Safaricom's Daraja API instead: it can't confirm the ones PesaCast reads. [More](../webhooks.md#sms-is-not-proof-of-payment).
 
 > **Not every message is read yet.** Payments to a phone's own M-PESA number are. The messages of business tills and paybills, with a "Utility balance", and reversals are not: such a payment does not arrive, and a payment that was reversed stays `received`. The phone app counts what it could not read.
 
