@@ -31,8 +31,6 @@ Both need [Docker](https://docs.docker.com/get-started/get-docker/), and PesaCas
 
 ## Install it
 
-> **The first version is not published yet.** Until it is, [build it from the repository](../../server/README.md#run-it-with-docker), with the same `.env` as below.
-
 Make a folder and put two files in it:
 
 ```bash
