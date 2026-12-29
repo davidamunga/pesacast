@@ -15,14 +15,14 @@ const parts = headings.filter((h) => h.depth === 2);
 const all = (await menu()).flatMap((g) => g.pages);
 const at = all.findIndex((d) => d.id === doc.id);
 const path = address(doc.id);
-const { title, description, intro } = doc.data;
+const { title, search, description, intro } = doc.data;
 const picture = `/og/docs/${doc.id}.png`;
 const steps: [string, string][] = [["Docs", "/docs/"]];
 if (doc.id !== "index") steps.push([title, path]);
 const facts = [article(Astro.site!, path, title, description, picture), trail(Astro.site!, steps)];
 const near = [["Previous", all[at - 1]], ["Next", all[at + 1]]] as const;
 ---
-<Base title={`${title} - PesaCast docs`} {description} {picture} pictureSays={`PesaCast docs: ${title}`} {facts} wide>
+<Base title={`${search} - PesaCast`} {description} {picture} pictureSays={`PesaCast docs: ${title}`} {facts} wide>
   <div class="docs"><div class="wrap wide">
     <nav class="side" aria-label="Docs">
       <div class="find needs-js">

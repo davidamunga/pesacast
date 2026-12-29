@@ -1,6 +1,7 @@
 ---
 title: Before you go live
-description: What to check before real orders depend on PesaCast, from signatures to payments that arrive twice.
+search: M-PESA integration checklist
+description: What to check before real orders depend on M-PESA payments from PesaCast, from signatures to payments that arrive twice.
 intro: Go through this list before real orders depend on it.
 ---
 
@@ -11,7 +12,7 @@ intro: Go through this list before real orders depend on it.
 - If your program is stopped halfway, the order is credited once when the payment comes again.
 - `sent` and `paid` are not counted as money received.
 - The amount is checked, not only the code.
-- Nothing is released automatically without confirming it with Safaricom's Daraja API.
+- Nothing is released automatically because of a message. A person checks your M-PESA balance or statement first. If it has to be automatic, [use Daraja](/docs/daraja).
 - The secret and the key are not in your code, your logs or a web page.
 - You [catch up with the API](/docs/api#catch-up-on-what-you-missed) after your own server was off.
 

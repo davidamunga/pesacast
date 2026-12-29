@@ -1,5 +1,6 @@
 ---
 title: API reference
+search: M-PESA payments API reference
 description: Every path, parameter, field and error of the read-only /v1 API of a PesaCast server.
 intro: Every path, parameter, field and error. New here? Start with the guide, Ask with the API.
 ---

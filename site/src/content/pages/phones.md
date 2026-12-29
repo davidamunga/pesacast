@@ -1,5 +1,6 @@
 ---
 title: Phones
+search: Android phones tested for M-PESA alerts
 description: Which Android phones have been tested with PesaCast, which makers stop background apps, and what a phone needs.
 intro: Any Android 8 or newer phone that gets M-PESA messages should work. Whether it keeps working with the screen off is a different question.
 ---

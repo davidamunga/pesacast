@@ -1,8 +1,9 @@
 import { expect, test as base, type Page } from "@playwright/test"
 import { readdirSync } from "node:fs"
 
-const docs = readdirSync(new URL("../src/content/docs", import.meta.url)).map((f) => f.replace(".md", ""))
-const pages = ["/", "/phones", "/security", "/docs/", ...docs.filter((d) => d !== "index").map((d) => `/docs/${d}`)]
+const names = (folder: string) => readdirSync(new URL(`../src/content/${folder}`, import.meta.url)).map((f) => f.replace(".md", ""))
+const docs = names("docs")
+const pages = ["/", ...names("pages").map((p) => `/${p}`), "/docs/", ...docs.filter((d) => d !== "index").map((d) => `/docs/${d}`)]
 
 // Every test fails on an error in the page. Something that the security policy blocks is one too.
 const test = base.extend({

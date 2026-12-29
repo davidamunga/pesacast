@@ -1,10 +1,11 @@
 ---
 title: Get payments by webhook
-description: The signed request your PesaCast server sends for each payment, how to check it in Node, Python and PHP, and what your answer does.
+search: M-PESA webhook for your own software
+description: Get each M-PESA payment as a signed request from your PesaCast server. How to check it in Node, Python and PHP, and what your answer does.
 intro: Your PesaCast server sends each payment to your software as it arrives. It is signed, so you know it came from your server.
 ---
 
-> **A message isn't proof of payment.** It can be faked, late or missing. Confirm with Safaricom's Daraja API before you release goods or credit an account automatically.
+> **A message isn't proof of payment.** It can be faked, late or missing. Let a person check your M-PESA balance or statement before you release goods or credit an account. To do that automatically, [take payments with Daraja](/docs/daraja) instead.
 >
 > **Not every message is read.** Payments to a till or paybill don't arrive. A payment that was reversed still says `received`.
 

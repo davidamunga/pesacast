@@ -1,5 +1,6 @@
 ---
 title: How it stays yours
+search: What PesaCast can read, and where it goes
 description: What PesaCast can see on the phone, where payments go, how they are protected, and what nobody else has checked yet.
 intro: What the app can see, where your payments go, how they are protected, and what nobody else has checked yet.
 ---

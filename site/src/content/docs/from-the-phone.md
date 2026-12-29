@@ -1,10 +1,11 @@
 ---
 title: Straight from the phone
-description: Let the PesaCast phone app post each payment to your own https address, signed, without a PesaCast server.
+search: Post M-PESA payments from an Android phone
+description: Let the PesaCast phone app post each M-PESA payment to your own https address, signed, without a PesaCast server.
 intro: The phone app can post each payment to an address of yours, with no PesaCast server in between.
 ---
 
-> **A message isn't proof of payment.** It can be faked, late or missing. Confirm with Safaricom's Daraja API before you release goods or credit an account automatically.
+> **A message isn't proof of payment.** It can be faked, late or missing. Let a person check your M-PESA balance or statement before you release goods or credit an account. To do that automatically, [take payments with Daraja](/docs/daraja) instead.
 >
 > **Not every message is read.** Payments to a till or paybill don't arrive. A payment that was reversed still says `received`.
 

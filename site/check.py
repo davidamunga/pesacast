@@ -3,11 +3,12 @@
 
 Checks the built site in site/dist, which is what gets published.
 
-- every page has lang, a title of its own, a description and exactly one h1;
+- every page has lang, a title of its own that fits in search results, a description and exactly one h1;
 - internal links, anchors, images, fonts, scripts and stylesheets exist, also in the plain-text pages;
 - nothing is inline and nothing loads from other websites, because the Content-Security-Policy in
   _headers forbids both;
 - every page has structured data that names its own address, and a picture of its own for shared links;
+- the sitemap has every page, and nothing else;
 - no line of code in the docs is longer than 80 characters;
 - the code samples are the same as in docs/server/integrate.md.
 """
@@ -125,6 +126,8 @@ for p in parsed.values():
     if p.title in titles:
         fail(p.name, f"has the same title as {titles[p.title]}")
     titles[p.title] = p.name
+    if len(p.title) > 60:
+        fail(p.name, f"title is longer than 60 characters, so search results cut it: {p.title}")
     if p.h1 != 1:
         fail(p.name, f"has {p.h1} h1 elements, expected 1")
     for key in ("description", "og:title", "og:description", "og:image", "twitter:card"):
@@ -155,6 +158,11 @@ for p in parsed.values():
         for line in block.splitlines():
             if len(line) > 80:
                 fail(p.name, f"code line longer than 80 characters: {line.strip()[:60]}...")
+
+
+listed = set(re.findall(r"<loc>(.*?)</loc>", (ROOT / "sitemap.xml").read_text(encoding="utf-8")))
+for url in listed ^ {p.canonical for p in parsed.values() if p.canonical}:
+    fail("sitemap.xml", f"differs from the pages: {url}")
 
 
 def check_link(page, kind, url, own=None):

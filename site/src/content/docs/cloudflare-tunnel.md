@@ -1,5 +1,6 @@
 ---
 title: Cloudflare Tunnel
+search: Cloudflare Tunnel for a PesaCast server
 description: Reach a PesaCast server on a computer in the shop from anywhere, through a free Cloudflare Tunnel.
 intro: Makes a server on a computer in the shop reachable from anywhere, without opening your network.
 ---

@@ -11,7 +11,7 @@ export const GET: APIRoute = async ({ site }) => {
     "",
     "## Rules that matter",
     "",
-    "- An M-PESA message is not proof of payment. It can be faked, late or missing. Confirm with Safaricom's Daraja API before anything is released or credited automatically. Without Daraja, a person should approve each order.",
+    "- An M-PESA message is not proof of payment. It can be faked, late or missing. A person should approve each order. Safaricom's Daraja API can't confirm these payments, because it covers paybills and tills, and PesaCast reads payments to a phone number. To release or credit automatically, take payments with Daraja instead.",
     "- Payments to a till or paybill, and reversals, are not read yet.",
     '- Check the signature on the raw request body before reading it as JSON. Only "direction": "received" is money coming in.',
     "- A payment can be sent more than once. Save it with a unique key on ref, time and direction, and match it to its order in the same database transaction.",

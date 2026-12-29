@@ -2,7 +2,7 @@ import { getCollection, type CollectionEntry } from "astro:content";
 
 /** The docs menu, in reading order. Each name is a file in src/content/docs. */
 const groups: [string, string[]][] = [
-  ["Start here", ["index", "choose", "try-it"]],
+  ["Start here", ["index", "choose", "daraja", "try-it"]],
   ["Set up", ["phone", "desktop", "server", "cloudflare-tunnel"]],
   ["Build", ["webhook", "from-the-phone", "api", "api-reference", "ai-assistant", "go-live"]],
   ["Help", ["troubleshooting"]],
@@ -26,10 +26,11 @@ export async function menu() {
   return found;
 }
 
-/** The page as plain Markdown, for assistants: full links, and no notes to our own build. */
+/** The page as plain Markdown, for assistants: full links, no pictures, and no notes to our own build. */
 export function plain(doc: Doc, site: URL) {
   const body = doc
     .body!.replace(/^(```\w+) .*$/gm, "$1")
+    .replace(/^!\[.*\n+/gm, "")
     .replace(/\]\((\/docs\/[a-z-]+)(#[a-z0-9-]+)?\)/g, (_, path, part) => `](${new URL(path, site).href}.md${part ?? ""})`)
     .replace(/\]\((\/[^)]*)\)/g, (_, path) => `](${new URL(path, site).href})`);
   return `# ${doc.data.title}\n\n${doc.data.intro}\n\n${body.trim()}\n`;

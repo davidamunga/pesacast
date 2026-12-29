@@ -5,7 +5,9 @@ main h1 { margin-bottom: 14px; font-size: clamp(32px, 4vw, 44px); line-height: 1
 .plain { padding-block: clamp(36px, 5vw, 64px) 88px; }
 .plain > * { max-width: 720px; }
 
+.plain > .row { margin-bottom: 32px; }
 .prose > * { margin-bottom: 20px; }
+.prose img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
 .prose p, .prose ul, .prose ol { max-width: 620px; }
 .prose h2 { margin: 52px 0 14px; font-size: 26px; line-height: 1.2; letter-spacing: -0.022em; scroll-margin-top: 24px; }
 .prose > h2:first-child { margin-top: 36px; }

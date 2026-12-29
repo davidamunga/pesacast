@@ -1,5 +1,6 @@
 ---
 title: Use an AI assistant
+search: Build an M-PESA integration with AI
 description: Prompts for Claude, ChatGPT and other AI assistants that point to the PesaCast guides, and how to check the assistant's work.
 intro: Copy a prompt into Claude, ChatGPT or the assistant you already use. It points to the PesaCast guides, so the assistant doesn't have to guess.
 ---
@@ -14,7 +15,7 @@ Read https://pesacast.com/llms.txt first and follow the webhook guide exactly. D
 - Check the signature on the raw body, and refuse old timestamps.
 - Save the payment and match it to its order in one database transaction, so a repeat never counts twice.
 - Count only payments with "direction": "received", and check the amount.
-- An M-PESA message is not proof of payment. Confirm with Daraja before anything is released automatically. If I don't have Daraja, make a person approve each order.
+- An M-PESA message is not proof of payment. Make a person approve each order. Daraja can't confirm these payments, because they go to a phone number and not to a paybill or till.
 - Keep the signing secret in an environment variable. Never print it.
 
 First look at my project and tell me which files you will change. Then write a test that sends the same payment twice.

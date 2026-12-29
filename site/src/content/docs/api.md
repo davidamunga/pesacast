@@ -1,5 +1,6 @@
 ---
 title: Ask with the API
+search: Look up M-PESA payments with an API
 description: Look up an M-PESA code, list payments, and catch up on anything your software missed, with a read-only key.
 intro: Ask your PesaCast server for a payment, or for everything you missed. A key can only read.
 ---
@@ -25,7 +26,7 @@ curl -H "Authorization: Bearer $KEY" \
 
 An empty list means that no message has arrived yet, not that the customer didn't pay. If there is a payment, also check the amount, and that you haven't used this code before.
 
-> **A message isn't proof of payment.** It can be faked. Confirm with Safaricom's Daraja API before anything is released automatically.
+> **A message isn't proof of payment.** It can be faked. Let a person check before anything is released, or [take payments with Daraja](/docs/daraja) instead.
 
 ## Catch up on what you missed
 

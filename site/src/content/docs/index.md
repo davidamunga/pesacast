@@ -1,5 +1,6 @@
 ---
 title: What PesaCast is
+search: How PesaCast reads M-PESA messages
 description: PesaCast reads M-PESA payment messages on an Android phone and passes each payment on to a computer, a browser or your own software.
 intro: An Android app that reads the M-PESA messages on a phone, and passes each payment on to where you need it.
 ---
@@ -14,7 +15,7 @@ Safaricom sends a message to your phone for every payment. PesaCast runs on that
 
 Not sure which you need? [Choose your setup](/docs/choose).
 
-> **A message isn't proof of payment.** It can be faked, late or missing. For large amounts, check your M-PESA balance before you hand over the goods. Software should confirm with Safaricom's Daraja API.
+> **A message isn't proof of payment.** It can be faked, late or missing. For large amounts, check your M-PESA balance before you hand over the goods. Software shouldn't release anything by itself. [PesaCast or Daraja?](/docs/daraja)
 
 ## What it can't do
 

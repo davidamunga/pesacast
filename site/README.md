@@ -5,7 +5,7 @@ Built with [Astro](https://astro.build) as plain HTML files. No cookies, no trac
 | Where | What |
 |---|---|
 | `src/content/docs/` | The docs, one Markdown file per page. `src/docs.ts` has the order of the menu |
-| `src/content/pages/` | Phones, and Security |
+| `src/content/pages/` | Phones, Security, and M-PESA on a computer |
 | `src/pages/index.astro` | The homepage. `src/payments.ts` has the invented payments of its demo |
 | `src/scripts/` | The demo, tabs, copy buttons and the page finder |
 | `src/markdown.mjs` | Turns code, notes and tables in Markdown into our own boxes |
@@ -33,7 +33,7 @@ The browser tests need `pnpm --filter pesacast-site exec playwright install chro
 
 ## Write a docs page
 
-1. Add `src/content/docs/<name>.md` with `title`, `description` and `intro`. The page's address is `/docs/<name>`.
+1. Add `src/content/docs/<name>.md` with `title`, `search`, `description` and `intro`. The page's address is `/docs/<name>`.
 2. Add the name to the menu in `src/docs.ts`. The build fails if you forget it.
 
 Code can have a name, and blocks that follow each other can be tabs: ` ```js title="server.mjs" tab="Node" `. With `prose`, the text wraps. A quote (`>`) becomes a warning. Keep lines of code within 80 characters.
@@ -44,6 +44,7 @@ Each docs page is also built as plain Markdown (`/docs/<name>.md`) and listed in
 
 ## Search engines and shared links
 
+- **`search`** is the page's title in search results and on the browser tab. Use the words people type, like "M-PESA webhook", in at most 49 characters. `title` stays short, for the menu and the top of the page.
 - **Pictures for shared links** are drawn during the build, from each page's title and intro (`src/picture.ts`). Only the homepage has a picture made by hand: `public/og.png`, 1200 by 630. Its source is `design/og.html`: open it in a browser of that size and save a picture.
 - **Structured data** is in `src/facts.ts`. It says only what the pages say, so no ratings.
 - **The plain-text copies** of the docs carry `X-Robots-Tag: noindex`, so that they don't appear next to the pages. Don't block them in `robots.txt`: a search engine then never sees the header.

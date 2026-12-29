@@ -1,6 +1,7 @@
 ---
 title: Phone
-description: Install PesaCast on the Android phone that gets your M-PESA messages, finish the setup steps and send a test.
+search: Set up the phone that gets M-PESA messages
+description: Install PesaCast on Android 8 or newer, on the phone that gets your M-PESA messages. Finish the checklist and send a test payment.
 intro: Install the app on the Android phone that gets your M-PESA messages. It takes about fifteen minutes.
 ---
 

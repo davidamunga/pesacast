@@ -1,6 +1,7 @@
 ---
 title: Server
-description: Set up your own PesaCast server with Docker, connect the first phone, back it up and update it.
+search: Self-hosted server for M-PESA payments
+description: Set up your own PesaCast server with Docker. It gets M-PESA payments from all your phones, keeps them and shows them in a browser.
 intro: Your server gets payments from all your phones, keeps them, shows them in a browser and passes them on to your software.
 ---
 

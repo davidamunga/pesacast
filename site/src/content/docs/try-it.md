@@ -1,5 +1,6 @@
 ---
 title: Try it without a phone
+search: Send test M-PESA payments without a phone
 description: Run a PesaCast server on your own computer with Docker and send it an invented payment.
 intro: Run a server on your own computer, and play the part of the phone. You need Docker.
 ---

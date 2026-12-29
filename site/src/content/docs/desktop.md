@@ -1,8 +1,13 @@
 ---
 title: Desktop app
-description: Install the PesaCast desktop app on a Mac or Windows computer and connect it to the phone over Wi-Fi or Bluetooth.
+search: M-PESA payment alerts on Mac and Windows
+description: Install the free desktop app on a Mac or Windows computer, connect it to your Android phone, and see each M-PESA payment as it arrives.
 intro: Shows each payment on a Mac or Windows computer, with a notification. It connects straight to the phone.
 ---
+
+![The desktop app with a list of invented payments. The newest is KES 1,200 from Grace Achieng.](../../assets/desktop.png)
+
+It can only show payments. It can't send money. [What it is good for](/mpesa-on-computer).
 
 ## Install it
 

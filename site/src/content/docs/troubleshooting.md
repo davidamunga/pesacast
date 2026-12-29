@@ -1,15 +1,27 @@
 ---
 title: When something is wrong
-description: Payments that arrive late or not at all, a phone that is refused, a server that does not open, and what to do.
+search: M-PESA payments not showing or late
+description: M-PESA payments that arrive late or not at all, a phone that is refused, a server that does not open, and what to do.
 intro: Find what you see, and what to do about it.
 ---
 
 ## A payment didn't arrive
 
 1. **Was it sent to a till or paybill?** PesaCast can't read those messages yet.
-2. **Did the phone get the M-PESA message?** If not, it has no signal, or Safaricom is late.
+2. **Did the phone get the M-PESA message?** If not, see [the next part](#the-phone-gets-no-m-pesa-message).
 3. **Does it show in PesaCast on the phone?** If not, open **Destinations**, then **Check this phone**. It says if the app is stopped, or can't read messages.
 4. **Does the phone say it was sent?** If not, the destination on the phone says why.
+
+## The phone gets no M-PESA message
+
+PesaCast reads the message when it reaches the phone. It can't fetch one that never came. First check your M-PESA balance or statement, to see if the money is there. Then, on the phone:
+
+1. Check that it has signal, and restart it.
+2. Look in the spam and blocked messages of your messages app. Unblock `MPESA` if it is there.
+3. Delete old messages if the phone's storage is full.
+4. If other people also wait for theirs, Safaricom is late. The messages often come later, and PesaCast then passes them on.
+
+Still nothing? Ask Safaricom. A payment whose message never comes doesn't show in PesaCast.
 
 ## Payments arrive late, or stop after a while
 
