@@ -132,9 +132,6 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 		return err
 	}
 	defer db.Close()
-	go tidy(ctx, db, log)
-	go backUpNightly(ctx, db, log)
-
 	ln, err := net.Listen("tcp", cfg.Listen)
 	if err != nil {
 		return fmt.Errorf("could not start listening (is another program using the port?): %w", err)
@@ -160,11 +157,13 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 		log.Error("could not make a setup link", "error", err)
 	}
 
-	delivering, stopDelivering := context.WithCancel(ctx)
-	var delivered sync.WaitGroup
-	delivered.Go(func() { sender.Run(delivering) })
-	defer delivered.Wait() // before the database closes
-	defer stopDelivering()
+	working, stopWork := context.WithCancel(ctx)
+	var work sync.WaitGroup
+	work.Go(func() { sender.Run(working) })
+	work.Go(func() { tidy(working, db, log) })
+	work.Go(func() { backUpNightly(working, db, log) })
+	defer work.Wait() // before the database closes
+	defer stopWork()
 
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()

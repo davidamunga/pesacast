@@ -3,8 +3,12 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io/fs"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
@@ -98,11 +102,17 @@ func TestSaysWhenThePortIsTaken(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer ln.Close()
+	data := t.TempDir()
 	var errs output
-	if code := run(context.Background(), []string{"serve"}, []string{"PESACAST_LISTEN=" + ln.Addr().String(), "PESACAST_DATA_DIR=" + t.TempDir()}, &output{}, &errs); code != 1 {
+	if code := run(context.Background(), []string{"serve"}, []string{"PESACAST_LISTEN=" + ln.Addr().String(), "PESACAST_DATA_DIR=" + data}, &output{}, &errs); code != 1 {
 		t.Fatal(code)
 	}
 	if !strings.Contains(errs.String(), "another program") {
 		t.Fatal(errs.String())
+	}
+	// Work that goes on after the end would write to a database that is closed.
+	time.Sleep(50 * time.Millisecond)
+	if _, err := os.Stat(filepath.Join(data, "backups")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatal("it began a backup", err)
 	}
 }
