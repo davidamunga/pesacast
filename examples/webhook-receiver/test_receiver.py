@@ -1,5 +1,8 @@
+import contextlib
+import io
 import json
 import os
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -151,6 +154,49 @@ class ReceiverTest(unittest.TestCase):
         b = body([{"amount": 1.0}])
         self.assertEqual(400, self.post(phone_headers(b), b)[0])
         self.assertEqual(0, self.store.count("events"), "the event insert is rolled back with it")
+
+    def test_values_that_can_never_be_stored_are_a_400(self):
+        for bad in ({"ref": None}, {"ref": ""}, {"time": 5}, {"amount": {"a": 1}}, {"amount": 10 ** 30}):
+            b = body([txn(**bad)])
+            self.assertEqual(400, self.post(phone_headers(b), b)[0], bad)
+        self.assertEqual(0, self.store.count("events"))
+
+    def test_a_problem_with_the_database_is_a_503_so_that_it_is_sent_again(self):
+        self.store._db.execute("PRAGMA busy_timeout = 0")
+        other = sqlite3.connect(self.path)
+        other.execute("BEGIN IMMEDIATE")
+        b = body([txn()])
+        unknown = body([], schema_version=2)
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(503, self.post(phone_headers(b), b)[0])
+            self.assertEqual(503, self.post(phone_headers(unknown), unknown)[0])
+        self.assertNotIn("JANE", said.getvalue())
+        other.rollback()
+        other.close()
+        self.assertEqual(200, self.post(phone_headers(b), b)[0])
+        self.assertEqual(1, self.store.count("transactions"))
+
+    def test_a_database_from_before_the_direction_was_in_the_key_is_updated(self):
+        path = os.path.join(self.dir.name, "old.sqlite3")
+        old = sqlite3.connect(path)
+        old.executescript("""
+            CREATE TABLE transactions (
+                ref TEXT NOT NULL, time TEXT NOT NULL,
+                direction TEXT, amount REAL, currency TEXT, counterparty TEXT,
+                balance REAL, transaction_cost REAL,
+                first_source TEXT, first_device_id TEXT, received_at REAL NOT NULL,
+                PRIMARY KEY (ref, time)
+            );
+            INSERT INTO transactions VALUES ('ABC123', '2026-10-24T10:00:00+03:00', 'sent', 500, 'KES', 'X', 1, 0, 'android', 'd', 1);
+        """)
+        old.close()
+        for _ in range(2):
+            self.store.close()
+            self.store = Store(path)
+            for direction in ("sent", "received"):
+                b = body([txn(direction=direction)])
+                self.assertEqual(200, self.post(phone_headers(b), b)[0])
+            self.assertEqual(2, self.store.count("transactions"))
 
     def test_data_survives_a_restart(self):
         b = body([txn()])
