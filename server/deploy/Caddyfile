@@ -1,5 +1,0 @@
-# Do not add a redirect or a login page in front of /in/: the phone app deletes a payment that is
-# redirected.
-{$PESACAST_DOMAIN} {
-	reverse_proxy server:8080
-}
