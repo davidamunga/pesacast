@@ -95,6 +95,22 @@ jobs:
       - run: cargo test
         working-directory: desktop/src-tauri
 
+  server:
+    name: Server (lint, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache: false # no dependencies yet, so no go.sum to key on
+      - run: sh ./lint.sh
+      - run: go test -race ./...
+      - run: go build -trimpath ./cmd/pesacast-server
+
   android:
     name: Android (compile, lint, test)
     runs-on: ubuntu-latest

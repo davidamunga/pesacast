@@ -13,12 +13,14 @@
 - [ ] Android
 - [ ] Desktop (frontend)
 - [ ] Desktop (Rust)
+- [ ] Server
 - [ ] Docs / CI
 
 ## Verification
 <!-- Tick what you ran. Say plainly what you did not run. -->
 - [ ] `pnpm lint`
 - [ ] `cargo test` (desktop/src-tauri)
+- [ ] `pnpm --filter pesacast-server test` and `lint` (server)
 - [ ] `./gradlew :app:compileDebugKotlin :app:lintDebug` (android)
 - [ ] Tried on a real device / desktop build: <!-- describe -->
 

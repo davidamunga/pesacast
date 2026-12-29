@@ -1,0 +1,12 @@
+{
+  "name": "pesacast-server",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The self-hosted PesaCast server. Go; this file gives Changesets a version to manage.",
+  "scripts": {
+    "dev": "go run ./cmd/pesacast-server serve",
+    "build": "go build -trimpath -ldflags \"-X main.version=$npm_package_version\" -o bin/pesacast-server ./cmd/pesacast-server",
+    "test": "go test -race ./...",
+    "lint": "sh ./lint.sh"
+  }
+}

@@ -31,6 +31,7 @@ The Android and desktop apps must stay compatible with each other across release
 ```bash
 pnpm lint                              # ESLint + tsc (desktop), rustfmt + clippy (Rust)
 cd android && ./gradlew :app:lintDebug # Android lint
+pnpm --filter pesacast-server lint     # Go: gofmt, vet, staticcheck, known vulnerabilities
 ```
 
 CI runs the same checks plus `cargo test` and an Android compile on every PR. Because PRs are usually squash-merged, the **PR title** must also be a valid conventional commit.
