@@ -6,7 +6,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -21,14 +20,14 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.pesacast.android.util.PermissionPlan
 import com.pesacast.android.R
 import com.pesacast.android.setup.AndroidDeviceState
 import com.pesacast.android.setup.SetupActivity
 import com.pesacast.android.setup.SetupChecklist
 import com.pesacast.android.databinding.ActivityMainBinding
-import com.pesacast.android.model.MpesaTransaction
+import com.pesacast.android.payments.HomeKind
+import com.pesacast.android.payments.HomeStatus
 import com.pesacast.android.service.MirrorService
 import com.pesacast.android.transport.TransportState
 import kotlinx.coroutines.launch
@@ -37,7 +36,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val vm: MainViewModel by viewModels()
-    private val txnAdapter = TransactionAdapter()
+    private lateinit var payments: PaymentsPane
 
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -53,7 +52,8 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        setupRecycler()
+        binding.root.padForSystemBars()
+        setupPayments()
         setupBottomNav()
         setupControls()
         observeState()
@@ -67,16 +67,41 @@ class MainActivity : AppCompatActivity() {
 
     // MARK: - Setup
 
-    private fun setupRecycler() {
-        binding.recyclerTransactions.apply {
-            adapter = txnAdapter
-            layoutManager = LinearLayoutManager(this@MainActivity)
+    private fun setupPayments() {
+        payments = PaymentsPane(
+            binding.panePayments,
+            onOpen = { openPayment(it.key) },
+            onSearch = { startActivity(Intent(this, SearchActivity::class.java)) },
+            onAllowSms = ::askForSms,
+            onSetup = ::openSetup,
+            onStatus = ::onStatusTapped,
+        )
+    }
+
+    private fun openPayment(key: String) = startActivity(PaymentDetailActivity.intent(this, key))
+
+    private fun openSetup() = startActivity(Intent(this, SetupActivity::class.java))
+
+    /** The status line leads to wherever its problem is fixed. */
+    private fun onStatusTapped(status: HomeStatus) {
+        when (status.kind) {
+            HomeKind.SmsOff -> askForSms()
+            HomeKind.Stopped -> onPermissionsGranted()
+            HomeKind.Unread -> startActivity(Intent(this, UnreadActivity::class.java))
+            HomeKind.NotDelivered -> status.paymentKey?.let(::openPayment)
+            HomeKind.Offline -> startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS))
+            HomeKind.ServerCredentialsLost, HomeKind.ServerFailing, HomeKind.ComputerAway, HomeKind.PhoneOnly ->
+                binding.bottomNav.selectedItemId = R.id.nav_connect
+            HomeKind.Ready, HomeKind.Working -> openSetup()
         }
     }
 
+    /** Asks for SMS; if Android will not show its prompt any more, offers the settings screen instead. */
+    private fun askForSms() = permLauncher.launch(PermissionPlan.smsPermissions().toTypedArray())
+
     private fun setupBottomNav() {
-        // Active indicator: green_600 at ~10% opacity. ColorStateList required by the API.
-        val indicatorColor = ContextCompat.getColor(this, R.color.green_600)
+        // Active indicator: brand green at ~10% opacity. ColorStateList required by the API.
+        val indicatorColor = ContextCompat.getColor(this, R.color.brand)
         val alpha = (0.10f * 255).toInt()
         val indicatorWithAlpha = android.graphics.Color.argb(
             alpha,
@@ -89,26 +114,24 @@ class MainActivity : AppCompatActivity() {
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_transactions -> {
-                    binding.tabTransactions.visibility = View.VISIBLE
-                    binding.tabConnect.visibility = View.GONE
-                    true
-                }
-                R.id.nav_connect -> {
-                    binding.tabTransactions.visibility = View.GONE
-                    binding.tabConnect.visibility = View.VISIBLE
+                R.id.nav_payments, R.id.nav_connect -> {
+                    showTab(item.itemId)
                     true
                 }
                 else -> false
             }
         }
-        // Banner/empty state "Connect" buttons both navigate to the Connect tab
-        binding.btnBannerConnect.setOnClickListener {
-            binding.bottomNav.selectedItemId = R.id.nav_connect
-        }
-        binding.btnConnectFromEmpty.setOnClickListener {
-            binding.bottomNav.selectedItemId = R.id.nav_connect
-        }
+    }
+
+    private fun showTab(id: Int) {
+        binding.panePayments.root.visibility = if (id == R.id.nav_payments) View.VISIBLE else View.GONE
+        binding.tabConnect.visibility = if (id == R.id.nav_connect) View.VISIBLE else View.GONE
+    }
+
+    /** The bar restores its own selection after a rotation without telling the listener. */
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        showTab(binding.bottomNav.selectedItemId)
     }
 
     private fun setupControls() {
@@ -126,7 +149,7 @@ class MainActivity : AppCompatActivity() {
 
         setupWifiControls()
         setupWebhookControls()
-        binding.btnOpenSetup.setOnClickListener { startActivity(Intent(this, SetupActivity::class.java)) }
+        binding.btnOpenSetup.setOnClickListener { openSetup() }
     }
 
     private fun setupWifiControls() {
@@ -243,7 +266,11 @@ class MainActivity : AppCompatActivity() {
     private fun observeState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { vm.combinedState.collect(::renderBadgeAndBanner) }
+                launch {
+                    vm.home.collect { (snapshot, rows) ->
+                        payments.render(snapshot, rows, vm.prefs.smsAccess.lastWorkingAt)
+                    }
+                }
                 launch { vm.bleState.collect(::renderBleState) }
                 launch { vm.wifiState.collect(::renderWifiState) }
                 launch { vm.wifiError.collect(::renderWifiError) }
@@ -252,7 +279,6 @@ class MainActivity : AppCompatActivity() {
                     kotlinx.coroutines.flow.combine(vm.webhookStatus, vm.webhookEnabled) { s, e -> s to e }
                         .collect { (s, e) -> renderWebhookStatus(s, e) }
                 }
-                launch { vm.transactions.collect(::renderTransactions) }
                 launch { vm.wifiToken.collect { token -> binding.tvWifiToken.text = token } }
                 launch {
                     vm.localIp.collect { ip ->
@@ -266,35 +292,6 @@ class MainActivity : AppCompatActivity() {
     private fun color(resId: Int) = ContextCompat.getColor(this, resId)
 
     // MARK: - Rendering
-
-    /**
-     * Drives the app-bar summary badge and the transactions-tab disconnect banner.
-     * Both are controlled by the same combined state so they stay in sync.
-     */
-    private fun renderBadgeAndBanner(state: TransportState) {
-        val (dotColor, badgeText) = when (state) {
-            is TransportState.Disconnected -> color(R.color.status_idle) to getString(R.string.status_disconnected)
-            is TransportState.Connecting   -> color(R.color.status_warning) to getString(R.string.status_active)
-            is TransportState.Connected    -> color(R.color.status_connected) to resources.getQuantityString(
-                R.plurals.status_connected_devices, state.deviceCount, state.deviceCount
-            )
-        }
-        (binding.bleStatusDot.background as? android.graphics.drawable.GradientDrawable)?.setColor(dotColor)
-        binding.bleStatusLabel.text = badgeText
-
-        // Banner: visible only when completely disconnected (not advertising/listening counts as inactive)
-        val bannerVisible = state is TransportState.Disconnected
-        val bannerVis = if (bannerVisible) View.VISIBLE else View.GONE
-        binding.bannerNotConnected.visibility = bannerVis
-        binding.bannerDivider.visibility = bannerVis
-
-        // Empty state body text and CTA adapt to connection status
-        val isActive = state !is TransportState.Disconnected
-        binding.tvEmptyBody.text = getString(
-            if (isActive) R.string.no_transactions_connected else R.string.no_transactions_disconnected
-        )
-        binding.btnConnectFromEmpty.visibility = if (isActive) View.GONE else View.VISIBLE
-    }
 
     private fun renderBleState(state: TransportState) {
         val (color, statusText) = when (state) {
@@ -335,21 +332,6 @@ class MainActivity : AppCompatActivity() {
         (binding.wifiStatusDot.background as? android.graphics.drawable.GradientDrawable)
             ?.setColor(color(R.color.status_error))
         binding.wifiStatusLabel.text = getString(R.string.status_wifi_error)
-    }
-
-    private fun renderTransactions(list: List<MpesaTransaction>) {
-        txnAdapter.submitList(list)
-        val hasItems = list.isNotEmpty()
-        binding.recyclerTransactions.visibility = if (hasItems) View.VISIBLE else View.GONE
-        binding.emptyState.visibility = if (hasItems) View.GONE else View.VISIBLE
-
-        // Update the Transactions tab badge count
-        val badge = binding.bottomNav.getOrCreateBadge(R.id.nav_transactions)
-        badge.backgroundColor = ContextCompat.getColor(this, R.color.green_600)
-        badge.badgeTextColor = Color.WHITE
-        badge.maxCharacterCount = 3
-        badge.isVisible = hasItems
-        if (hasItems) badge.number = list.size
     }
 
     // MARK: - Clipboard & Share
@@ -428,6 +410,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handlePermissionResult() {
+        vm.refreshHome()
         val state = PermissionPlan.evaluate(grantedPermissions(), Build.VERSION.SDK_INT, hasBluetooth)
         // SMS alone is enough to run the service: webhook and WiFi delivery must not depend on Bluetooth.
         if (state.canRunService) onPermissionsGranted()
@@ -474,6 +457,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        vm.refreshHome()
         renderSetupSummary()
         if (vm.prefs.consumeWifiTokenResetNotice()) {
             Toast.makeText(this, R.string.wifi_token_reset_notice, Toast.LENGTH_LONG).show()

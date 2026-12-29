@@ -1,6 +1,8 @@
 package com.pesacast.android.sms
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -225,5 +227,37 @@ class MpesaParserTest {
     fun `promotional or otp messages that mention mpesa return null`() {
         assertNull(parse("Dial *334# to access M-PESA services. Enjoy Fuliza M-PESA today!"))
         assertNull(parse("Your M-PESA PIN was changed successfully."))
+    }
+
+    // ── phone number (kept on the phone only) ──
+
+    @Test
+    fun `the other person's phone number is read from received and sent messages`() {
+        assertEquals("0712345678", MpesaParser.phoneOf("UBS12312898S Confirmed.You have received Ksh15.00 from AMUSH 0712345678 on 27/2/26 at 12:12 PM  New M-PESA balance is Ksh369.16."))
+        assertEquals("254712345678", MpesaParser.phoneOf("RKA12345XY Confirmed.Ksh500.00 sent to JOHN DOE 254712345678 on 1/1/24 at 10:55 AM  New M-PESA balance is Ksh1,200.00."))
+    }
+
+    @Test
+    fun `a paybill account number or a business payment is not a phone number`() {
+        assertNull(MpesaParser.phoneOf("RKA12345XY Confirmed.Ksh100.00 sent to KPLC PREPAID for account 14212345678 on 1/1/24 at 10:55 AM  New M-PESA balance is Ksh900.00."))
+        assertNull(MpesaParser.phoneOf("RKA12345XY Confirmed.You have received Ksh300.00 from SOME BUSINESS on 1/1/24 at 10:55 AM  New M-PESA balance is Ksh900.00."))
+    }
+
+    // ── messages that could not be read ──
+
+    @Test
+    fun `an unknown message about money moving should be checked`() {
+        val unknown = "RKA12345XY Confirmed. on 1/1/24 at 10:55 AM Ksh250.00 received from 2547XXXX678 JANE. New Utility balance is Ksh900.00."
+        assertNull(parse(unknown))
+        assertTrue(MpesaParser.mayBePayment(unknown))
+        assertTrue(MpesaParser.mayBePayment("Your reversal of Ksh 300.00 has been processed."))
+    }
+
+    @Test
+    fun `offers, notices and failed transactions raise no alarm`() {
+        assertFalse(MpesaParser.mayBePayment("Dial *334# to access M-PESA services. Enjoy Fuliza M-PESA today!"))
+        assertFalse(MpesaParser.mayBePayment("Your M-PESA PIN was changed successfully."))
+        assertFalse(MpesaParser.mayBePayment("Failed. You have insufficient funds in your M-PESA account to pay Ksh500.00. Money was not sent."))
+        assertFalse(MpesaParser.mayBePayment(""))
     }
 }

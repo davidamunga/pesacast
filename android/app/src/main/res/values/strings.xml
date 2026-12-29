@@ -7,30 +7,16 @@
     <string name="disconnect">Disconnect</string>
     <string name="mirror_to_desktop">Mirror to Desktop</string>
     <string name="send_test">Send Test Notification</string>
-    <string name="recent_transactions">Recent Transactions</string>
-    <string name="no_transactions">No transactions yet</string>
     <string name="status_disconnected">Not connected</string>
-    <string name="status_connecting">Connecting…</string>
-    <string name="status_connected">Connected</string>
-    <string name="status_active">Active</string>
     <plurals name="status_connected_devices">
         <item quantity="one">Connected (1 device)</item>
         <item quantity="other">Connected (%d devices)</item>
     </plurals>
-    <string name="perm_rationale_sms">PesaCast needs SMS permission to detect M-PESA transactions.</string>
-    <string name="perm_rationale_bt">PesaCast needs Bluetooth permission to connect to your Mac.</string>
 
     <!-- Foreground service notification -->
     <string name="notif_channel_name">Transport</string>
     <string name="notif_channel_desc">Keeps M-PESA mirroring active in the background</string>
     <string name="notif_transport_starting">Starting…</string>
-    <string name="notif_status_connected">Connected — mirroring M-PESA SMS</string>
-    <plurals name="notif_status_connected_devices">
-        <item quantity="one">Connected (1 device) — mirroring M-PESA SMS</item>
-        <item quantity="other">Connected (%d devices) — mirroring M-PESA SMS</item>
-    </plurals>
-    <string name="notif_status_connecting">Connecting to desktop…</string>
-    <string name="notif_status_disconnected">Waiting for connection</string>
     <string name="notif_action_stop">Stop</string>
 
     <string name="bluetooth_le">Bluetooth LE</string>
@@ -142,17 +128,134 @@
     <string name="footer_github">github.com/davidamunga/pesacast</string>
 
     <!-- Tab navigation -->
-    <string name="tab_transactions">Transactions</string>
     <string name="tab_connect">Connect</string>
 
-    <!-- Transactions empty state -->
-    <string name="no_transactions_title">No transactions yet</string>
-    <string name="no_transactions_connected">M-PESA messages will appear here\nas they arrive on your phone</string>
-    <string name="no_transactions_disconnected">Connect to the desktop app to start\nmirroring M-PESA transactions</string>
-    <string name="cta_setup_connection">Set up connection</string>
+    <!-- Payments -->
+    <string name="tab_payments">Payments</string>
+    <string name="back">Back</string>
+    <string name="search_payments">Search payments</string>
+    <string name="payments_empty_title">No payments yet</string>
+    <string name="payments_empty_body">Your next M-PESA payment will show up here by itself. Older messages are not added.</string>
+    <string name="payments_empty_action">Check this phone\'s setup</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="just_now">Just now</string>
+    <string name="arrival_detail">M-PESA code %1$s</string>
+    <string name="amount_in">+%1$s</string>
+    <string name="amount_out">−%1$s</string>
+    <string name="amount_in_kes">+KES %1$s</string>
+    <string name="amount_out_kes">−KES %1$s</string>
+    <string name="total_received">KES %1$s received</string>
+    <string name="detail_joined">%1$s · %2$s</string>
+    <plurals name="total_note_unread">
+        <item quantity="one">May be missing %d payment</item>
+        <item quantity="other">May be missing %d payments</item>
+    </plurals>
+    <string name="total_note_no_sms">Payments after %1$s may be missing</string>
+    <string name="total_note_no_sms_brief">Payments around %1$s may be missing</string>
+    <string name="total_note_no_sms_range">Payments between %1$s and %2$s may be missing</string>
+    <string name="row_waiting_server">Waiting for your server</string>
+    <string name="row_waiting_desktop">Waiting for your computer</string>
+    <string name="row_not_sent">Not sent</string>
+    <string name="direction_received">Received</string>
+    <string name="direction_sent">Sent</string>
+    <string name="direction_paid">Paid</string>
+    <string name="direction_withdrawn">Withdrawn</string>
+    <string name="direction_airtime">Airtime</string>
+    <string name="direction_fuliza">Fuliza repayment</string>
 
-    <!-- Disconnect banner (shown on transactions tab when not connected) -->
-    <string name="banner_not_mirroring">Not mirroring</string>
-    <string name="banner_no_connection">No active connection — messages won\'t be relayed</string>
-    <string name="banner_connect_action">Connect</string>
+    <!-- The one status line on Payments; the titles are also the notification text. -->
+    <string name="status_working">Working</string>
+    <string name="status_working_detail">Payments are being sent as they arrive</string>
+    <string name="status_working_sent">Last sent %1$s to %2$s</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_ready_detail">Waiting for the first M-PESA payment</string>
+    <string name="status_phone_only">Working on this phone only</string>
+    <string name="status_phone_only_detail">Payments show here. No computer or server is connected.</string>
+    <string name="status_sms_off">Not catching payments</string>
+    <string name="status_sms_never_detail">Allow SMS so PesaCast can read your M-PESA messages.</string>
+    <string name="status_sms_lost_detail">PesaCast can no longer read M-PESA messages. It last could at %1$s.</string>
+    <string name="status_allow_sms">Allow SMS</string>
+    <string name="status_stopped">PesaCast is stopped</string>
+    <string name="status_stopped_detail">Payments still show here, but may not be sent. Tap to start it.</string>
+    <plurals name="status_unread">
+        <item quantity="one">%d message needs checking</item>
+        <item quantity="other">%d messages need checking</item>
+    </plurals>
+    <string name="status_unread_detail">It may be a payment that isn\'t in this list</string>
+    <string name="status_credentials_lost">Your server is switched off</string>
+    <string name="status_credentials_lost_detail">Its saved token could not be read. Enter it again.</string>
+    <string name="status_offline">Catching payments, but offline</string>
+    <string name="status_offline_detail">New payments will be sent when this phone is back online.</string>
+    <plurals name="status_offline_waiting">
+        <item quantity="one">%d payment will be sent when this phone is back online.</item>
+        <item quantity="other">%d payments will be sent when this phone is back online.</item>
+    </plurals>
+    <plurals name="status_not_sent_yet">
+        <item quantity="one">Catching payments, %d not sent yet</item>
+        <item quantity="other">Catching payments, %d not sent yet</item>
+    </plurals>
+    <string name="status_server_failing_detail">Your server isn\'t accepting payments. They are kept on this phone.</string>
+    <string name="status_computer_away_detail">Your computer isn\'t connected. Open PesaCast on it.</string>
+    <plurals name="status_not_delivered">
+        <item quantity="one">%d payment was not sent</item>
+        <item quantity="other">%d payments were not sent</item>
+    </plurals>
+    <string name="status_not_delivered_detail">Open it to see why and send it again</string>
+    <string name="destination_desktop">your computer</string>
+    <string name="destination_server">your server</string>
+    <string name="destination_both">your computer and your server</string>
+
+    <!-- Payment details -->
+    <string name="detail_title_received">Payment received</string>
+    <string name="detail_title_sent">Money sent</string>
+    <string name="detail_title_paid">Payment made</string>
+    <string name="detail_title_withdrawn">Cash withdrawn</string>
+    <string name="detail_title_airtime">Airtime bought</string>
+    <string name="detail_caution">Messages can be faked. For high-value goods, check your M-PESA balance first.</string>
+    <string name="detail_code">M-PESA code</string>
+    <string name="detail_copy_code">Copy M-PESA code</string>
+    <string name="detail_date">Date</string>
+    <string name="detail_phone">Phone number</string>
+    <string name="detail_fee">M-PESA fee</string>
+    <string name="detail_kes">KES %1$s</string>
+    <string name="detail_show_balance">Show M-PESA balance</string>
+    <string name="detail_balance_after">KES %1$s after this payment</string>
+    <string name="detail_delivery">Delivery</string>
+    <string name="delivery_desktop">Your computer</string>
+    <string name="delivery_server">Your server</string>
+    <string name="delivery_sent">Sent %1$s</string>
+    <string name="delivery_waiting_desktop">Waiting for your computer to connect</string>
+    <string name="delivery_waiting_server">Not sent yet. PesaCast keeps trying.</string>
+    <string name="delivery_waiting_server_off">Not sent. Your server is switched off.</string>
+    <string name="delivery_refused">Not sent. Your server refused it.</string>
+    <string name="delivery_expired">Not sent. It waited too long.</string>
+    <string name="delivery_interrupted">Not sent. The link to your computer stopped first.</string>
+    <string name="detail_send_again">Send again now</string>
+
+    <!-- Search -->
+    <string name="filter_all">All</string>
+    <string name="filter_received">Received</string>
+    <string name="filter_sent">Sent</string>
+    <plurals name="search_count">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <string name="search_summary">%1$s · KES %2$s received</string>
+    <string name="search_hint">Search by name, amount, phone number or M-PESA code</string>
+    <string name="search_none">No payments match</string>
+
+    <!-- M-PESA messages that could not be read -->
+    <string name="unread_title">Message to check</string>
+    <plurals name="unread_headline">
+        <item quantity="one">%d M-PESA message arrived, but PesaCast couldn\'t read it.</item>
+        <item quantity="other">%d M-PESA messages arrived, but PesaCast couldn\'t read them.</item>
+    </plurals>
+    <string name="unread_body">It could be a payment. It isn\'t in your list or total, and it wasn\'t sent anywhere. Open your Messages app and look for MPESA messages from:</string>
+    <string name="unread_open_messages">Open Messages</string>
+    <string name="unread_checked">I\'ve checked it</string>
+    <string name="unread_report">Report this message format</string>
+    <string name="unread_no_messages_app">Couldn\'t open a messages app</string>
+    <string name="unread_no_browser">Couldn\'t open a browser</string>
+    <string name="url_report_message" translatable="false">https://github.com/davidamunga/pesacast/issues/new/choose</string>
 </resources>

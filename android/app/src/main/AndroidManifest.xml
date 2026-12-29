@@ -85,6 +85,20 @@
         </receiver>
 
         <activity
+            android:name=".ui.PaymentDetailActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+        <activity
+            android:name=".ui.SearchActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.UnreadActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <activity
             android:name=".setup.SetupActivity"
             android:exported="false"
             android:parentActivityName=".ui.MainActivity" />

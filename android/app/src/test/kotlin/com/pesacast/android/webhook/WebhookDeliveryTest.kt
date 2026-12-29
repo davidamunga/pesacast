@@ -253,4 +253,29 @@ class WebhookDeliveryTest {
         assertEquals(1, delivery().status.value.pending)
         assertNull(delivery().status.value.lastError)
     }
+
+    @Test
+    fun `the outcome of each payment is reported by its key`() {
+        val outcomes = CopyOnWriteArrayList<Pair<String, Boolean>>()
+        respondWith(503, 200, 422)
+        val d = WebhookDelivery(queue, { cfg }, UrlConnectionPoster(1_000, 1_000), scope,
+            validateUrl = { null }, backoffMs = { 10 }, onFinished = { key, ok -> outcomes.add(key to ok) })
+        d.enqueue(txn)
+        eventually("a retried item is reported once, when accepted") { outcomes.size == 1 }
+        d.enqueue(txn.replace("ABC123", "DEF456"))
+        eventually("a refused item is reported") { outcomes.size == 2 }
+        assertEquals(listOf("ABC123@2026-10-24T10:00:00Z" to true, "DEF456@2026-10-24T10:00:00Z" to false), outcomes)
+    }
+
+    @Test
+    fun `items given up on because of age or a full queue are reported`() {
+        var time = 0L
+        val dropped = mutableListOf<String>()
+        val q = WebhookQueue(File(folder.root, "bounded.json"), maxItems = 2, maxAgeMs = 100, now = { time }, onDiscarded = { dropped += it.key })
+        listOf("a", "b", "c").forEach { q.add(QueuedWebhook(it, it, "{}", enqueuedAt = 0)) }
+        assertEquals(listOf("a"), dropped)
+        time = 101
+        q.purgeExpired()
+        assertEquals(listOf("a", "b", "c"), dropped)
+    }
 }

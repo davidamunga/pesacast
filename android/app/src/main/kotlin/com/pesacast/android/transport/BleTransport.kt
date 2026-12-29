@@ -24,7 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -80,11 +80,17 @@ class BleTransport(private val context: Context) {
 
     private val deviceMtu = ConcurrentHashMap<BluetoothDevice, Int>()
 
-    private val deviceSendChannels = ConcurrentHashMap<BluetoothDevice, Channel<ByteArray>>()
+    /** One notification. [completes] is set on the last chunk of a transaction. */
+    private class Chunk(val bytes: ByteArray, val completes: String?)
+
+    private val deviceSendChannels = ConcurrentHashMap<BluetoothDevice, Channel<Chunk>>()
 
     private val deviceNotificationAck = ConcurrentHashMap<BluetoothDevice, CompletableDeferred<Boolean>>()
 
     private val deviceSendJobs = ConcurrentHashMap<BluetoothDevice, Job>()
+
+    /** Set once by [TransportManager]; told what happened to each transaction. */
+    var listener: DeliveryListener? = null
 
     // MARK: - Public API
 
@@ -104,7 +110,8 @@ class BleTransport(private val context: Context) {
 
     @Suppress("MissingPermission")
     fun stop() {
-        scope.cancel()
+        // Not scope.cancel(): the same instance is started again, and a cancelled scope never sends.
+        scope.coroutineContext.cancelChildren()
         gattServer?.close()
         gattServer = null
         connectedDevices.clear()
@@ -128,7 +135,7 @@ class BleTransport(private val context: Context) {
         ) {
             Log.d(TAG, "BLE not connected — queuing transaction")
             synchronized(queueLock) {
-                if (pendingQueue.size >= MAX_PENDING) pendingQueue.removeFirst()
+                if (pendingQueue.size >= MAX_PENDING) listener?.lost(pendingQueue.removeFirst())
                 pendingQueue.addLast(json)
             }
             return
@@ -284,32 +291,46 @@ class BleTransport(private val context: Context) {
      * suspends until [onNotificationSent] fires before moving to the next chunk.
      */
     private fun startSendLoop(device: BluetoothDevice) {
-        val channel = Channel<ByteArray>(Channel.UNLIMITED)
+        val channel = Channel<Chunk>(Channel.UNLIMITED)
         deviceSendChannels[device] = channel
 
         deviceSendJobs[device] = scope.launch {
-            for (chunk in channel) {
-                val server = gattServer ?: break
-                val characteristic = txnCharacteristic ?: break
+            var current: Chunk? = null
+            try {
+                for (item in channel) {
+                    current = item
+                    val chunk = item.bytes
+                    val server = gattServer ?: break
+                    val characteristic = txnCharacteristic ?: break
 
-                val ack = CompletableDeferred<Boolean>()
-                deviceNotificationAck[device] = ack
+                    val ack = CompletableDeferred<Boolean>()
+                    deviceNotificationAck[device] = ack
 
-                @Suppress("MissingPermission")
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    server.notifyCharacteristicChanged(device, characteristic, false, chunk)
-                } else {
-                    @Suppress("DEPRECATION")
-                    characteristic.value = chunk
-                    @Suppress("DEPRECATION")
-                    server.notifyCharacteristicChanged(device, characteristic, false)
+                    @Suppress("MissingPermission")
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        server.notifyCharacteristicChanged(device, characteristic, false, chunk)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        characteristic.value = chunk
+                        @Suppress("DEPRECATION")
+                        server.notifyCharacteristicChanged(device, characteristic, false)
+                    }
+
+                    // Wait for the BLE stack to confirm delivery before sending the next chunk.
+                    val success = withTimeoutOrNull(NOTIFICATION_ACK_TIMEOUT_MS) { ack.await() }
+                    if (success != true) {
+                        Log.w(TAG, "Chunk ack timeout/failure for ${device.address} — stopping send loop")
+                        break
+                    }
+                    item.completes?.let { listener?.sent(it) }
+                    current = null
                 }
-
-                // Wait for the BLE stack to confirm delivery before sending the next chunk.
-                val success = withTimeoutOrNull(NOTIFICATION_ACK_TIMEOUT_MS) { ack.await() }
-                if (success != true) {
-                    Log.w(TAG, "Chunk ack timeout/failure for ${device.address} — stopping send loop")
-                    break
+            } finally {
+                // Disconnected or failed part-way: say so for everything that did not go out completely.
+                current?.completes?.let { listener?.lost(it) }
+                while (true) {
+                    val unsent = channel.tryReceive().getOrNull() ?: break
+                    unsent.completes?.let { listener?.lost(it) }
                 }
             }
             deviceSendChannels.remove(device)
@@ -339,13 +360,14 @@ class BleTransport(private val context: Context) {
     private fun enqueueChunks(device: BluetoothDevice, json: String) {
         val channel = deviceSendChannels[device] ?: run {
             Log.w(TAG, "No send channel for ${device.address} — dropping payload")
+            listener?.lost(json)
             return
         }
         val framed = BleFraming.frame(json)
         val chunkSize = (deviceMtu[device] ?: DEFAULT_ATT_MTU) - ATT_HEADER_BYTES
 
         val chunks = BleFraming.chunk(framed, chunkSize)
-        chunks.forEach { channel.trySend(it) }
+        chunks.forEachIndexed { i, bytes -> channel.trySend(Chunk(bytes, json.takeIf { i == chunks.lastIndex })) }
         Log.d(TAG, "Enqueued ${chunks.size} chunk(s) for ${device.address} (${chunkSize}B max chunk)")
     }
 

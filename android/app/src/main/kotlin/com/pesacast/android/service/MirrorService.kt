@@ -13,14 +13,20 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.pesacast.android.R
+import com.pesacast.android.payments.HomeMonitor
 import com.pesacast.android.transport.TransportManager
-import com.pesacast.android.transport.TransportState
+import com.pesacast.android.ui.HomeText
 import com.pesacast.android.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -44,7 +50,7 @@ class MirrorService : Service() {
         nm = getSystemService(NotificationManager::class.java)
         transport = TransportManager.getInstance(applicationContext)
         createNotificationChannel()
-        running = true
+        _runningState.value = true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -68,13 +74,14 @@ class MirrorService : Service() {
         transport.start()
         watchNetwork()
 
-        // Keep the notification text in sync with connection state. onStartCommand runs on every
+        // Keep the notification text in sync with the status shown in the app. onStartCommand runs on every
         // start request, so cancel the previous collector instead of stacking another one.
         stateJob?.cancel()
         stateJob = scope.launch {
-            transport.combinedState.collect { state ->
-                nm.notify(NOTIFICATION_ID, buildNotification(statusText(state)))
-            }
+            HomeMonitor(applicationContext).snapshots(tickMs = STATUS_TICK_MS)
+                .map { HomeText.title(this@MirrorService, it.status) }
+                .distinctUntilChanged()
+                .collect { nm.notify(NOTIFICATION_ID, buildNotification(it)) }
         }
 
         return START_STICKY
@@ -105,7 +112,7 @@ class MirrorService : Service() {
             }
         }
         networkCallback = null
-        running = false
+        _runningState.value = false
         super.onDestroy()
         scope.cancel()
         transport.stop()
@@ -154,20 +161,16 @@ class MirrorService : Service() {
             .build()
     }
 
-    private fun statusText(state: TransportState) = when (state) {
-        is TransportState.Connected -> resources.getQuantityString(
-            R.plurals.notif_status_connected_devices, state.deviceCount, state.deviceCount
-        )
-        is TransportState.Connecting   -> getString(R.string.notif_status_connecting)
-        is TransportState.Disconnected -> getString(R.string.notif_status_disconnected)
-    }
-
     // MARK: - Companion
 
     companion object {
         /** True while the service is alive; read by the setup checklist. */
-        @Volatile var running: Boolean = false
-            private set
+        val running: Boolean get() = _runningState.value
+
+        private val _runningState = MutableStateFlow(false)
+        val runningState: StateFlow<Boolean> = _runningState.asStateFlow()
+
+        private const val STATUS_TICK_MS = 15L * 60 * 1000
 
         const val ACTION_STOP = "com.pesacast.android.action.STOP"
         const val CHANNEL_ID = "pesacast_transport"

@@ -145,6 +145,29 @@ object MpesaParser {
         return null
     }
 
+    // The number is matched but not captured by RECEIVED and SENT, because it is not part of the wire format.
+    private val PARTY_PHONE = Regex(
+        """(?:You have received Ksh$AMOUNT from|Ksh$AMOUNT sent to) (?:(?!for account).)+? (\d{9,12}) on $DATE""",
+        RegexOption.IGNORE_CASE
+    )
+
+    /** The other person's phone number, if the message has one. Kept on this phone only. */
+    fun phoneOf(smsBody: String): String? = PARTY_PHONE.find(smsBody)?.groupValues?.get(3)
+
+    private val MONEY = Regex("""Ksh\s*[\d,]*\d""", RegexOption.IGNORE_CASE)
+    private val MOVED = Regex("""\b(?:received|sent|paid|withdrawn?|deposited|credited|transferred|reversed|reversal|give)\b""", RegexOption.IGNORE_CASE)
+    private val CONFIRMED_REF = Regex("""^\s*[A-Z0-9]{8,12}\s+Confirmed""", RegexOption.IGNORE_CASE)
+
+    /**
+     * True if a message [parse] could not read may still be about money moving, so the user should
+     * check it. Offers, PIN notices and failed transactions are left out to avoid false alarms.
+     */
+    fun mayBePayment(smsBody: String): Boolean {
+        if (smsBody.trimStart().startsWith("Failed", ignoreCase = true)) return false
+        return CONFIRMED_REF.containsMatchIn(smsBody) ||
+            (MONEY.containsMatchIn(smsBody) && MOVED.containsMatchIn(smsBody))
+    }
+
     private fun build(
         ref: String,
         direction: String,

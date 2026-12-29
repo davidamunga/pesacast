@@ -6,6 +6,7 @@ import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.pesacast.android.R
+import com.pesacast.android.ui.padForSystemBars
 import com.pesacast.android.databinding.ActivityProvisionBinding
 import com.pesacast.android.transport.TransportManager
 import com.pesacast.android.webhook.WebhookSettings
@@ -33,6 +34,7 @@ class ProvisionActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityProvisionBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.padForSystemBars()
 
         val request = ProvisionRequest.parse(
             intent.getStringExtra(EXTRA_URL),
