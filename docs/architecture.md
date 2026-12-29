@@ -58,6 +58,9 @@ flowchart LR
 | `internal/ingest` | `POST /in/{number}`: checks the sender, and answers so that the phone never deletes an unsaved payment. See [ADR-0020](adr/0020-server-trust-boundary.md) |
 | `internal/payment` | Reads the webhook payload into payments, in whole cents |
 | `internal/store` | All SQL, on SQLite or Postgres, through one writer. See [ADR-0019](adr/0019-server-storage.md) |
+| `internal/api` | Every request enters here. `/api` is for the web admin only. An open page is told *that* something arrived, never what, and asks again |
+| `internal/auth` | Passwords, and slowing down guesses. See [ADR-0021](adr/0021-server-sign-in.md) |
+| `ui` | The admin's pages (React), built into the binary and sent with a strict content security policy |
 | `internal/secret` | Encrypts signing secrets with a key kept outside the database |
 | `internal/logs` | The only way to write a log line |
 
@@ -68,6 +71,7 @@ flowchart LR
 - **Phone ↔ desktop (WiFi):** private-network peers only; encrypted channel (ECDH + AES-GCM) authenticated by the pairing token. There is no plaintext mode. See [ADR-0003](adr/0003-wifi-transport-token-websocket.md), [ADR-0011](adr/0011-encrypt-wifi-transport.md) and [ADR-0012](adr/0012-remove-wifi-v1-plaintext.md).
 - **Phone → your webhook (optional):** HTTPS only, no redirects, optional bearer token and HMAC signature, persisted retry queue on the phone. Off by default. See [ADR-0013](adr/0013-phone-webhook-delivery.md).
 - **Phone or desktop → self-hosted server (optional):** each has its own token and signing secret. A sender that has signed once must always sign. HTTPS comes from the proxy in front. See [ADR-0020](adr/0020-server-trust-boundary.md).
+- **Browser → server's admin:** an owner signs in with email and password. Whoever can run commands on the server can become the owner. See [ADR-0021](adr/0021-server-sign-in.md).
 - **Desktop → local tools:** loopback only, browser origins refused. See [ADR-0006](adr/0006-local-broadcast-rejects-browser-origins.md).
 - **Desktop → webhook:** user-configured URL and bearer token; sends transactions off-device by the user's choice.
 

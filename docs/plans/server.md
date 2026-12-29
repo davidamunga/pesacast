@@ -166,9 +166,9 @@ The first release runs as a single process. Several copies sharing one Postgres 
 ### UI
 
 - **ui-sdk is beta** (`0.1.0-beta.26`, several releases a month). Pin exact versions, and wrap each part we use in `server/ui/src/components/ui/` so a breaking change touches one file.
-- **BoardUI is inspiration, not a dependency.** Its free parts are MIT but built on React Aria, a second behaviour layer beside ui-sdk. Its dashboard, team and settings templates are paid, and their licence forbids publishing the source in a public repository, which this is. We take its look and write our own: white cards with 16 px corners and a soft shadow on a light grey page, medium-weight type, small coloured labels for status, and a small chart beside the main number. Surfaces are neutral greys. Ink blue marks what you can act on: the main button, links, the current tab.
+- **BoardUI is inspiration, not a dependency.** Its free parts are MIT but built on React Aria, a second behaviour layer beside ui-sdk. Its dashboard, team and settings templates are paid, and their licence forbids publishing the source in a public repository, which this is. We take its look and write our own: white cards with 16 px corners and a soft shadow on a light grey page, medium-weight type, small coloured labels for status, and a small chart beside the main number. Surfaces are neutral greys. The logo's green, a little darker so that white text is readable on it, marks what you can act on: the main button, links, the current tab. Surfaces never take a green tint.
 - **One narrow, centred column.** Every page is a single 600 px column centred on the window, with the menu above it as one soft tab bar. The business name switches business; your name opens your account. A viewer has one page, so sees no menu. It is the same on a phone. No page gets a wider exception. Lists are two-line rows in a card, not tables, and nothing scrolls sideways. Revisit the top menu if a business ever has seven or more sections.
-- **Colour carries meaning.** Blue is for actions. Green is only for money received and things that work. Amber and red are for problems, always with words. M-PESA numbers and people have no colour of their own, so nothing competes with status. Amounts are plain: `+` for money in, a grey `−` for money out.
+- **Colour carries meaning.** Green is for actions, money received and things that work. Amber and red are for problems, always with words. M-PESA numbers and people have no colour of their own, so nothing competes with status. Amounts are plain: `+` for money in, a grey `−` for money out.
 - **The Payments page leads with the newest payment**: the amount, who sent it, and which phones, computers and systems have it. Today's total sits beside it and says when a number is offline and not counted. Then come problems as one-line rows, earlier payments, and last a chart by hour against the same day last week, with what each number received. Search replaces all of it.
 - The plain wording of the Android app. Light and dark. Works at phone width.
 
@@ -213,8 +213,9 @@ Seven releases, each usable on its own, after a short round of experiments: rece
 - **0018** Add a self-hosted server: scope, single binary, no hosted service.
 - **0019** Two databases behind one store, and the `(business, ref, time, direction)` key.
 - **0020** Server trust boundary: businesses kept apart, credentials, first-run code, encryption key.
-- **0021** Pairing by QR code, and phones that subscribe over a WebSocket without Firebase.
-- **0022** Accounts without email: passkeys, two-step sign-in, and who can let whom back in.
+- **0021** Sign in without email: setup link, passwords, sessions, slowed guessing.
+- **0022** Pairing by QR code, and phones that subscribe over a WebSocket without Firebase.
+- **0023** Stronger accounts: passkeys, two-step sign-in, and who can let whom back in.
 
 ## Risks
 

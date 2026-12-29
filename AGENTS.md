@@ -9,7 +9,7 @@ Read [CONTEXT.md](CONTEXT.md) for vocabulary and [docs/architecture.md](docs/arc
 |---|---|---|
 | `android/` | Intercepts SMS, parses, serves transactions to the desktop | Kotlin, BLE GATT server |
 | `desktop/` | Receives, notifies, stores, re-broadcasts | Tauri 2 (Rust) + React/TypeScript |
-| `server/` | Self-hosted server, in progress (see [ADR-0018](docs/adr/0018-self-hosted-server.md)) | Go |
+| `server/` | Self-hosted server, in progress (see [ADR-0018](docs/adr/0018-self-hosted-server.md)) | Go, with React pages in `server/ui/` |
 | `docs/adr/` | Architecture decision records | Markdown |
 | `site/` | The public website (Vite multi-page, no scripts in the output; build, then `python3 site/check.py`) | HTML, CSS, Vite |
 | `.changeset/` | Pending version bumps | Changesets |
@@ -31,6 +31,9 @@ pnpm --filter pesacast-server test             # server tests (Go 1.26, fetched 
 pnpm --filter pesacast-server test:postgres    # the same on SQLite and a temporary Postgres (needs initdb)
 pnpm --filter pesacast-server lint             # gofmt, vet, staticcheck, known vulnerabilities
 pnpm --filter pesacast-server dev              # run the server on 127.0.0.1:8080
+pnpm --filter pesacast-server lint:ui          # its pages: eslint, tsc, types match the OpenAPI file
+pnpm --filter pesacast-server build:ui         # build the pages; the Go build puts them in the binary
+pnpm --filter pesacast-server test:ui          # the pages in a real browser (run build:ui first)
 pnpm --filter pesacast-site build              # build the website (site/dist)
 pnpm --filter pesacast-site dev                # run the website locally
 python3 site/check.py                          # check the built site (run the build first)
@@ -57,6 +60,8 @@ Run the commands for every side you touched before saying work is done. Say plai
 - **Android storage and permissions** ([ADR-0014](docs/adr/0014-android-hardening.md)): keep `allowBackup="false"`; store secrets only through `KeystoreSecretCipher`; log sizes, never SMS text, tokens, secrets or payloads (a test enforces it); declare only permissions that are used, and never make an optional permission (Bluetooth, notifications) block the service.
 - **Server logs** go only through `server/internal/logs`: fixed messages, and only the fields listed there (a test enforces it). Never put a name, amount, token or path in one.
 - **Server SQL** lives only in `server/internal/store` and must work on SQLite and Postgres ([ADR-0019](docs/adr/0019-server-storage.md)). A method that touches business data takes a `BusinessID` and needs a case in `apart` (a test enforces it). Migrations only add; never edit one that was released.
+- **Server admin API**: every `/api` route and answer is described in `docs/openapi/pesacast-server.yaml` (a test enforces it). A route needs an owner unless a test lists it as open ([ADR-0021](docs/adr/0021-server-sign-in.md)).
+- **Server pages** run under a strict content security policy (`server/ui/ui.go`): no inline scripts or styles, nothing from other websites. After a change to the OpenAPI file, run `pnpm --filter pesacast-server types`.
 - Security-sensitive defaults stay conservative: local broadcast server is off by default and refuses browser origins.
 
 ## Pull requests
