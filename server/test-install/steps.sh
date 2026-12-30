@@ -213,7 +213,7 @@ by_apt_or_dnf() {
 
 # The commands in the guide, as people would paste them.
 by_hand() {
-  sed -n '/^### By hand/,/^## /p' /release/setup.md | sed -n '/```bash/,/```/p' | sed 's/^   //' |
+  sed -n '/^## By hand/,/^## /p' /release/server-other.md | sed -n '/```bash/,/```/p' | sed 's/^   //' |
     awk '/^```bash/ { block = ""; next } /^```/ { if (block !~ /gh release/) printf "%s", block; next } { block = block $0 "\n" }' |
     sed "s/pay.example.co.ke/$ADDRESS/; s/linux-amd64/linux-$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')/; s|^PESACAST_HTTPS=true|&\nPESACAST_ACME_DIRECTORY=$PEBBLE|" >/tmp/guide.sh
   grep -c systemctl /tmp/guide.sh

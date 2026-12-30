@@ -38,7 +38,7 @@ release() { # version
   (cd "$FILES/$1" && shasum -a 256 -- * >"$OUT/sums-$1" && mv "$OUT/sums-$1" SHA256SUMS)
 }
 release 9.1.0 & release 9.2.0 & release 9.3.0 & wait
-cp test-install/steps.sh ../docs/server/setup.md "$FILES/"
+cp test-install/steps.sh ../site/src/content/docs/server-other.md "$FILES/"
 
 which=${*:-$ALL}
 docker network create "$RUN" >/dev/null

@@ -32,3 +32,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0028](0028-server-installer.md) | Install the server from a package or with one script, as a Linux service with HTTPS of its own | Accepted |
 | [0029](0029-website-visit-counts.md) | Count visits to the website with Cloudflare | Accepted |
 | [0030](0030-apt-and-dnf-first.md) | Put apt and dnf first in the server guide | Accepted |
+| [0031](0031-server-guide-in-three-steps.md) | Set the server up in three steps, with the package settings on our website | Accepted |
