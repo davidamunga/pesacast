@@ -2,8 +2,10 @@
 title: Server
 search: Self-hosted server for M-PESA payments
 description: Set up your own PesaCast server with Docker in three steps. It gets M-PESA payments from all your phones and shows them in a browser.
-intro: Your own server gets the payments from all your phones and shows them in a browser. Three steps set it up.
+intro: Your own server gets the payments from all your phones and shows them in a browser. Someone who knows Linux sets it up in three steps.
 ---
+
+**No server?** The [desktop app](/docs/desktop) needs none.
 
 You need a **domain name**, and a **Linux server** that you rent or own, with [Docker](https://docs.docker.com/engine/install/) on it.
 
@@ -25,9 +27,9 @@ docker compose up -d --wait
 docker compose logs server
 ```
 
-This downloads one file, which tells Docker what to run: PesaCast, its database, and `https` with a certificate that renews itself.
+This downloads one file, which tells Docker what to run: PesaCast, and `https` with a certificate that renews itself.
 
-The database is Postgres, and there is nothing to set up. To use your own Postgres, or SQLite, [choose your database](/docs/server-database) first.
+PesaCast keeps the payments in a database file of its own, so there is nothing to set up. To keep them in your Postgres, see [your own Postgres](/docs/server-database) first.
 
 ## 3. Open the link
 
@@ -51,5 +53,5 @@ There is [more help](/docs/troubleshooting#the-server).
 
 - **It runs on a computer in the shop:** use [Cloudflare Tunnel](/docs/cloudflare-tunnel).
 - <a id="other-ways-to-install"></a><a id="beside-another-web-server"></a>**You have nginx or another web server:** see [other setups](/docs/server-other#beside-another-web-server).
-- **You want your own Postgres, or SQLite:** see [choose your database](/docs/server-database).
+- **You want the payments in your own Postgres:** see [your own Postgres](/docs/server-database).
 - <a id="move-from-docker-compose"></a>**You installed it before with `apt`, `dnf` or the script:** see [how to move](/docs/server-other#move-from-the-package).

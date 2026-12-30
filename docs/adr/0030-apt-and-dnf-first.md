@@ -1,6 +1,6 @@
 # ADR-0030: Put apt and dnf first in the server guide
 
-- **Status:** Superseded by [ADR-0032](0032-docker-and-postgres-first.md)
+- **Status:** Superseded by [ADR-0032](0032-docker-only.md)
 - **Date:** 2026-12-30
 
 ## Context

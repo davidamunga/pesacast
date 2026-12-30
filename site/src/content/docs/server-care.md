@@ -50,7 +50,7 @@ What was there before is moved aside, not deleted. [What else changes](https://g
 
 ## Update it
 
-This gets the latest fixes, for PesaCast and what runs beside it:
+**Settings** says when a newer version is out. This gets the latest fixes, for PesaCast and what runs beside it:
 
 ```bash
 docker compose pull
@@ -61,12 +61,8 @@ Phones keep their payments during the few seconds that the server is off, and se
 
 **For a bigger version,** like from 0.3 to 0.4, first read [what changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md). Then get the new file, and run the two commands above:
 
-```bash tab="With the included Postgres"
+```bash
 curl -fsSLO https://pesacast.com/compose.yaml
-```
-
-```bash tab="With your own Postgres, or SQLite"
-curl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml
 ```
 
 **To go back,** add the exact version that worked to `.env`, like `PESACAST_VERSION=0.3.1`, and [restore](#put-a-backup-back) the backup from before the update. Take the line out again to get fixes. **Settings** shows which version runs, at the bottom.

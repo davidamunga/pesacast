@@ -42,7 +42,7 @@ const server = JSON.parse(readFileSync(resolve(root, 'server/package.json'), 'ut
 // Only like 0.3, which is an image that gets every fix of 0.3.
 const series = server.split('.').slice(0, 2).join('.');
 if (server !== '0.0.0') {
-  for (const path of ['server/deploy/compose.yaml', 'server/deploy/compose.small.yaml']) {
+  for (const path of ['server/deploy/compose.yaml']) {
     const file = resolve(root, path);
     const text = readFileSync(file, 'utf8');
     const line = /(\$\{PESACAST_VERSION:-)[^}]*/;

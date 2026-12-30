@@ -54,8 +54,6 @@ web() { # path, more for curl
   port=$(docker compose port caddy 443 | sed 's/.*://')
   command curl -ksS -m 15 --connect-to "$ADDRESS:443:127.0.0.1:$port" "https://$ADDRESS$path" "$@"
 }
-sql() { docker compose exec -T postgres psql -U pesacast -tAc "$1"; }
-
 add_phone() {
   server number add --business Shop --name "Till 1" --phone 0712345678 >added
   to=$(grep -oE '/in/[^ ]+' added | head -n 1)
@@ -67,7 +65,12 @@ pays() { # reference
   [ "$code" = 200 ] || fail "the payment $1 got $code"
 }
 
-payments() { sql 'select count(*) from payments'; }
+# In SQLite. What came last is in the file beside it until SQLite tidies up.
+payments() {
+  mkdir -p "$WORK/look-$name"; rm -f "$WORK/look-$name"/*
+  for f in pesacast.db pesacast.db-wal; do docker compose cp "server:/data/$f" "$WORK/look-$name/" >/dev/null 2>&1 || true; done
+  python3 -c 'import sqlite3, sys; print(sqlite3.connect(sys.argv[1]).execute("select count(*) from payments").fetchone()[0])' "$WORK/look-$name/pesacast.db"
+}
 runs() { docker compose ps --services | sort | tr '\n' ' '; }
 links() { grep -q "https://$ADDRESS/setup#" said || fail "the last command shows no link"; }
 
@@ -80,18 +83,14 @@ following_the_guide() {
   . "$WORK/block-$name" >"$HOME/pesacast/said"
   [ ! -e pesacast ] && [ "$PWD" = "$HOME/pesacast" ] || fail "pasting it twice makes a folder in the folder"
   links
-  [ "$(runs)" = "caddy postgres server " ] || fail "it runs something else: $(runs)"
-  # Nothing but the server gets to the database, and the database gets nowhere.
-  ! docker compose exec -T caddy nc -z -w 2 postgres 5432 2>/dev/null || fail "Caddy can reach the database"
-  ! docker compose exec -T postgres nc -z -w 2 1.1.1.1 443 2>/dev/null || fail "the database can reach the internet"
-  [ -z "$(docker compose port postgres 5432 2>/dev/null | grep -v ':0$')" ] || fail "the database has an open port"
+  [ "$(runs)" = "caddy server " ] || fail "it runs something else: $(runs)"
   code=$(grep -oE 'setup#[^ "]+' said | tail -n 1 | cut -d'#' -f2)
   made=$(web /api/setup -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H "Origin: https://$ADDRESS" \
     -d '{"code":"'"$code"'","name":"Njeri","email":"njeri@example.com","password":"maize-kettle-42-river"}')
   case $made in 20*) ;; *) fail "the link does not make an account: $made" ;; esac
   add_phone
   pays ONE
-  [ "$(payments)" = 1 ] || fail "the payment is not in Postgres"
+  [ "$(payments)" = 1 ] || fail "the payment is not in the database"
 
   # The page on looking after it: back up, copy, restore, and nothing is lost by starting again.
   guide server-care 'cp server:/data/secret.key'; . "$WORK/block-$name" 2>/dev/null
@@ -115,31 +114,24 @@ following_the_guide() {
   pays FOUR
 }
 
-# The page about databases: SQLite, then the included Postgres, somebody's own one, and back.
+# From SQLite to somebody's own Postgres, and back.
 changing_the_database() {
   begin change
   cd "$HOME"
-  guide server-database 'curl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml\necho'; . "$WORK/block-$name" >"$HOME/pesacast/said"
-  links
-  [ "$(runs)" = "caddy server " ] || fail "it runs something else: $(runs)"
+  guide server 'compose.yaml'; . "$WORK/block-$name" >"$HOME/pesacast/said"
   add_phone
   pays ONE
-  to_database 'docker compose down\ncurl -fsSLO'
-  [ "$(payments)" = 1 ] || fail "the payment did not move to the included Postgres"
-  pays TWO
 
   their_postgres
-  to_database 'docker compose down\ncurl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml\ncat'
-  [ "$(theirs -d shop -tAc 'select count(*) from payments')" = 2 ] || fail "the payments did not move to the other Postgres"
-  [ "$(runs)" = "caddy server " ] || fail "the included Postgres still runs"
-  pays THREE
+  to_database 'cat >> .env'
+  [ "$(theirs -d shop -tAc 'select count(*) from payments')" = 1 ] || fail "the payment did not move to the other Postgres"
+  pays TWO
+  [ "$(theirs -d shop -tAc 'select count(*) from payments')" = 2 ] || fail "new payments go somewhere else"
 
-  to_database 'docker compose down\ncurl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml\nsed' no
+  to_database 'DATABASE_URL=/d' no
   ! grep -q DATABASE_URL .env || fail "it still has the address of the other Postgres"
-  docker compose cp server:/data/pesacast.db all.db >/dev/null 2>&1
-  docker compose cp server:/data/pesacast.db-wal all.wal >/dev/null 2>&1 || true
-  grep -aqs THREE all.db all.wal || fail "the payments did not move to SQLite"
-  pays FOUR
+  [ "$(payments)" = 2 ] || fail "the payments did not move to SQLite"
+  pays THREE
 }
 to_database() { # text in its commands, "no" if there is an earlier database, with which it would start
   guide server-database 'run --rm server backup'; . "$WORK/block-$name" >said 2>&1
@@ -168,7 +160,7 @@ own_postgres() {
   begin own
   their_postgres
   cd "$HOME"
-  guide server-database "cat > .env"; theirs_in_block; . "$WORK/block-$name" >"$HOME/pesacast/said"
+  guide server-database 'cat > .env'; theirs_in_block; . "$WORK/block-$name" >"$HOME/pesacast/said"
   links
   [ "$(runs)" = "caddy server " ] || fail "it runs something else: $(runs)"
   add_phone
@@ -176,7 +168,7 @@ own_postgres() {
   [ "$(theirs -d shop -tAc 'select count(*) from payments')" = 1 ] || fail "the payment is not in the other Postgres"
 }
 
-# The files of 0.2 go on working with a new image, with SQLite and with Postgres.
+# The files of 0.2 go on working with a new image, with SQLite and with the Postgres they had.
 files_from_before() {
   begin before
   for database in sqlite postgres; do
@@ -188,12 +180,16 @@ files_from_before() {
     docker compose up -d --wait >/dev/null 2>&1 || fail "the files of 0.2 do not work any more with $database"
     add_phone
     pays ONE
-    guide server-other 'compose.old.yaml'
-    [ $database = sqlite ] || sed -i 's|-fsSL https://pesacast.com/compose.small.yaml -o compose.yaml|-fsSLO https://pesacast.com/compose.yaml|' "$WORK/block-$name"
-    . "$WORK/block-$name"
+    if [ $database = postgres ]; then # they first move to SQLite
+      to_database 'DATABASE_URL=/d' no
+      [ "$(payments)" = 1 ] || fail "the payment did not move out of the old Postgres"
+    fi
+    guide server-other 'compose.old.yaml'; . "$WORK/block-$name"
     ! grep -q VERSION .env || fail "it stays on the old version"
-    docker compose up -d --wait --remove-orphans >/dev/null 2>&1 || fail "the new files do not work with $database"
+    docker compose up -d --wait --remove-orphans >/dev/null 2>&1 || fail "the new file does not work with $database"
+    [ "$(runs)" = "caddy server " ] || fail "it runs something else: $(runs)"
     pays TWO # the phone is still known, so the data is
+    [ "$(payments)" = 2 ] || fail "the new file lost payments with $database"
     docker compose --profile '*' down -v >/dev/null 2>&1
   done
 }
@@ -205,7 +201,7 @@ another_web_server() {
   cd "$HOME"
   guide server-other 'compose.proxy.yaml'; . "$WORK/block-$name" >"$HOME/pesacast/said"
   links
-  [ "$(runs)" = "postgres server " ] || fail "it runs something else: $(runs)"
+  [ "$(runs)" = "server " ] || fail "it runs something else: $(runs)"
   command curl -fsS "http://$(docker compose port server 8080)/healthz" >/dev/null || fail "the web server on this computer cannot reach it"
   # As it is without the port of this test.
   export COMPOSE_FILE=compose.yaml:compose.override.yaml
@@ -218,23 +214,12 @@ tunnel() {
   export COMPOSE_FILE=compose.yaml:compose.override.yaml
   guide cloudflare-tunnel 'compose.tunnel.yaml'
   sed -i '/^docker compose up/d' "$WORK/block-$name"; . "$WORK/block-$name"
-  [ "$(docker compose config --services | sort | tr '\n' ' ')" = "cloudflared postgres server " ] || fail "it runs something else"
+  [ "$(docker compose config --services | sort | tr '\n' ' ')" = "cloudflared server " ] || fail "it runs something else"
   docker compose config | grep 'TUNNEL_TOKEN: eyJ' >/dev/null || fail "it does not get the token"
   ! docker compose config | grep 'published:' >/dev/null || fail "it opens a port"
   : >.env
   ! docker compose config >said 2>&1 || fail "it accepts no address"
   grep -q 'in the .env file' said || fail "it does not say what is missing"
-}
-
-# The two files must not grow apart.
-same_files() {
-  begin same
-  for f in compose compose.small; do
-    PESACAST_DOMAIN=$ADDRESS docker compose -f "$HERE/deploy/$f.yaml" --project-directory . config |
-      grep -vE 'DATABASE_URL|database: null|default: null|networks:' >"$f"
-  done
-  extra=$(diff compose.small compose | grep -c '^<' || true)
-  [ "$extra" = 0 ] || fail "compose.small.yaml has something that compose.yaml does not: $(diff compose.small compose | grep '^<')"
 }
 
 cat >"$WORK/test.yaml" <<E2
@@ -246,7 +231,7 @@ networks:
 E2
 echo "Building the server"
 docker build -q -t "$IMAGE" -f deploy/Dockerfile .. >/dev/null
-tests=${*:-following_the_guide changing_the_database own_postgres files_from_before another_web_server tunnel same_files}
+tests=${*:-following_the_guide changing_the_database own_postgres files_from_before another_web_server tunnel}
 for t in $tests; do (set +e; (set -e; "$t") >"$WORK/$t.log" 2>&1; echo $? >"$WORK/$t.exit") & done
 wait
 failed=

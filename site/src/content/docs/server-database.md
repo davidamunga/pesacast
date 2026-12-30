@@ -1,26 +1,27 @@
 ---
-title: Choose your database
+title: Your own Postgres
 search: PesaCast server with your own Postgres
-description: Run the PesaCast server with the Postgres that comes with it, with your own Postgres or with SQLite, and move from one to another.
-intro: Postgres comes with PesaCast, so most people can skip this page. Here is how to use another database.
+description: Keep the payments of a PesaCast server in your own Postgres in place of SQLite, and move from one to the other without losing any.
+intro: PesaCast keeps payments in SQLite, which suits most shops. Use your own Postgres if other tools have to get to the data.
 ---
 
-| You want | Do this |
-|---|---|
-| The Postgres that comes with it | [Step 2](/docs/server#2-install-it) of the guide. Nothing else |
-| A Postgres that you have or rent | [Your own Postgres](#your-own-postgres) |
-| No database server at all | [SQLite](#sqlite) |
-| Another one than you have now | [Change the database](#change-the-database) |
+## SQLite or Postgres?
 
-Whichever you choose, PesaCast makes its own [backup](/docs/server-care#back-it-up) every night.
+| | SQLite | Your own Postgres |
+|---|---|---|
+| **To set up** | Nothing | You need a Postgres that runs already |
+| **Good for** | Most shops, and small servers | Reports and other tools that read from Postgres |
+| **Backups** | Every night | Every night, besides any of your own |
 
-## Your own Postgres
+SQLite is not the slow choice. In our tests it took 20 payments a second.
 
-Paste this in place of the commands in step 2, with your own address and your database's address in it:
+## Set it up with Postgres
+
+Do this in place of [step 2](/docs/server#2-install-it), with your own address and your database's address in it:
 
 ```bash
 mkdir -p ~/pesacast && cd ~/pesacast
-curl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml
+curl -fsSLO https://pesacast.com/compose.yaml
 cat > .env <<'END'
 PESACAST_DOMAIN=pay.example.co.ke
 PESACAST_DATABASE_URL='postgres://user:password@host:5432/pesacast'
@@ -30,28 +31,20 @@ docker compose logs server
 ```
 
 - Give PesaCast an empty database of its own, and a user that owns it.
-- If Postgres is on another computer, add `?sslmode=require` to the end of its address. The connection is then encrypted.
-- A password with `@`, `:`, `/`, `#`, `?` or `%` in it has to be [written differently](https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding) in an address. One with only letters and numbers is easier.
-- For a Postgres on the same server, `localhost` doesn't work, because PesaCast runs in a container. Use the server's own IP address, and let Postgres accept connections from Docker.
-- Through PgBouncer, use session mode. Transaction mode doesn't work.
+- **Postgres on another computer:** add `?sslmode=require` to the end of its address. The connection is then encrypted.
+- **Postgres on the same server:** write `host.docker.internal` for `host`, because `localhost` is the container itself. Postgres has to accept connections from Docker's network. Don't open it to the internet for this.
+- **A password with `@`, `:`, `/`, `#`, `?` or `%`** has to be [written differently](https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding) in an address. One with only letters and numbers is easier.
+- **PgBouncer:** use session mode. Transaction mode doesn't work.
 
-## SQLite
+## Read the payments with other tools
 
-The database is then one file, which PesaCast makes itself. It needs less memory, and suits a small server or a single shop. Paste this in place of the commands in step 2:
+PesaCast's own tables can change with any version, and hold more than payments. Until there is a part made for other tools, use the [API](/docs/api) or a [webhook](/docs/webhook), which stay the same.
 
-```bash
-mkdir -p ~/pesacast && cd ~/pesacast
-curl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml
-echo "PESACAST_DOMAIN=pay.example.co.ke" > .env
-docker compose up -d --wait
-docker compose logs server
-```
+<a id="change-the-database"></a>
 
-The file is in Docker's storage, not in your folder. Do you have one from another PesaCast server? Don't copy it in. [Restore a backup](/docs/server-care#put-a-backup-back) of it, which works with any database.
+## Move the payments
 
-## Change the database
-
-You can move between all three. This needs version 0.3 or newer. In the folder with your `compose.yaml`:
+This works in both directions, and needs version 0.3 or newer. In the folder with your `compose.yaml`:
 
 1. Stop the server and make a backup. The last command shows its name. Phones keep their payments until you are done:
 
@@ -60,29 +53,19 @@ You can move between all three. This needs version 0.3 or newer. In the folder w
    docker compose run --rm server backup
    ```
 
-2. Change to the new database:
-
-   ```bash tab="To the included Postgres"
-   docker compose down
-   curl -fsSLO https://pesacast.com/compose.yaml
-   sed -i '/^PESACAST_DATABASE_URL=/d' .env
-   ```
+2. Change `.env`:
 
    ```bash tab="To your own Postgres"
-   docker compose down
-   curl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml
    cat >> .env <<'END'
    PESACAST_DATABASE_URL='postgres://user:password@host:5432/pesacast'
    END
    ```
 
    ```bash tab="To SQLite"
-   docker compose down
-   curl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml
    sed -i '/^PESACAST_DATABASE_URL=/d' .env
    ```
 
-3. Put that backup in it, and start:
+3. Put that backup in the new database, and start:
 
    ```bash
    docker compose run --rm server restore pesacast-DATE.db &&

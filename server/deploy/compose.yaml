@@ -1,4 +1,4 @@
-# A PesaCast server with its own Postgres and https. How to set it up: https://pesacast.com/docs/server
+# A PesaCast server with https. How to set it up: https://pesacast.com/docs/server
 # The address goes in a file named .env next to this one: PESACAST_DOMAIN=pay.example.co.ke
 name: pesacast
 
@@ -14,34 +14,16 @@ services:
     logging: *logs
     environment:
       PESACAST_PUBLIC_URL: https://${PESACAST_DOMAIN:?Put PESACAST_DOMAIN in the .env file}
-      PESACAST_DATABASE_URL: ${PESACAST_DATABASE_URL:-postgres://pesacast:${POSTGRES_PASSWORD:-pesacast}@postgres:5432/pesacast}
+      # Payments are in an SQLite file in the data folder, unless .env has the address of a Postgres.
+      # See https://pesacast.com/docs/server-database
+      PESACAST_DATABASE_URL: ${PESACAST_DATABASE_URL:-}
       PESACAST_ALLOW_PRIVATE_WEBHOOKS: ${PESACAST_ALLOW_PRIVATE_WEBHOOKS:-false}
       # Caddy says where each visitor comes from. Nothing else can reach the server, and Docker gives
       # it an address in one of these ranges.
       PESACAST_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    extra_hosts: ["host.docker.internal:host-gateway"] # this computer, for a Postgres that runs on it
     volumes:
       - data:/data
-    networks: [default, database]
-    depends_on:
-      postgres:
-        condition: service_healthy
-
-  # Only the server can reach it, over a network that has no way out. So its password protects
-  # nothing, and is the same for everyone. Never give it "ports".
-  postgres:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    logging: *logs
-    environment:
-      POSTGRES_USER: pesacast
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pesacast}
-    volumes:
-      - postgres:/var/lib/postgresql/data
-    networks: [database]
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "pesacast"]
-      interval: 2s
-      retries: 30
 
   # Gets a certificate for the address, and renews it.
   caddy:
@@ -70,11 +52,6 @@ configs:
         reverse_proxy server:8080
       }
 
-networks:
-  database:
-    internal: true
-
 volumes:
-  data: # the key that protects secrets, and the backups
-  postgres: # the payments
+  data: # the payments, the key that protects secrets, and the backups
   caddy: # certificates

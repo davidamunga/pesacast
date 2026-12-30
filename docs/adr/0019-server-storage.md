@@ -1,6 +1,6 @@
 # ADR-0019: Store server data in SQLite or Postgres through one writer
 
-- **Status:** Accepted. [ADR-0032](0032-docker-and-postgres-first.md) makes Postgres the default in the setup guide
+- **Status:** Accepted
 - **Date:** 2026-12-29
 
 ## Context

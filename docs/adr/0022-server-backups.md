@@ -1,6 +1,6 @@
 # ADR-0022: Back up the server to its own disk every night, without the key
 
-- **Status:** Accepted. [ADR-0032](0032-docker-and-postgres-first.md) replaces point 7: Postgres is backed up too
+- **Status:** Accepted. [ADR-0032](0032-docker-only.md) replaces point 7: Postgres is backed up too
 - **Date:** 2026-12-29
 
 ## Context
