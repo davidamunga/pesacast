@@ -25,7 +25,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite"
 
 	"github.com/davidamunga/pesacast/server/internal/secret"
@@ -229,18 +228,11 @@ func (s *Store) disconnect() {
 }
 
 func (s *Store) migrate(ctx context.Context) error {
-	dialect, folder := goose.DialectSQLite3, "migrations/sqlite"
-	if s.postgres {
-		dialect, folder = goose.DialectPostgres, "migrations/postgres"
-	} else {
+	if !s.postgres {
 		// SQLite's one writing connection is needed for this; the file lock stays.
 		s.disconnect()
 	}
-	files, err := fs.Sub(migrations, folder)
-	if err != nil {
-		return err
-	}
-	p, err := goose.NewProvider(dialect, s.writeDB, files, goose.WithDisableGlobalRegistry(true))
+	p, err := migrator(s.writeDB, s.postgres)
 	if err != nil {
 		return err
 	}
@@ -257,7 +249,7 @@ func (s *Store) migrate(ctx context.Context) error {
 			return errors.New("the running server is an older version. Restart it with this version first")
 		}
 	} else if pending {
-		if version > 0 && !s.postgres {
+		if version > 0 {
 			// If it cannot be made the update goes on: it only adds to the tables, and a server that does
 			// not start receives nothing. Settings shows the problem.
 			s.Backup(ctx, time.Now())
@@ -281,6 +273,13 @@ func (s *Store) checkKey(ctx context.Context, path string) error {
 	isNew := errors.Is(err, sql.ErrNoRows)
 	if err != nil && !isNew {
 		return err
+	}
+	if old := filepath.Join(s.dir, databaseFile); isNew && s.postgres {
+		// Somebody changed to Postgres and left out the restore. Starting would look like losing it all.
+		if _, err := os.Stat(old); err == nil {
+			return fmt.Errorf("the Postgres database is empty, but this server has payments in %s. "+
+				"To move them, see https://pesacast.com/docs/server-other#move-from-sqlite-to-postgres. To start with nothing, move that file away", old)
+		}
 	}
 	s.key, err = secret.Load(path)
 	switch missing := errors.Is(err, fs.ErrNotExist); {
@@ -343,6 +342,12 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) release() error {
+	if s.postgres && s.conn != nil && !s.visiting {
+		// Postgres takes a moment to notice that we left, and whoever is next should not have to wait.
+		ctx, stop := context.WithTimeout(context.Background(), time.Second)
+		s.conn.ExecContext(ctx, `SELECT pg_advisory_unlock($1)`, int64(lockID))
+		stop()
+	}
 	s.disconnect()
 	var errs []error
 	if s.db != nil {

@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -292,17 +293,88 @@ func TestRestoreRefusesWhatIsNotABackup(t *testing.T) {
 	}
 }
 
-func TestNoBackupsOnPostgres(t *testing.T) {
-	s := &Store{postgres: true}
-	if _, err := s.Backup(t.Context(), noon); !errors.Is(err, ErrPostgres) {
-		t.Fatal(err)
-	}
-	if need, err := s.NeedsBackup(noon); need || err != nil {
-		t.Fatal(need, err)
-	}
-	if _, err := Restore(t.Context(), Options{DatabaseURL: "postgres://x"}, RestoreOptions{}, noon); !errors.Is(err, ErrPostgres) {
-		t.Fatal(err)
-	}
+// A backup of either database can be restored into either one, with everything in it.
+func TestBackupsMoveBetweenDatabases(t *testing.T) {
+	onEach(t, func(t *testing.T, from Options) {
+		s := open(t, from)
+		h := newShop(t, s)
+		for i := range 3 { // more rows than go at once
+			var many []Payment
+			for j := range rowsAtOnce / 2 {
+				many = append(many, pay("EXP"+strconv.Itoa(i)+"X"+strconv.Itoa(j)))
+			}
+			record(t, s, h, many...)
+		}
+		must(t, s.Heard(t.Context(), h.business, h.sender.ID, noon, true)) // a yes, beside the many that are no
+		must(t, s.SetLogo(t.Context(), h.business, []byte{0, 1, 0xff}))
+		must(t, s.SetColor(t.Context(), h.business, "#b91c1c"))
+		hook := addWebhook(t, s, h, everything)
+		b, err := s.Backup(t.Context(), threeAM(29))
+		must(t, err)
+		if need, err := s.NeedsBackup(threeAM(29)); need || err != nil {
+			t.Fatal(need, err)
+		}
+		want := all(t, s, h.business)
+
+		onEach(t, func(t *testing.T, to Options) {
+			// A server that is in use, with a key of its own.
+			before := open(t, to)
+			lost := newShop(t, before)
+			file := filepath.Join(from.DataDir, backupsFolder, b.Name)
+			if _, err := Restore(t.Context(), to, RestoreOptions{From: file, KeyFile: from.KeyFile}, noon); err == nil || !strings.Contains(err.Error(), "running") {
+				t.Fatal(err)
+			}
+			must(t, before.Close())
+			if _, err := Restore(t.Context(), to, RestoreOptions{From: file}, noon); err == nil || !strings.Contains(err.Error(), "--key") {
+				t.Fatal(err)
+			}
+			done, err := Restore(t.Context(), to, RestoreOptions{From: file, KeyFile: from.KeyFile}, noon)
+			must(t, err)
+			if done.Old == "" || (done.OldSchema != "") != (to.DatabaseURL != "") {
+				t.Fatal(done)
+			}
+
+			r := open(t, to)
+			if got := all(t, r, h.business); !reflect.DeepEqual(got, want) {
+				t.Fatal(len(got), len(want))
+			}
+			if c, err := r.Credentials(t.Context(), h.number); err != nil || len(c) != 1 || !c[0].MustSign {
+				t.Fatal(c, err)
+			}
+			if png, err := r.Logo(t.Context(), h.business); err != nil || string(png) != "\x00\x01\xff" {
+				t.Fatal(png, err)
+			}
+			if o := overview(t, r, h.business); o.Color != "#b91c1c" {
+				t.Fatal(o)
+			}
+			if w, err := r.Webhook(t.Context(), h.business, hook); err != nil || w.Paused != PausedRestored {
+				t.Fatal(w, err)
+			}
+			_, err = r.Business(t.Context(), lost.business)
+			wantNotFound(t, err)
+			record(t, r, h, pay("NEXT"))
+			if done.OldSchema != "" {
+				var kept int
+				must(t, r.queryRow(t.Context(), `SELECT count(*) FROM `+done.OldSchema+`.businesses`).Scan(&kept))
+				if kept != 1 {
+					t.Fatal("what was there is gone")
+				}
+				var left int
+				must(t, r.queryRow(t.Context(), `SELECT count(*) FROM pg_namespace WHERE nspname LIKE 'pesacast_restore%'`).Scan(&left))
+				if left != 0 {
+					t.Fatal("left something behind")
+				}
+			}
+			must(t, r.Close())
+
+			// The same backup again, now with the right key in its place.
+			again, err := Restore(t.Context(), to, RestoreOptions{From: file}, noon.Add(time.Second))
+			must(t, err)
+			if to.DatabaseURL != "" && again.Old != "" {
+				t.Fatal("an unchanged key needs no copy", again)
+			}
+		})
+	})
 }
 
 func TestABackupThatFailsLeavesTheOthers(t *testing.T) {
@@ -332,6 +404,29 @@ func TestPublicAddress(t *testing.T) {
 			if got, err := s.PublicAddress(t.Context()); err != nil || got != want {
 				t.Fatal(got, err)
 			}
+		}
+	})
+}
+
+// Without this, whoever changes to Postgres and forgets the restore sees all payments gone.
+func TestEmptyPostgresBesideSQLitePayments(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		if o.DatabaseURL == "" {
+			t.Skip("only for Postgres")
+		}
+		s := open(t, Options{DataDir: o.DataDir, KeyFile: o.KeyFile})
+		h := newShop(t, s)
+		record(t, s, h, pay("OLD"))
+		b, err := s.Backup(t.Context(), noon)
+		must(t, err)
+		must(t, s.Close())
+		if _, err := Open(t.Context(), o); err == nil || !strings.Contains(err.Error(), "Postgres database is empty") {
+			t.Fatal(err)
+		}
+		_, err = Restore(t.Context(), o, RestoreOptions{From: b.Name}, noon)
+		must(t, err)
+		if got := all(t, open(t, o), h.business); len(got) != 1 {
+			t.Fatal(got)
 		}
 	})
 }

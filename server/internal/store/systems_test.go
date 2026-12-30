@@ -353,25 +353,25 @@ func TestARestoredWebhookWaits(t *testing.T) {
 }
 
 func TestAnUpdateMakesABackupFirst(t *testing.T) {
-	o := options(t)
-	s := open(t, o)
-	newShop(t, s)
-	must(t, s.write(t.Context(), func(x tx) error {
-		return errors.Join(x.exec(`DROP TABLE deliveries`), x.exec(`DROP TABLE webhooks`), x.exec(`DROP TABLE subscriber_numbers`), x.exec(`DROP TABLE subscribers`),
-			x.exec(`ALTER TABLE senders DROP COLUMN source`), x.exec(`ALTER TABLE senders DROP COLUMN device`), x.exec(`DELETE FROM goose_db_version WHERE version_id = 4`))
-	}))
-	must(t, s.Close())
-	s = open(t, o)
-	all, err := s.Backups()
-	if err != nil || len(all) != 1 || s.BackupProblem() != nil {
-		t.Fatal(all, err, s.BackupProblem())
-	}
-	if b, err := s.Businesses(t.Context()); err != nil || len(b) != 1 {
-		t.Fatal(b, err)
-	}
-	must(t, s.Close())
-	open(t, o)
-	if files, _ := filepath.Glob(filepath.Join(o.DataDir, backupsFolder, "*")); len(files) != 1 {
-		t.Fatal(files)
-	}
+	onEach(t, func(t *testing.T, o Options) {
+		s := open(t, o)
+		newShop(t, s)
+		must(t, s.write(t.Context(), func(x tx) error {
+			return errors.Join(x.exec(`DROP TABLE logos`), x.exec(`ALTER TABLE businesses DROP COLUMN color`), x.exec(`DELETE FROM goose_db_version WHERE version_id = 5`))
+		}))
+		must(t, s.Close())
+		s = open(t, o)
+		all, err := s.Backups()
+		if err != nil || len(all) != 1 || s.BackupProblem() != nil {
+			t.Fatal(all, err, s.BackupProblem())
+		}
+		if b, err := s.Businesses(t.Context()); err != nil || len(b) != 1 {
+			t.Fatal(b, err)
+		}
+		must(t, s.Close())
+		open(t, o)
+		if files, _ := filepath.Glob(filepath.Join(o.DataDir, backupsFolder, "*")); len(files) != 1 {
+			t.Fatal(files)
+		}
+	})
 }

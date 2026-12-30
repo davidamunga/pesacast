@@ -40,7 +40,7 @@ Usage: pesacast-server <command>
   setup-link   Print a new link for setting up PesaCast
   reset-owner  Print a link that sets a new password for the owner
       --email jane@example.com         needed if there are several owners
-  backup       Make a backup now. The server also makes one every night (not with Postgres)
+  backup       Make a backup now. The server also makes one every night
   restore      Put a backup in the place of the database. Stop the server first
       pesacast-2026-12-29-0300.db      a file, or the name of one that the server keeps
       --key secret.key                 the key that belongs to it, if this server has another

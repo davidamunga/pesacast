@@ -101,7 +101,15 @@ func restore(ctx context.Context, args, environ []string, stdout io.Writer) erro
 		return err
 	}
 	fmt.Fprintf(stdout, "Restored %s. Start the server again.\n\nEveryone has to sign in again.\n", filepath.Base(from))
-	if done.Old != "" {
+	if done.OldSchema != "" {
+		fmt.Fprintf(stdout, `
+What was there before is in Postgres, in the schema %s
+Payments that came after the backup are only there. Delete it when you are sure that you do not need it.
+`, done.OldSchema)
+		if done.Old != "" {
+			fmt.Fprintf(stdout, "Its key is in %s\n", done.Old)
+		}
+	} else if done.Old != "" {
 		fmt.Fprintf(stdout, `
 What was there before is in %s
 Payments that came after the backup are only there. Delete it when you are sure that you do not need it.
