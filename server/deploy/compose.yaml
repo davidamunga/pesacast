@@ -9,7 +9,7 @@ x-logs: &logs
 services:
   server:
     # Gets every fix of this version. For one that stays the same, set PESACAST_VERSION=0.3.1 in .env.
-    image: ghcr.io/davidamunga/pesacast-server:${PESACAST_VERSION:-0.3}
+    image: ghcr.io/davidamunga/pesacast-server:${PESACAST_VERSION:-0.4}
     restart: unless-stopped
     logging: *logs
     environment:

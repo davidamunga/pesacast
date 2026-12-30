@@ -1,5 +1,15 @@
 # pesacast
 
+## 0.13.0
+
+### Minor Changes
+
+- 2bdbd21: Payments to a till (Lipa na M-PESA Buy Goods) now show, beside those to your own M-PESA and with their own total. Settlements to a head office, money taken out of the till, cash deposits and withdrawals, airtime, and reversals of your own payments show too, but are not counted as money received. In the phone app's search you can choose the till or M-PESA, and money that only moved. Payments to a paybill are still not read.
+
+### Patch Changes
+
+- 2cad651: The Android app no longer closes during setup on a phone that has not been online yet.
+
 ## 0.12.0
 
 ### Minor Changes
