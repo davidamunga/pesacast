@@ -39,7 +39,7 @@ export function Frame({ person, business, all, children }: { person: Person; bus
               <p className="text-base font-semibold">PesaCast</p>
             )}
           </div>
-          <Link to="/account" activeOptions={exactly} className="flex min-h-11 min-w-0 flex-none items-center gap-2.5 rounded-md text-sm font-medium text-muted hover:text-ink">
+          <Link to="/account" activeOptions={exactly} className="flex min-h-11 min-w-11 flex-none items-center justify-end gap-2.5 rounded-md text-sm font-medium text-muted hover:text-ink">
             <span className="sr-only">Your account: </span>
             <span className="max-w-44 truncate max-sm:sr-only">{person.name}</span>
             <Initials name={person.name} />
@@ -135,12 +135,12 @@ export function Heading({ title, text, children }: { title: string; text?: React
   )
 }
 
-/** One thing in a card: a picture, two lines, and what goes with it on the right. */
-export function Line({ icon, warn, title, text, children }: { icon: ReactNode; warn?: boolean; title: ReactNode; text?: ReactNode; children?: ReactNode }) {
+/** One thing in a card: a picture, two lines, and what goes with it on the right, or below if it is `wide` and does not fit. */
+export function Line({ icon, warn, wide, title, text, children }: { icon: ReactNode; warn?: boolean; wide?: boolean; title: ReactNode; text?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex min-h-[68px] items-center gap-3.5 px-4 py-3">
+    <div className={`flex min-h-[68px] items-center gap-x-3.5 gap-y-1 px-4 py-3 ${wide ? "flex-wrap" : ""}`}>
       <span className={`grid size-10 flex-none place-items-center rounded-xl ${warn ? "bg-warn-tint text-warn" : "bg-fill text-ink"}`}>{icon}</span>
-      <div className="min-w-0 flex-1">
+      <div className={`flex-1 ${wide ? "min-w-36" : "min-w-0"}`}>
         <p className="font-medium wrap-anywhere">{title}</p>
         {text && <p className="text-[13px] text-muted wrap-anywhere">{text}</p>}
       </div>
@@ -210,4 +210,4 @@ export const Warn = ({ children }: { children: ReactNode }) => (
   </p>
 )
 
-export const Caution = () => <p className="px-1 text-[13px] text-muted">A message isn’t proof of payment. For large amounts, check your M-PESA balance.</p>
+export const Caution = () => <p className="px-1 text-[13px] text-muted">A message isn’t proof of payment. For large amounts, check your M-PESA or till balance.</p>

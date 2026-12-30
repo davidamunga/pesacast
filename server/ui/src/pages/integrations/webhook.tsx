@@ -11,7 +11,7 @@ import { Segments } from "../../components/ui/segments"
 import { count, lastContact, signed, who } from "../../format"
 import { changed, deliveries, numbers, oneWebhook, useLive, whileSending } from "../../payments"
 import { Trouble } from "../states"
-import { state, whatWentWrong } from "./words"
+import { gets, state, whatWentWrong } from "./words"
 
 type At = { business: string; webhook: string }
 
@@ -100,7 +100,7 @@ function Details({ webhook: w, at }: { webhook: Webhook; at: At }) {
             <Fact name="Address">{w.url}</Fact>
             <Fact name="Numbers">{w.every_number ? "Every number" : names || "None"}</Fact>
             <Fact name="Gets">
-              {w.money_out ? "Money in and out" : "Money in"}
+              {gets(w)}
               {w.balances && ", with balances"}
             </Fact>
           </dl>

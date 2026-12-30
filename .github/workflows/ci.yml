@@ -72,9 +72,10 @@ jobs:
       - run: pnpm --filter pesacast-site test
 
   desktop-rust:
-    # The only job on a Mac: GitHub has few of them, and cancels a job that gets none in 15 minutes.
+    # The only job on a Mac. GitHub cancels a job that gets no Mac in 15 minutes, which happened often
+    # with the Apple chip ones (macos-latest), so this uses an Intel one. Releases build for both.
     name: Desktop (rustfmt, clippy, test) and scripts on macOS
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       # macOS ships bash 3.2, which differs from bash 5 in ways that have broken this script before.

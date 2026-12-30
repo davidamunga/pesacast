@@ -28,6 +28,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:fontFeatureSettings="tnum"
+            android:gravity="end"
             app:fontFamily="@font/inter_bold"
             android:textStyle="bold" />
     </LinearLayout>

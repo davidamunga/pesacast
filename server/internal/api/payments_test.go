@@ -95,6 +95,9 @@ func TestPayments(t *testing.T) {
 	if refs, _, _ = list("?show=out"); refs != "SENT" {
 		t.Fatal(refs)
 	}
+	if refs, _, _ = list("?show=moved"); refs != "" {
+		t.Fatal(refs)
+	}
 	if refs, more, _ = list("?show=in&number=" + h.number.ID); strings.Contains(refs, "SENT") || more {
 		t.Fatal(refs, more)
 	}
@@ -144,13 +147,13 @@ func TestTodayIsADayInKenya(t *testing.T) {
 	}
 	h.receive(at("NOW", s.now), at("YESTERDAY", s.now.Add(-time.Hour)), at("LASTWEEK", s.now.AddDate(0, 0, -7)))
 	got := b.want(200, "", "GET", h.path("/totals"), nil)
-	if got["received"] != 50_000.0 || got["count"] != 1.0 || got["before_so_far"] != 0.0 || got["before"].([]any)[0] != 50_000.0 || got["latest"].(map[string]any)["ref"] != "NOW" {
+	if got["received"] != 50_000.0 || got["accounts"].([]any)[0].(map[string]any)["count"] != 1.0 || got["before_so_far"] != 0.0 || got["before"].([]any)[0] != 50_000.0 || got["latest"].(map[string]any)["ref"] != "NOW" {
 		t.Fatal(got)
 	}
 	for period, days := range map[string]int{"week": 7, "month": 30} {
 		got := b.want(200, "", "GET", h.path("/totals?period="+period), nil)
 		sums := got["sums"].([]any)
-		if len(sums) != days || sums[days-1] != 50_000.0 || sums[days-2] != 50_000.0 || got["count"].(float64) < 2 {
+		if len(sums) != days || sums[days-1] != 50_000.0 || sums[days-2] != 50_000.0 || got["accounts"].([]any)[0].(map[string]any)["count"].(float64) < 2 {
 			t.Fatal(got)
 		}
 	}
@@ -189,8 +192,15 @@ func TestCSV(t *testing.T) {
 			t.Errorf("%q, not %q", rows[i+1][3], name)
 		}
 	}
-	if got := strings.Join(rows[8], "|"); got != "2026-12-29|11:00:00|EXP0000007|Jane|sent||1234.56|0.05|-1.20|KES|Till A" {
+	if got := strings.Join(rows[8], "|"); got != "2026-12-29|11:00:00|EXP0000007|Jane|sent||1234.56|0.05|-1.20|KES|Till A|M-PESA|" {
 		t.Fatal(got)
+	}
+
+	h.receive(func(p *store.Payment) {
+		p.Ref, p.Party, p.Direction, p.Account, p.Amount, p.Time = "MOVED", "Head office", "settlement_out", "till", 700, p.Time.Add(time.Hour)
+	})
+	if _, body = b.raw(h.path("/payments.csv?account=till")); strings.Count(body, "\r\n") != 2 || !strings.HasSuffix(body, ",settled to head office,,,,,KES,Till A,Till,7.00\r\n") {
+		t.Fatal(body)
 	}
 
 	// Longer than one read from the database.
@@ -199,7 +209,7 @@ func TestCSV(t *testing.T) {
 		long[i] = as(fmt.Sprintf("L%d", i))
 	}
 	h.receive(long...)
-	if _, body = b.raw(h.path("/payments.csv")); strings.Count(body, "\r\n") != 1+len(names)+csvPage {
+	if _, body = b.raw(h.path("/payments.csv")); strings.Count(body, "\r\n") != 1+len(names)+1+csvPage {
 		t.Fatal(strings.Count(body, "\r\n"))
 	}
 }

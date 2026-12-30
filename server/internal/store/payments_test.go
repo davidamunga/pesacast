@@ -112,7 +112,7 @@ func TestTotals(t *testing.T) {
 		start := noon.Truncate(24 * time.Hour).Add(-3 * time.Hour) // midnight in Nairobi
 		now := start.Add(10*time.Hour + 30*time.Minute)
 		day := Period{Start: start, Step: time.Hour, Steps: 24, Back: 7 * 24 * time.Hour}
-		if d, err := s.Totals(t.Context(), h.business, day, now); err != nil || d.Count != 0 || len(d.Sums) != 24 || len(d.Numbers) != 0 {
+		if d, err := s.Totals(t.Context(), h.business, "", day, now); err != nil || len(d.Accounts) != 0 || len(d.Sums) != 24 || len(d.Numbers) != 0 {
 			t.Fatal(d, err)
 		}
 		at := func(ref string, when time.Time, amount int64) Payment {
@@ -127,18 +127,61 @@ func TestTotals(t *testing.T) {
 			at("FIRST", start, 1), at("LAST", start.Add(24*time.Hour-time.Millisecond), 20), at("TEN", start.Add(10*time.Hour), 300), at("TEN2", start.Add(10*time.Hour+time.Minute), 4_000),
 			at("YESTERDAY", start.Add(-time.Millisecond), 50_000), at("TOMORROW", start.Add(24*time.Hour), 600_000), out,
 			at("OLD", week.Add(10*time.Hour), 7), at("OLDER", week.Add(10*time.Hour+31*time.Minute), 80), at("OLDEST", week.Add(-time.Millisecond), 900))
-		d, err := s.Totals(t.Context(), h.business, day, now)
+		d, err := s.Totals(t.Context(), h.business, "", day, now)
 		must(t, err)
-		if d.Count != 4 || d.Sums[0] != 1 || d.Sums[23] != 20 || d.Sums[10] != 4_300 || d.Before[10] != 87 || d.BeforeSoFar != 7 ||
+		if d.Accounts[0] != (AccountTotal{"mpesa", 4_321, 4}) || d.Sums[0] != 1 || d.Sums[23] != 20 || d.Sums[10] != 4_300 || d.Before[10] != 87 || d.BeforeSoFar != 7 ||
 			len(d.Numbers) != 1 || d.Numbers[0].Amount != 4_321 {
 			t.Fatalf("%+v", d)
 		}
 
 		week7 := Period{Start: start.Add(-6 * 24 * time.Hour), Step: 24 * time.Hour, Steps: 7, Back: 7 * 24 * time.Hour}
-		d, err = s.Totals(t.Context(), h.business, week7, now)
+		d, err = s.Totals(t.Context(), h.business, "", week7, now)
 		must(t, err)
-		if d.Count != 5 || d.Sums[6] != 4_321 || d.Sums[5] != 50_000 || d.Before[6] != 87 || d.Before[5] != 900 || d.BeforeSoFar != 907 {
+		if d.Accounts[0].Count != 5 || d.Sums[6] != 4_321 || d.Sums[5] != 50_000 || d.Before[6] != 87 || d.Before[5] != 900 || d.BeforeSoFar != 907 {
 			t.Fatalf("%+v", d)
+		}
+	})
+}
+
+func inTill(p Payment, direction string) Payment {
+	p.Account, p.Direction = "till", direction
+	return p
+}
+
+func TestATillAndMPESAAreNeverAdded(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		s := open(t, o)
+		h := newShop(t, s)
+		start := noon.Truncate(24 * time.Hour).Add(-3 * time.Hour)
+		day := Period{Start: start, Step: time.Hour, Steps: 24, Back: 7 * 24 * time.Hour}
+		mpesa, deposit := pay("M1"), pay("M2")
+		mpesa.Amount, deposit.Direction = 70, "deposited"
+		till := pay("T1")
+		till.Amount = 5_000
+		// The two messages of a settlement have the same code, time and amount.
+		record(t, s, h, mpesa, deposit, inTill(till, "received"), inTill(pay("S"), "settlement_in"), inTill(pay("S"), "settlement_out"), inTill(pay("W"), "withdrawn"))
+		both := []AccountTotal{{"till", 5_000, 1}, {"mpesa", 70, 1}}
+		for account, sum := range map[string]int64{"": 5_000, "till": 5_000, "mpesa": 70, "other": 0} {
+			d, err := s.Totals(t.Context(), h.business, account, day, noon)
+			must(t, err)
+			if !slices.Equal(d.Accounts, both) || d.Sums[12] != sum || len(d.Numbers) != 2 || d.Numbers[0].Account != "till" || d.Numbers[1].Amount != 70 {
+				t.Fatalf("%q: %+v", account, d)
+			}
+		}
+		if all, err := s.Overviews(t.Context(), start); err != nil || all[0].Received != 70 || all[0].Till != 5_000 {
+			t.Fatal(all, err)
+		}
+		for want, f := range map[string]Filter{
+			"W S S T1": {Account: "till"},
+			"M2 M1":    {Account: "mpesa"},
+			"T1 M1":    {In: true},
+			"W":        {Out: true},
+			"S S M2":   {Moved: true},
+		} {
+			p, err := s.Payments(t.Context(), h.business, f, 10)
+			if got := refs(t, p, err); got != want {
+				t.Errorf("%+v: %q, not %q", f, got, want)
+			}
 		}
 	})
 }

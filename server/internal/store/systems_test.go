@@ -357,7 +357,7 @@ func TestAnUpdateMakesABackupFirst(t *testing.T) {
 		s := open(t, o)
 		newShop(t, s)
 		must(t, s.write(t.Context(), func(x tx) error {
-			return errors.Join(x.exec(`DROP TABLE logos`), x.exec(`ALTER TABLE businesses DROP COLUMN color`), x.exec(`DELETE FROM goose_db_version WHERE version_id = 5`))
+			return errors.Join(x.exec(`ALTER TABLE payments DROP COLUMN account`), x.exec(`ALTER TABLE subscribers DROP COLUMN account`), x.exec(`DELETE FROM goose_db_version WHERE version_id = 6`))
 		}))
 		must(t, s.Close())
 		s = open(t, o)
@@ -372,6 +372,36 @@ func TestAnUpdateMakesABackupFirst(t *testing.T) {
 		open(t, o)
 		if files, _ := filepath.Glob(filepath.Join(o.DataDir, backupsFolder, "*")); len(files) != 1 {
 			t.Fatal(files)
+		}
+	})
+}
+
+func TestAWebhookOrKeyCanBeForOneAccount(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		s := open(t, o)
+		h := newShop(t, s)
+		till, mpesa := everything, everything
+		till.Account, mpesa.Account = "till", "mpesa"
+		both, one, other := addWebhook(t, s, h, everything), addWebhook(t, s, h, till), addWebhook(t, s, h, mpesa)
+		record(t, s, h, pay("M"), inTill(pay("T"), "received"), inTill(pay("S"), "settlement_in"), inTill(pay("S"), "settlement_out"))
+		same(t, queued(t, s, h, both), "M", "T", "S", "S")
+		same(t, queued(t, s, h, one), "T", "S", "S")
+		same(t, queued(t, s, h, other), "M")
+		wantNotFound(t, s.SendAgain(t.Context(), h.business, one, all(t, s, h.business)[0].ID))
+
+		_, token := addKey(t, s, h, till)
+		_, k, err := s.KeyByToken(t.Context(), token, noon)
+		must(t, err)
+		if p, err := s.PaymentsFor(t.Context(), h.business, k.Access, Query{Direction: "received"}, 10); err != nil || len(p) != 1 || p[0].Ref != "T" || p[0].Account != "till" {
+			t.Fatal(p, err)
+		}
+
+		// What it may no longer have leaves the queue.
+		record(t, s, h, pay("M2"), inTill(pay("T2"), "received"))
+		must(t, s.ChangeWebhook(t.Context(), h.business, both, "Shop", hook, till))
+		same(t, queued(t, s, h, both), "T2")
+		if w, err := s.Webhook(t.Context(), h.business, both); err != nil || w.Account != "till" {
+			t.Fatal(w, err)
 		}
 	})
 }

@@ -25,11 +25,17 @@
     <string name="yesterday">Yesterday</string>
     <string name="just_now">Just now</string>
     <string name="arrival_detail">M-PESA code %1$s</string>
+    <string name="arrival_detail_till">Till · M-PESA code %1$s</string>
     <string name="amount_in">+%1$s</string>
     <string name="amount_out">−%1$s</string>
     <string name="amount_in_kes">+KES %1$s</string>
     <string name="amount_out_kes">−KES %1$s</string>
     <string name="total_received">KES %1$s received</string>
+    <string name="total_both">Received\nTill: KES %1$s\nM-PESA: KES %2$s</string>
+    <string name="search_total_both">%1$s\nReceived on till: KES %2$s\nReceived on M-PESA: KES %3$s</string>
+    <string name="account_till">Till</string>
+    <string name="account_mpesa">M-PESA</string>
+    <string name="filter_account">Account</string>
     <string name="detail_joined">%1$s · %2$s</string>
     <plurals name="total_note_unread">
         <item quantity="one">May be missing %d payment</item>
@@ -45,6 +51,12 @@
     <string name="direction_sent">Sent</string>
     <string name="direction_paid">Paid</string>
     <string name="direction_withdrawn">Withdrawn</string>
+    <string name="direction_withdrawn_till">Withdrawn from till</string>
+    <string name="direction_paid_till">Paid from till</string>
+    <string name="direction_deposited">Cash deposited</string>
+    <string name="direction_reversed">Payment reversed</string>
+    <string name="direction_settlement_in">Settlement in</string>
+    <string name="direction_settlement_out">Settled to head office</string>
     <string name="direction_airtime">Airtime</string>
     <string name="direction_fuliza">Fuliza repayment</string>
 
@@ -99,8 +111,10 @@
     <string name="detail_title_sent">Money sent</string>
     <string name="detail_title_paid">Payment made</string>
     <string name="detail_title_withdrawn">Cash withdrawn</string>
+    <string name="detail_title_reversed">Payment reversed to you</string>
     <string name="detail_title_airtime">Airtime bought</string>
     <string name="detail_caution">Messages can be faked. For high-value goods, check your M-PESA balance first.</string>
+    <string name="detail_caution_till">Messages can be faked. For high-value goods, check your till balance first.</string>
     <string name="detail_code">M-PESA code</string>
     <string name="detail_copy_code">Copy M-PESA code</string>
     <string name="detail_date">Date</string>
@@ -108,6 +122,7 @@
     <string name="detail_fee">M-PESA fee</string>
     <string name="detail_kes">KES %1$s</string>
     <string name="detail_show_balance">Show M-PESA balance</string>
+    <string name="detail_show_till_balance">Show till balance</string>
     <string name="detail_balance_after">KES %1$s after this payment</string>
     <string name="detail_delivery">Delivery</string>
     <string name="delivery_desktop">Your computer</string>
@@ -126,11 +141,11 @@
     <string name="filter_all">All</string>
     <string name="filter_received">Received</string>
     <string name="filter_sent">Sent</string>
+    <string name="filter_moved">Moved</string>
     <plurals name="search_count">
         <item quantity="one">%d payment</item>
         <item quantity="other">%d payments</item>
     </plurals>
-    <string name="search_summary">%1$s · KES %2$s received</string>
     <string name="search_hint">Search by name, amount, phone number or M-PESA code</string>
     <string name="search_none">No payments match</string>
 
@@ -318,6 +333,8 @@
     <string name="missing_sms_since">Payments from after %1$s won\'t be added later. Check them in your Messages app.</string>
     <string name="missing_sms">Payments that arrive while SMS is off won\'t be added later. Check them in your Messages app.</string>
     <string name="missing_offline">New payments still show on this phone. They are sent to your destinations when it reconnects.</string>
+    <string name="this_phone_till">Name of your till (optional)</string>
+    <string name="this_phone_till_note">For example “Shop, till 123456”. Only shown on this phone.</string>
     <string name="this_phone_sound">Sound</string>
     <string name="this_phone_sound_switch">Play a sound for money received</string>
     <string name="this_phone_sound_note">Your Messages app may already make its own sound.</string>

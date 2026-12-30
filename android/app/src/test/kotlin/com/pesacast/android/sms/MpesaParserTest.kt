@@ -229,6 +229,126 @@ class MpesaParserTest {
         assertNull(parse("Your M-PESA PIN was changed successfully."))
     }
 
+    // ── wordings in use since 2024 ──
+
+    private fun check(body: String, direction: String, amount: Double, from: String, balance: Double, account: String? = null, cost: Double? = null) {
+        val t = parse(body)!!
+        assertEquals(direction, t.direction)
+        assertEquals(amount, t.amount, 0.0)
+        assertEquals(from, t.from)
+        assertEquals(balance, t.balance, 0.0)
+        assertEquals(account, t.account)
+        assertEquals(cost, t.transactionCost)
+        assertEquals("TLT1AB2CD3", t.ref)
+        assertEquals("2026-12-29T16:28:00+03:00", t.time)
+        assertFalse("a number must not leave the phone", Regex("""\d{9,}""").containsMatchIn(t.from) && t.direction != "airtime")
+    }
+
+    @Test
+    fun `cash withdrawn and deposited at an agent`() {
+        check(
+            "TLT1AB2CD3 Confirmed.on 29/12/26 at 4:28 PMWithdraw Ksh1,000.00 from 123456 - Shop One Moi Avenue New M-PESA balance is Ksh250.50. Transaction cost, Ksh29.00. Amount you can transact within the day is 499,000.00.",
+            "withdrawn", 1000.0, "Shop One Moi Avenue", 250.5, cost = 29.0,
+        )
+        check(
+            "TLT1AB2CD3 Confirmed. On 29/12/26 at 4:28 PM Give Ksh2,000.00 cash to Shop One Moi Avenue New M-PESA balance is Ksh2,250.50. You can now access M-PESA via *334#",
+            "deposited", 2000.0, "Shop One Moi Avenue", 2250.5,
+        )
+    }
+
+    @Test
+    fun `airtime that was bought`() {
+        check(
+            "TLT1AB2CD3 confirmed.You bought Ksh50.00 of airtime for 0712345678 on 29/12/26 at 4:28 PM.New  balance is Ksh200.50. Transaction cost, Ksh0.00. Amount you can transact within the day is 499,000.00.",
+            "airtime", 50.0, "Airtime 0712345678", 200.5, cost = 0.0,
+        )
+        check(
+            "TLT1AB2CD3 confirmed.You bought Ksh50.00 of airtime on 29/12/26 at 4:28 PM.New M-PESA balance is Ksh200.50. Transaction cost, Ksh0.00.",
+            "airtime", 50.0, "Airtime", 200.5, cost = 0.0,
+        )
+    }
+
+    @Test
+    fun `sent without a number`() = check(
+        "TLT1AB2CD3 Confirmed. Ksh300.00 sent to SOME BUSINESS on 29/12/26 at 4:28 PM. New M-PESA balance is Ksh200.50. Transaction cost, Ksh7.00.",
+        "sent", 300.0, "SOME BUSINESS", 200.5, cost = 7.0,
+    )
+
+    @Test
+    fun `an own payment that was reversed is not money received`() {
+        check(
+            "TLT1AB2CD3 confirmed. Reversal of transaction TLT0ZZ9YY8 has been successfully reversed  on 29/12/26  at 4:28 PM and Ksh300.00 is credited to your M-PESA account. New M-PESA account balance is Ksh500.50.",
+            "reversed", 300.0, "Reversal of TLT0ZZ9YY8", 500.5,
+        )
+        check(
+            "TLT1AB2CD3 confirmed. Your original transaction TLT0ZZ9YY8 in KES of 300.00 has been reversed successfully on 29/12/26 at 4:28 PM  and Ksh300.00 has been credited to your M-PESA account. Your new M-PESA account balance is Ksh500.50.",
+            "reversed", 300.0, "Reversal of TLT0ZZ9YY8", 500.5,
+        )
+        assertFalse(parse("TLT1AB2CD3 confirmed. Reversal of transaction TLT0ZZ9YY8 has been successfully reversed  on 29/12/26  at 4:28 PM and Ksh300.00 is credited to your M-PESA account. New M-PESA account balance is Ksh500.50.")!!.isReceived)
+    }
+
+    // ── till (ADR-0036) ──
+
+    @Test
+    fun `a customer pays the till`() {
+        for (body in listOf(
+            "TLT1AB2CD3 Confirmed.on 29/12/26 at 4:28 PMKsh500.00 received from 254712345678 john doe. New Account balance is Ksh1,400.00. Transaction cost, Ksh2.75.  Receiving payments of Ksh 500 & below in your Lipa na M-PESA till is now FREE!",
+            "TLT1AB2CD3 Confirmed.on 29/12/26 at 4:28 PMKsh500.00 received from 254712345678 john doe. New Account balance is Ksh1,400.00. Transaction cost, Ksh 2.75.",
+        )) {
+            check(body, "received", 500.0, "john doe", 1400.0, "till", 2.75)
+            assertEquals("254712345678", MpesaParser.phoneOf(body))
+            assertTrue(parse(body)!!.isReceived)
+        }
+        check(
+            "TLT1AB2CD3 Confirmed. on 29/12/26 at 4:28 PM Ksh500.00 received from 254712345678 JOHN DOE. New Merchant Account Balance is Ksh1,400.00.",
+            "received", 500.0, "JOHN DOE", 1400.0, "till",
+        )
+    }
+
+    @Test
+    fun `a bank pays the till, and the number it writes into the name stays on the phone`() {
+        val kcb = "TLT1AB2CD3 Confirmed on 29/12/26 at 4:28 PM Ksh500.00 received from 522522-KCB BANK:254712345678 - JOHN DOE. New Account balance is Ksh1,400.00."
+        check(kcb, "received", 500.0, "522522-KCB BANK: JOHN DOE", 1400.0, "till")
+        assertEquals("254712345678", MpesaParser.phoneOf(kcb))
+        check(
+            "TLT1AB2CD3 Confirmed on 29/12/26 at 4:28 PM Ksh500.00 received from 123456-SOME  Bank LTD:B2B Payment by 254712345678. New Account balance is Ksh1,400.00.",
+            "received", 500.0, "123456-SOME Bank LTD:B2B Payment by", 1400.0, "till",
+        )
+    }
+
+    @Test
+    fun `a settlement is two entries, and neither is money received`() {
+        val into = "TLT1AB2CD3 Confirmed.on 29/12/26 at 4:28 PMKsh1,400.00 received as settlement from    SHOP NAME - 123456. New Merchant Account balance is Ksh1,400.00."
+        val out = "TLT1AB2CD3 Confirmed. Ksh1,400.00 has been settled to Head office on 29/12/26 at 4:28 PM New Merchant Account balance is Ksh0.00"
+        check(into, "settlement_in", 1400.0, "SHOP NAME - 123456", 1400.0, "till")
+        check(out, "settlement_out", 1400.0, "Head office", 0.0, "till")
+        assertFalse(parse(into)!!.isReceived)
+        assertFalse("the same code and time, but two entries", parse(into)!!.identity == parse(out)!!.identity)
+    }
+
+    @Test
+    fun `money taken out of the till, and its arrival in the person's own account`() {
+        val out = "TLT1AB2CD3 Confirmed. Ksh1,000.00 sent to JOHN DOE 0712345678 on 29/12/26 at 4:28 PM. . New Merchant Account Balance is Ksh400.00. Transaction cost, Ksh0.00. Dial *234# then select Business Loan"
+        val into = "TLT1AB2CD3 Confirmed.You have received Ksh1,000.00 from SHOP NAME 123456 on 29/12/26 at 4:28 PM New M-PESA balance is Ksh1,200.00.  Separate personal and business funds through Pochi la Biashara on *334#."
+        check(out, "withdrawn", 1000.0, "JOHN DOE", 400.0, "till", 0.0)
+        check(into, "received", 1000.0, "SHOP NAME", 1200.0)
+        assertFalse(parse(into)!!.identity == parse(out)!!.identity)
+    }
+
+    @Test
+    fun `the till pays a business`() {
+        for (middle in listOf("for account 123 on ", "")) check(
+            "TLT1AB2CD3 Confirmed.  Ksh300.00   transferred to SOME BUSINESS ${middle}29/12/26 at 4:28 PM. Merchant Account Balance is Ksh400.00. Transaction cost, Ksh0.00.",
+            "paid", 300.0, "SOME BUSINESS", 400.0, "till", 0.0,
+        )
+    }
+
+    @Test
+    fun `the identity of an entry that is not about a till has not changed`() {
+        val t = parse("TLT1AB2CD3 Confirmed.You have received Ksh15.00 from JANE DOE 0712345678 on 29/12/26 at 4:28 PM  New M-PESA balance is Ksh369.16.")!!
+        assertEquals("TLT1AB2CD3@2026-12-29T16:28:00+03:00", t.identity)
+    }
+
     // ── phone number (kept on the phone only) ──
 
     @Test
@@ -259,5 +379,6 @@ class MpesaParserTest {
         assertFalse(MpesaParser.mayBePayment("Your M-PESA PIN was changed successfully."))
         assertFalse(MpesaParser.mayBePayment("Failed. You have insufficient funds in your M-PESA account to pay Ksh500.00. Money was not sent."))
         assertFalse(MpesaParser.mayBePayment(""))
+        assertFalse(MpesaParser.mayBePayment("TLT1AB2CD3 Confirmed. Your account balance was: M-PESA Account : Ksh100.00 on 29/12/26 at 4:28 PM. Transaction cost, Ksh0.00."))
     }
 }

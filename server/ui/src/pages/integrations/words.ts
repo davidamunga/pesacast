@@ -1,5 +1,5 @@
 import type { Webhook } from "../../api"
-import { count, lastContact } from "../../format"
+import { accountName, count, lastContact } from "../../format"
 
 export const guide = "https://github.com/davidamunga/pesacast/blob/main/docs/server/integrate.md"
 
@@ -51,8 +51,10 @@ export function state(w: Webhook): { short: string; title: string; text: string;
   return { short: "Working", title: "Working", text: w.delivered_at ? `Last payment sent ${lastContact(w.delivered_at)}.` : "The next payment will be sent as it arrives.", bad: false }
 }
 
+export const gets = ({ money_out }: Pick<Webhook, "money_out">) => (money_out ? "All money movements" : "Money received")
+
 /** Which payments a webhook or key gets. */
-export function sees(a: Pick<Webhook, "every_number" | "numbers" | "money_out" | "balances">) {
+export function sees(a: Pick<Webhook, "every_number" | "numbers" | "account" | "money_out" | "balances">) {
   const from = a.every_number ? "all numbers" : count(a.numbers.length, "number")
-  return `${a.money_out ? "Money in and out" : "Money in"} for ${from}${a.balances ? ", with balances" : ""}`
+  return `${gets(a)} for ${from}${a.account ? `, ${accountName(a.account)} only` : ""}${a.balances ? ", with balances" : ""}`
 }

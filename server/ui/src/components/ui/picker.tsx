@@ -2,8 +2,9 @@ import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, 
 import { Check, Choose } from "../icons"
 
 const looks = {
-  box: "max-w-full min-h-11 rounded-[10px] bg-tab px-3 text-sm font-medium shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.06)] hover:brightness-95 dark:hover:brightness-110",
-  title: "max-w-[calc(100%+0.75rem)] -mx-1.5 rounded-md px-1.5 text-base leading-snug font-semibold hover:bg-fill",
+  box: "max-w-full min-h-11 rounded-[10px] bg-card px-3 text-sm font-medium shadow-[0_0_0_1px_var(--ring)] hover:bg-fill",
+  // As tall for a finger as the rest, without moving what is above it.
+  title: "relative after:absolute after:-inset-y-[11px] after:inset-x-0 max-w-[calc(100%+0.75rem)] -mx-1.5 rounded-md px-1.5 text-base leading-snug font-semibold hover:bg-fill",
 }
 
 /** Picks one from a short list. */

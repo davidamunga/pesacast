@@ -38,7 +38,31 @@ export const money = (cents: number) =>
   (cents / 100).toLocaleString("en-US", cents % 100 === 0 ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace("-", "−")
 
 export const cameIn = (p: Payment) => p.direction === "received"
-export const signed = (p: Payment) => (cameIn(p) ? "+" : "−") + money(p.amount)
+/** The balance went up, also by the owner's own money. */
+const wentUp = (p: Payment) => cameIn(p) || ["deposited", "reversed", "settlement_in"].includes(p.direction)
+export const signed = (p: Payment) => (wentUp(p) ? "+" : "−") + money(p.amount)
+
+const accounts: Record<string, string> = { till: "Till", mpesa: "M-PESA" }
+export const accountName = (account: string) => accounts[account] ?? account
+
+/** The owner's own money that went from one place to another, or came back. It is neither income nor spending. */
+const moved: Record<string, string> = { deposited: "Cash deposited", reversed: "Payment reversed", settlement_in: "Settlement in", settlement_out: "Settled to head office" }
+export const movedAs = (p: Payment) => moved[p.direction] ?? (p.direction === "withdrawn" && p.account === "till" ? "Withdrawn from till" : undefined)
+
+/** Its account and what happened, for a line of small text. An ordinary M-PESA payment needs neither. `both` is for lists that mix the accounts. */
+export const kind = (p: Payment, both = false) => {
+  const how = movedAs(p)
+  const account = p.direction !== "withdrawn" && (p.account === "till" || (how && both)) ? accountName(p.account) : undefined
+  return [how, account].filter(Boolean).map((word) => ` · ${word}`).join("")
+}
+
+/** Why money that only moved is in no total. */
+export function notCounted(p: Payment) {
+  if (p.direction.startsWith("settlement_")) return "Not counted as received. Customers had already paid this money."
+  if (p.direction === "deposited") return "Not counted as received. It is cash that was put into this account."
+  if (p.direction === "reversed") return "Not counted as received. It is your own payment that came back."
+  if (p.direction === "withdrawn" && p.account === "till") return "This money left the till. If it went to your M-PESA, it also shows there as received."
+}
 
 /** Names come from a message, and can be missing. */
-export const who = (p: Payment) => p.party || (cameIn(p) ? "Unknown sender" : "Unknown receiver")
+export const who = (p: Payment) => p.party || (cameIn(p) ? "Unknown sender" : movedAs(p) ? "Unknown" : "Unknown receiver")

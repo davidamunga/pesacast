@@ -37,3 +37,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0033](0033-server-checks-for-updates.md) | Let the server ask GitHub for a newer version | Accepted |
 | [0034](0034-several-servers-on-the-phone.md) | Send payments from the phone to several servers | Accepted |
 | [0035](0035-android-app-checks-for-updates.md) | Let the Android app ask GitHub for a newer version | Accepted |
+| [0036](0036-till-messages.md) | Read till messages, and keep the till apart from M-PESA | Accepted |

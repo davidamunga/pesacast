@@ -1,5 +1,6 @@
 package com.pesacast.android.payments
 
+import com.pesacast.android.model.MpesaTransaction
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -13,10 +14,16 @@ sealed class TotalNote {
     data class NoSmsAccess(val from: Long, val to: Long?) : TotalNote()
 }
 
+/**
+ * Money received, by account. The two are never added: money that is taken out of a till arrives in
+ * M-PESA, and would count twice (ADR-0036).
+ */
+data class Received(val mpesaCents: Long, val tillCents: Long)
+
 sealed class PaymentRow {
     /** The payment that just came in, shown large. */
     data class Arrival(val payment: Payment) : PaymentRow()
-    data class Day(val date: LocalDate, val receivedCents: Long, val note: TotalNote?) : PaymentRow()
+    data class Day(val date: LocalDate, val received: Received, val note: TotalNote?) : PaymentRow()
     data class Item(val payment: Payment) : PaymentRow()
 }
 
@@ -32,14 +39,18 @@ object PaymentRows {
         return buildList {
             arrival?.let { add(PaymentRow.Arrival(it)) }
             sorted.groupBy { dateOf(it.occurredAt) }.forEach { (date, payments) ->
-                add(PaymentRow.Day(date, receivedCents(payments), noteFor(date, state, gap, now)))
+                add(PaymentRow.Day(date, received(payments), noteFor(date, state, gap, now)))
                 payments.filter { it !== arrival }.forEach { add(PaymentRow.Item(it)) }
             }
         }
     }
 
-    fun receivedCents(payments: List<Payment>): Long =
-        payments.filter { it.txn.isReceived }.sumOf { Math.round(it.txn.amount * 100) }
+    fun received(payments: List<Payment>): Received {
+        val (till, mpesa) = payments.filter { it.txn.isReceived }.partition { it.txn.isTill }
+        return Received(cents(mpesa), cents(till))
+    }
+
+    private fun cents(payments: List<Payment>) = payments.sumOf { Math.round(it.txn.amount * 100) }
 
     fun dateOf(at: Instant): LocalDate = at.atZone(MPESA_ZONE).toLocalDate()
 
@@ -54,11 +65,12 @@ object PaymentRows {
     }
 }
 
-enum class DirectionFilter { All, Received, Sent }
+/** [Moved] is the owner's own money that went from one place to another, or came back. */
+enum class DirectionFilter { All, Received, Sent, Moved }
 
 object PaymentSearch {
-    /** Matches name, M-PESA code, phone number (07… or 2547…) or amount. A blank query matches everything. */
-    fun filter(payments: List<Payment>, query: String, direction: DirectionFilter): List<Payment> {
+    /** Matches name, M-PESA code, phone number (07… or 2547…) or amount. A blank query matches everything, and so does no [account]. */
+    fun filter(payments: List<Payment>, query: String, direction: DirectionFilter, account: String? = null): List<Payment> {
         val q = query.trim()
         val digits = q.filter(Char::isDigit)
         val amount = q.replace(",", "").removePrefix("KES").removePrefix("Ksh").trim()
@@ -68,9 +80,11 @@ object PaymentSearch {
             val directionOk = when (direction) {
                 DirectionFilter.All -> true
                 DirectionFilter.Received -> p.txn.isReceived
-                DirectionFilter.Sent -> !p.txn.isReceived
+                DirectionFilter.Sent -> !p.txn.isReceived && !p.txn.isMoved
+                DirectionFilter.Moved -> p.txn.isMoved
             }
-            directionOk && (
+            val accountOk = account == null || (p.txn.account ?: MpesaTransaction.MPESA) == account
+            directionOk && accountOk && (
                 q.isEmpty() ||
                     p.txn.from.contains(q, ignoreCase = true) ||
                     p.txn.ref.contains(q, ignoreCase = true) ||

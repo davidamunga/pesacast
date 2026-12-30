@@ -11,6 +11,7 @@ import (
 type Access struct {
 	EveryNumber bool     // also ones that are added later
 	Numbers     []string // if not every one
+	Account     string   // only this one, or empty for all
 	MoneyOut    bool     // or only money that came in
 	Balances    bool
 }
@@ -20,14 +21,14 @@ const (
 	kindWebhook = "webhook"
 )
 
-const selectSubscriber = `s.id, s.name, s.every_number, s.money_out, s.balances, s.created_at`
+const selectSubscriber = `s.id, s.name, s.every_number, s.account, s.money_out, s.balances, s.created_at`
 
 func (t tx) addSubscriber(business BusinessID, id, kind, name string, a Access) error {
 	if err := t.mustExist(`SELECT 1 FROM businesses WHERE id = ?`, business); err != nil {
 		return err
 	}
-	if err := t.exec(`INSERT INTO subscribers (id, business_id, kind, name, every_number, money_out, balances, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, id, business, kind, clean(name), a.EveryNumber, a.MoneyOut, a.Balances, now()); err != nil {
+	if err := t.exec(`INSERT INTO subscribers (id, business_id, kind, name, every_number, account, money_out, balances, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, business, kind, clean(name), a.EveryNumber, clean(a.Account), a.MoneyOut, a.Balances, now()); err != nil {
 		return err
 	}
 	return t.setNumbers(business, id, a)
@@ -119,7 +120,7 @@ const selectKeys = `SELECT ` + selectSubscriber + `, s.token_end, s.last_used_at
 func scanKey(r scanner, more ...any) (k Key, err error) {
 	var created int64
 	var used *int64
-	err = r.Scan(append([]any{&k.ID, &k.Name, &k.EveryNumber, &k.MoneyOut, &k.Balances, &created, &k.End, &used}, more...)...)
+	err = r.Scan(append([]any{&k.ID, &k.Name, &k.EveryNumber, &k.Account, &k.MoneyOut, &k.Balances, &created, &k.End, &used}, more...)...)
 	k.Created = time.UnixMilli(created).UTC()
 	k.Used = instant(used)
 	return k, err
@@ -173,6 +174,7 @@ type Query struct {
 	Ref           string
 	NumberID      string
 	Direction     string
+	Account       string
 	From, To      time.Time // To is not included
 }
 
@@ -197,6 +199,9 @@ func (s *Store) PaymentsFor(ctx context.Context, business BusinessID, a Access, 
 	}
 	if q.Direction != "" {
 		and(`p.direction = ?`, clean(q.Direction))
+	}
+	if q.Account != "" {
+		and(`p.account = ?`, clean(q.Account))
 	}
 	if !q.From.IsZero() {
 		and(`p.time >= ?`, q.From.UnixMilli())
@@ -234,6 +239,10 @@ func allowed(a Access, args []any) (string, []any) {
 	if !a.MoneyOut {
 		query += ` AND p.direction = ?`
 		args = append(args, received)
+	}
+	if a.Account != "" {
+		query += ` AND p.account = ?`
+		args = append(args, a.Account)
 	}
 	if !a.EveryNumber {
 		// Never empty in SQL: no payment has a number without an id.

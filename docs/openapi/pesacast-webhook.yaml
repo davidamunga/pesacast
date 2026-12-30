@@ -28,7 +28,7 @@ paths:
           in: header
           required: false
           description: >
-            `<ref>@<time>` for a transaction, identical on every retry and the same whether the
+            `<ref>@<time>` for a transaction, or `<ref>@<time>@<direction>` if its `account` is `till`, identical on every retry and the same whether the
             phone or the desktop sent it. From the server it is `<ref>@<time>@<direction>`. To store a
             payment once whoever sends it, de-duplicate on `ref`, `time` and `direction`. Starts with
             `test-` on the connectivity check.

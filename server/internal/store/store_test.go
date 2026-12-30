@@ -95,7 +95,7 @@ var noon = time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC)
 
 func pay(ref string) Payment {
 	balance := int64(100_050)
-	return Payment{Ref: ref, Time: noon, Direction: "received", Type: "mpesa_txn", Currency: "KES", Amount: 50_000, Party: "TEST SENDER", Balance: &balance}
+	return Payment{Ref: ref, Time: noon, Direction: "received", Account: "mpesa", Type: "mpesa_txn", Currency: "KES", Amount: 50_000, Party: "TEST SENDER", Balance: &balance}
 }
 
 func record(t *testing.T, s *Store, h shop, p ...Payment) []Recorded {
@@ -659,8 +659,8 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		}
 	},
 	"Totals": func(t *testing.T, s *Store, mine, _ shop) {
-		d, err := s.Totals(t.Context(), mine.business, Period{Start: noon.Add(-time.Hour), Step: time.Hour, Steps: 2, Back: 24 * time.Hour}, noon)
-		if err != nil || d.Count != 1 || d.Sums[1] != 50_000 || len(d.Numbers) != 1 || d.Numbers[0].ID != mine.number {
+		d, err := s.Totals(t.Context(), mine.business, "", Period{Start: noon.Add(-time.Hour), Step: time.Hour, Steps: 2, Back: 24 * time.Hour}, noon)
+		if err != nil || d.Accounts[0].Count != 1 || d.Sums[1] != 50_000 || len(d.Numbers) != 1 || d.Numbers[0].ID != mine.number {
 			t.Fatal(d, err)
 		}
 	},

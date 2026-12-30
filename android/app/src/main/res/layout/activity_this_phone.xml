@@ -73,6 +73,40 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:visibility="gone" />
+            <LinearLayout
+                android:id="@+id/tillBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="24dp">
+                <TextView
+                    style="@style/Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/this_phone_till"
+                    android:labelFor="@id/tillName"
+                    app:fontFamily="@font/inter_bold"
+                    android:textStyle="bold" />
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    app:hintEnabled="false"
+                    app:helperText="@string/this_phone_till_note"
+                    app:helperTextTextAppearance="@style/Text.Detail">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/tillName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="textCapSentences"
+                        android:maxLength="40"
+                        android:maxLines="1"
+                        android:minHeight="52dp"
+                        android:textSize="16sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
             <TextView
                 style="@style/Text.Body"
                 android:layout_width="match_parent"

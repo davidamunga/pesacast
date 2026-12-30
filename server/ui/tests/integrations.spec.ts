@@ -72,6 +72,7 @@ test("sends payments to a shop's software, from nothing", async ({ page, server,
   await press(page, "Continue")
   await expect(page.getByRole("alert").filter({ hasText: "Choose at least one number." })).toBeVisible()
   await page.getByText("Till A", { exact: true }).click({ force: true }) // the whole line can be pressed
+  await expect(page.getByText("Choose at least one number.")).toHaveCount(0)
   await look(page, "webhook-add")
   await press(page, "Continue")
 
@@ -176,7 +177,7 @@ test("changes, pauses and removes a webhook", async ({ page, server, shop }) => 
   await field(page, "Current password").fill(owner.password)
   await press(page, "Save")
   await title(page, "Accounts")
-  await expect(page.getByText("Money in, with balances")).toBeVisible()
+  await expect(page.getByText("Money received, with balances")).toBeVisible()
 
   await follow(page, "Remove")
   await expect(page.getByText("1 payment will not be sent to it")).toBeVisible()

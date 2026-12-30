@@ -25,8 +25,32 @@ class PaymentRowsTest {
     @Test
     fun `payments are grouped by Nairobi day with only money received in the total`() {
         val rows = build(yesterday, cents, today, sentToday)
-        assertEquals(listOf(377_050L, 85_000L), days(rows).map { it.receivedCents })
+        assertEquals(listOf(Received(377_050, 0), Received(85_000, 0)), days(rows).map { it.received })
         assertEquals(listOf("A", "B", "C", "D"), rows.filterIsInstance<PaymentRow.Item>().map { it.payment.txn.ref })
+    }
+
+    private fun Payment.till() = copy(txn = txn.copy(account = "till"))
+
+    @Test
+    fun `a till has its own total, and money that only moved is in none`() {
+        val rows = build(
+            today,
+            cents.till(),
+            payment("S", "2026-12-29T09:50:00+03:00", 570.5, "settlement_in").till(),
+            payment("S", "2026-12-29T09:50:00+03:00", 570.5, "settlement_out").till(),
+            payment("E", "2026-12-29T09:55:00+03:00", 50.0, "deposited"),
+            payment("F", "2026-12-29T09:56:00+03:00", 60.0, "reversed"),
+        )
+        assertEquals(Received(320_000, 57_050), days(rows).single().received)
+        assertEquals("both entries of the settlement are there", 6, rows.count { it is PaymentRow.Item })
+        val all = rows.filterIsInstance<PaymentRow.Item>().map { it.payment }
+        fun find(d: DirectionFilter, account: String? = null) = PaymentSearch.filter(all, "", d, account).map { it.txn.ref }
+        assertEquals(3, find(DirectionFilter.All, "till").size)
+        assertEquals(listOf("C"), find(DirectionFilter.Received, "till"))
+        assertEquals(listOf("A"), find(DirectionFilter.Received, "mpesa"))
+        assertEquals(listOf("F", "E", "S", "S"), find(DirectionFilter.Moved))
+        assertEquals(listOf("F", "E"), find(DirectionFilter.Moved, "mpesa"))
+        assertEquals(emptyList<Payment>(), PaymentSearch.filter(all, "", DirectionFilter.Sent))
     }
 
     @Test
@@ -40,7 +64,7 @@ class PaymentRowsTest {
         val fresh = today.copy(receivedAt = now - 10_000)
         val rows = build(fresh, cents)
         assertEquals(PaymentRow.Arrival(fresh), rows.first())
-        assertEquals(377_050L, days(rows).single().receivedCents)
+        assertEquals(Received(377_050, 0), days(rows).single().received)
         assertEquals(listOf("C"), rows.filterIsInstance<PaymentRow.Item>().map { it.payment.txn.ref })
         assertTrue(build(today.copy(receivedAt = now - PaymentRows.JUST_NOW_MS)).none { it is PaymentRow.Arrival })
         assertTrue("money going out is not announced", build(sentToday.copy(receivedAt = now)).none { it is PaymentRow.Arrival })

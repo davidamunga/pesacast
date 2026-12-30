@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -103,17 +104,19 @@ type Overview struct {
 	Color    string // like #007a2c, or empty
 	Logo     string // changes with the picture. Empty if there is none
 	Numbers  int
-	Received int64 // since a time
+	Received int64 // since a time, in M-PESA
+	Till     int64 // and in tills. Never added to it, because money can go from one to the other
 }
 
 // Overviews lists every business with what came in since a time.
 func (s *Store) Overviews(ctx context.Context, since time.Time) ([]Overview, error) {
 	return list(ctx, s, func(r scanner) (o Overview, err error) {
-		return o, r.Scan(&o.ID, &o.Name, &o.Color, &o.Logo, &o.Numbers, &o.Received)
+		return o, r.Scan(&o.ID, &o.Name, &o.Color, &o.Logo, &o.Numbers, &o.Received, &o.Till)
 	}, `SELECT id, name, color, COALESCE((SELECT version FROM logos WHERE business_id = businesses.id), ''),
 		(SELECT COUNT(*) FROM numbers WHERE business_id = businesses.id AND removed_at IS NULL),
-		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = businesses.id AND direction = ? AND time >= ?)
-		FROM businesses ORDER BY created_at, id`, received, since.UnixMilli())
+		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = businesses.id AND direction = ? AND time >= ? AND account <> ?),
+		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = businesses.id AND direction = ? AND time >= ? AND account = ?)
+		FROM businesses ORDER BY created_at, id`, received, since.UnixMilli(), payment.Till, received, since.UnixMilli(), payment.Till)
 }
 
 func (s *Store) Businesses(ctx context.Context) ([]Business, error) {
@@ -355,9 +358,9 @@ func (t tx) recordPayment(business BusinessID, numberID string, p Payment) (Reco
 	}
 	id = newID("pay")
 	return Recorded{id, true}, t.exec(`INSERT INTO payments
-		(id, business_id, number_id, seq, ref, time, direction, type, currency, amount, party, balance, cost, search, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, business, numberID, seq, ref, when, clean(p.Direction), clean(p.Type), clean(p.Currency), p.Amount, party,
+		(id, business_id, number_id, seq, ref, time, direction, account, type, currency, amount, party, balance, cost, search, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, business, numberID, seq, ref, when, clean(p.Direction), cmp.Or(clean(p.Account), payment.MPESA), clean(p.Type), clean(p.Currency), p.Amount, party,
 		p.Balance, p.Cost, strings.ToLower(party+" "+ref), now())
 }
 

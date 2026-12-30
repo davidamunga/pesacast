@@ -69,6 +69,36 @@
             android:layout_height="wrap_content"
             android:text="@string/filter_sent"
             android:textSize="14sp" />
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipMoved"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/filter_moved"
+            android:textSize="14sp" />
+    </com.google.android.material.chip.ChipGroup>
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/accounts"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/filter_account"
+        android:paddingHorizontal="20dp"
+        android:visibility="gone"
+        app:singleSelection="true">
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipTill"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/account_till"
+            android:textSize="14sp" />
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipMpesa"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/account_mpesa"
+            android:textSize="14sp" />
     </com.google.android.material.chip.ChipGroup>
     <TextView
         android:id="@+id/summary"

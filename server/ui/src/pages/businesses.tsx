@@ -4,7 +4,8 @@ import { Form } from "../components/form"
 import { Heading, Line, Lines, Logo, Panel, Said, Up } from "../components/frame"
 import { Next, Pencil, Plus, Shop } from "../components/icons"
 import { ButtonLink } from "../components/ui/button"
-import { count, money } from "../format"
+import { Both } from "../components/both"
+import { count } from "../format"
 import { businesses, queries } from "../session"
 
 export function Businesses({ all }: { all: Business[] }) {
@@ -23,9 +24,9 @@ export function Businesses({ all }: { all: Business[] }) {
         {all.map((b) => (
           <li key={b.id} className="flex items-center">
             <Link to="/b/$business" params={{ business: b.id }} className="min-w-0 flex-1 -outline-offset-3 hover:bg-fill/50">
-              <Line icon={b.logo ? <Logo of={b} size={40} /> : <Shop />} title={b.name} text={b.numbers ? count(b.numbers, "number") : "No numbers yet"}>
-                <span className="flex flex-none items-center gap-3">
-                  <span className="font-semibold">{money(b.received)}</span>
+              <Line wide icon={b.logo ? <Logo of={b} size={40} /> : <Shop />} title={b.name} text={b.numbers ? count(b.numbers, "number") : "No numbers yet"}>
+                <span className="ml-auto flex flex-none items-center gap-3">
+                  <Both till={b.till} mpesa={b.received} named={all.some((one) => one.till > 0)} />
                   <span className="text-muted">
                     <Next />
                   </span>

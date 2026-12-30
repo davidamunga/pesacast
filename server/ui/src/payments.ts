@@ -3,18 +3,21 @@ import { useEffect, useState } from "react"
 import { address, ask, type Payment, type Webhook } from "./api"
 import { businesses, queries, session } from "./session"
 
-export type Filter = { show?: "in" | "out"; number?: string }
+export type Filter = { show?: "in" | "out" | "moved"; account?: string; number?: string }
 
 export type Period = "today" | "week" | "month"
+
+/** What is chosen on the page of payments. It is in the address, so it is still there after you go back. */
+export type Chosen = Filter & { period?: Period }
 
 const minute = 60_000
 const all = (business: string) => ["business", business]
 
 // "Today" ends at midnight and "so far" moves on, also when nothing arrives.
-export const totals = (business: string, period: Period) =>
+export const totals = (business: string, period: Period, account?: string) =>
   queryOptions({
-    queryKey: [...all(business), "totals", period],
-    queryFn: () => ask("get", "/api/businesses/{business}/totals", undefined, { in: { business }, query: { period } }),
+    queryKey: [...all(business), "totals", period, account],
+    queryFn: () => ask("get", "/api/businesses/{business}/totals", undefined, { in: { business }, query: { period, account } }),
     refetchInterval: 5 * minute,
   })
 

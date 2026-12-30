@@ -7,7 +7,7 @@ intro: The phone app can post each payment to an address of yours, with no PesaC
 
 > **A message isn't proof of payment.** It can be faked, late or missing. Let a person check your M-PESA balance or statement before you release goods or credit an account. To do that automatically, [take payments with Daraja](/docs/daraja) instead.
 >
-> **Not every message is read.** Payments to a till or paybill don't arrive. A payment that was reversed still says `received`.
+> **Not every message is read.** Payments to a phone number and to a till are. Payments to a paybill don't arrive. A customer's payment that was reversed still says `received`.
 
 ## Or use a server
 
@@ -59,7 +59,7 @@ It differs from a [server's request](/docs/webhook#what-you-get) in three ways:
 
 - **Everything is sent**, also money going out, and the balance. Count only `"direction": "received"`.
 - There is no `business`, `number`, `id` or `seq`. `device_id` says which phone it was.
-- `Idempotency-Key` has no direction in it. Use `ref`, `time` and `direction` from the payment as your unique key.
+- `Idempotency-Key` has a direction in it only for a till. Use `ref`, `time` and `direction` from the payment as your unique key.
 
 The [code examples](/docs/webhook#receive-it) for the server's webhook work here too.
 

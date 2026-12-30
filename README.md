@@ -202,16 +202,17 @@ Each M-PESA SMS is parsed into the following structure. The same fields are sent
 | Field | Description |
 |---|---|
 | `type` | Always `mpesa_txn` |
-| `direction` | `received`, `sent`, `paid`, `withdrawn`, `airtime` or `fuliza`. New values may be added |
+| `direction` | `received`, `sent`, `paid`, `withdrawn`, `airtime`, `fuliza`, `deposited`, `reversed`, `settlement_in` or `settlement_out`. Only `received` is money from someone else. New values may be added |
 | `amount` | Transaction amount |
 | `currency` | Currency (e.g. `KES`) |
 | `from` | Sender name, or the merchant for payments you made |
 | `ref` | M-PESA confirmation code |
 | `time` | When the transaction happened (ISO 8601) |
-| `balance` | M-PESA balance after the transaction |
+| `balance` | M-PESA or till balance after the transaction |
 | `transaction_cost` | Optional. The fee, when the message states one |
+| `account` | `till` for a Buy Goods till. `mpesa`, or left out, for the person's own M-PESA |
 
-Identity is `(ref, time)`; see [CONTEXT.md](CONTEXT.md).
+Identity is `(ref, time)`, and for a till `(ref, time, direction)`; see [CONTEXT.md](CONTEXT.md).
 
 ---|---|
 | `type` | Transaction type (e.g. `RECEIVED`, `SENT`, `PAYBILL`, `BUY_GOODS`, `WITHDRAW`) |

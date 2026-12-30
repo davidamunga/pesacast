@@ -27,6 +27,7 @@
   --muted: light-dark(#5c5c5c, #a3a3ad);
   --line: light-dark(#e9e9ed, #2c2c32);
   --edge: light-dark(#8c8c8c, #6e6e78);
+  --ring: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.18));
   --green: light-dark(#007a2c, #4ade80);
   --tint: light-dark(#d3f8df, #123d22);
   --bar: #00a63e;
@@ -160,6 +161,11 @@
     background-color 2.4s ease-out;
   @starting-style {
     grid-template-rows: 0fr;
+  }
+}
+/* Green is for money received. */
+[data-newest] .row[data-in]:first-child {
+  @starting-style {
     background-color: var(--tint);
   }
 }

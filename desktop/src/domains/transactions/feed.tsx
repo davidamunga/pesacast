@@ -11,9 +11,16 @@ import {
   EmptyDescription,
 } from "@/components/ui/empty";
 import { MpesaTransaction } from "./types";
-import { formatAmount, formatTime, directionLabel } from "./utils";
+import { accountLabel, formatAmount, formatTime, directionLabel, isMoneyIn, tone } from "./utils";
 import { ExportTransactions } from "./export-transactions";
 import { WebhookPush } from "./webhook-push";
+
+const TEXT = {
+  success: "text-success-foreground",
+  warning: "text-warning-foreground",
+  error: "text-destructive-foreground",
+  secondary: "text-foreground",
+};
 
 interface TransactionFeedProps {
   transactions: MpesaTransaction[];
@@ -28,7 +35,8 @@ export function TransactionFeed({ transactions }: TransactionFeedProps) {
         return (
           txn.from.toLowerCase().includes(q) ||
           txn.ref.toLowerCase().includes(q) ||
-          directionLabel(txn.direction).toLowerCase().includes(q) ||
+          directionLabel(txn).toLowerCase().includes(q) ||
+          accountLabel(txn).toLowerCase().includes(q) ||
           formatAmount(txn.currency, txn.amount).toLowerCase().includes(q)
         );
       })
@@ -94,15 +102,11 @@ export function TransactionFeed({ transactions }: TransactionFeedProps) {
                       </span>
                       <Badge
                         variant={
-                          txn.direction === "received"
-                            ? "success"
-                            : txn.direction === "fuliza"
-                              ? "warning"
-                              : "error"
+                          tone(txn)
                         }
                         size="sm"
                       >
-                        {directionLabel(txn.direction)}
+                        {directionLabel(txn)}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -127,14 +131,10 @@ export function TransactionFeed({ transactions }: TransactionFeedProps) {
                   </div>
                   <span
                     className={`whitespace-nowrap text-sm font-semibold tabular-nums ${
-                      txn.direction === "received"
-                        ? "text-success-foreground"
-                        : txn.direction === "fuliza"
-                          ? "text-warning-foreground"
-                          : "text-destructive-foreground"
+                      TEXT[tone(txn)]
                     }`}
                   >
-                    {txn.direction === "received" ? "+" : "−"}
+                    {isMoneyIn(txn) ? "+" : "−"}
                     {formatAmount(txn.currency, txn.amount)}
                   </span>
                 </div>

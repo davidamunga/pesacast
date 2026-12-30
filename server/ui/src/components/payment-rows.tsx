@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router"
 import type { Payment } from "../api"
-import { cameIn, dayName, signed, time, who } from "../format"
+import { cameIn, dayName, kind, signed, time, who } from "../format"
 
 /** The number is named only if there is more than one to tell apart. */
-export function Rows({ business, payments, named, dated }: { business: string; payments: Payment[]; named: boolean; dated?: boolean }) {
+export function Rows({ business, payments, named, both, dated }: { business: string; payments: Payment[]; named: boolean; both?: boolean; dated?: boolean }) {
   return (
     <ul>
       {payments.map((p) => (
-        <li key={p.id} className="row">
+        <li key={p.id} data-in={cameIn(p) || undefined} className="row">
           <Link
             to="/b/$business/payments/$payment"
             params={{ business, payment: p.id }}
@@ -18,6 +18,7 @@ export function Rows({ business, payments, named, dated }: { business: string; p
               <span className="text-[13px] text-muted wrap-anywhere">
                 {dated && `${dayName(p.time)}, `}
                 {time(p.time)} · {p.ref}
+                {kind(p, both)}
               </span>
             </span>
             <span className={`grid max-w-[45%] text-right text-base font-semibold ${cameIn(p) ? "" : "text-muted"}`}>

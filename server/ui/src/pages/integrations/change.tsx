@@ -61,7 +61,7 @@ export function AddWebhook({ business: { id: business } }: { business: Business 
             <div className="p-5">
               <Form
                 fields={fields()}
-                extra={<AccessFields business={business} value={access} set={setAccess} />}
+                extra={(problem, edited) => <AccessFields business={business} value={access} set={(v) => (edited(), setAccess(v))} problem={problem("numbers")} />}
                 button="Continue"
                 cancel={<Link to="/b/$business/integrations" params={{ business }}>Cancel</Link>}
                 send={async (form) => {
@@ -86,7 +86,7 @@ function Edit({ webhook: w, at }: { webhook: Webhook; at: { business: string; we
   const [access, setAccess] = useAccess(w)
   const go = useNavigate()
   const kept = w.waiting + w.failed
-  const less = (w.money_out && !access.money_out) || (!access.every_number && (w.every_number || w.numbers.some((id) => !access.numbers.includes(id))))
+  const less = (!!access.account && access.account !== w.account) || (w.money_out && !access.money_out) || (!access.every_number && (w.every_number || w.numbers.some((id) => !access.numbers.includes(id))))
   return (
     <>
       <Heading title={`Edit ${w.name}`} text="If you change the address, start it again with a test." />
@@ -94,12 +94,12 @@ function Edit({ webhook: w, at }: { webhook: Webhook; at: { business: string; we
         <div className="p-5">
           <Form
             fields={fields(w)}
-            extra={
+            extra={(problem, edited) => (
               <>
-                <AccessFields business={at.business} value={access} set={setAccess} />
+                <AccessFields business={at.business} value={access} set={(v) => (edited(), setAccess(v))} problem={problem("numbers")} />
                 {less && kept > 0 && <Warn>{count(kept, "payment")} {kept === 1 ? "has" : "have"} not been taken yet. Those it no longer gets will not be sent to it, also if you change this back.</Warn>}
               </>
-            }
+            )}
             button="Save"
             cancel={<Link to="/b/$business/integrations/webhooks/$webhook" params={at}>Cancel</Link>}
             send={async (form) => {

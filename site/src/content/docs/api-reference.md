@@ -49,6 +49,7 @@ A misspelled parameter is refused with `400`, so that a filter is never skipped 
       },
       "type": "mpesa_txn",
       "direction": "received",
+      "account": "mpesa",
       "amount": 1500.00,
       "currency": "KES",
       "from": "JANE DOE",
@@ -63,7 +64,8 @@ A misspelled parameter is refused with `400`, so that a filter is never skipped 
 
 | Field | What it is |
 |---|---|
-| `direction` | `received`, `sent`, `paid`, `withdrawn`, `airtime` or `fuliza`, or a new one. Only `received` is money for you. |
+| `direction` | `received`, `sent`, `paid`, `withdrawn`, `airtime`, `fuliza`, `deposited`, `reversed`, `settlement_in` or `settlement_out`, or a new one. Only `received` is money for you. |
+| `account` | `till` or `mpesa`, or a new one. Add `?account=till` to get only one. |
 | `amount` | In shillings. |
 | `from` | Who paid, or who you paid. |
 | `ref` | The M-PESA code that the customer sees too. |

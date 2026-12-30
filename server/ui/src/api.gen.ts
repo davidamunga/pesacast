@@ -877,8 +877,10 @@ export interface components {
             logo: string;
             /** @description How many it has. */
             numbers: number;
-            /** @description What came in today, in cents. */
+            /** @description What came in to M-PESA today, in cents. */
             received: number;
+            /** @description What came in to tills today, in cents. */
+            till: number;
         };
         NumberName: {
             id: string;
@@ -918,8 +920,10 @@ export interface components {
             ref: string;
             /** Format: date-time */
             time: string;
-            /** @description received, sent, paid, withdrawn, airtime, fuliza, or a new one. Only received is money in. */
+            /** @description received, sent, paid, withdrawn, airtime, fuliza, deposited, reversed, settlement_in, settlement_out, or a new one. Only received is money from someone else. */
             direction: string;
+            /** @description mpesa, till, or a new one. */
+            account: string;
             currency: string;
             amount: number;
             /** @description Who it came from or went to. */
@@ -939,18 +943,26 @@ export interface components {
         Totals: {
             /** @description The newest payment that came in, on any day. */
             latest?: components["schemas"]["Payment"];
+            /** @description What each account received, a till first. They are never added, because money can go from one to the other. */
+            accounts: {
+                account: string;
+                received: number;
+                count: number;
+            }[];
+            /** @description The one that received, sums, before and before_so_far are about. */
+            account: string;
             received: number;
-            count: number;
             /** @description What came in during each hour or day. */
             sums: number[];
             /** @description The same for the time before. */
             before: number[];
             /** @description Of before, up to the same moment. */
             before_so_far: number;
-            /** @description What each number received, most first. */
+            /** @description What each number received in each account, most first. */
             numbers: {
                 id: string;
                 name: string;
+                account: string;
                 received: number;
             }[];
         };
@@ -1026,6 +1038,11 @@ export interface components {
             every_number: boolean;
             /** @description Ids, if not every number. */
             numbers: string[];
+            /**
+             * @description Left out if it gets both.
+             * @enum {unknown}
+             */
+            account?: "mpesa" | "till";
             money_out: boolean;
             balances: boolean;
             /** Format: date-time */
@@ -1056,6 +1073,11 @@ export interface components {
             every_number: boolean;
             /** @description Ids, if not every number. */
             numbers: string[];
+            /**
+             * @description Left out if it gets both.
+             * @enum {unknown}
+             */
+            account?: "mpesa" | "till";
             money_out: boolean;
             balances: boolean;
             /**
@@ -1120,8 +1142,10 @@ export interface components {
             time: string;
             /** @example mpesa_txn */
             type: string;
-            /** @description received, sent, paid, withdrawn, airtime, fuliza, or a new one. Only received is money in. */
+            /** @description received, sent, paid, withdrawn, airtime, fuliza, deposited, reversed, settlement_in, settlement_out, or a new one. Only received is money from someone else. */
             direction: string;
+            /** @description mpesa, till, or a new one. */
+            account: string;
             currency: string;
             /** @example 1200.5 */
             amount: number;
@@ -1152,7 +1176,7 @@ export interface components {
              * @description What to correct.
              * @enum {unknown}
              */
-            field?: "name" | "email" | "password" | "current" | "phone" | "address" | "url" | "numbers" | "color" | "logo" | "automatic";
+            field?: "name" | "email" | "password" | "current" | "phone" | "address" | "url" | "numbers" | "account" | "color" | "logo" | "automatic";
         };
     };
     responses: {
@@ -1209,8 +1233,10 @@ export interface components {
     };
     parameters: {
         business: string;
-        /** @description Only money that came in, or that went out. */
-        show: "in" | "out";
+        /** @description Only money that came in, that went out, or that only moved, like a deposit or a settlement. */
+        show: "in" | "out" | "moved";
+        /** @description Only this account, mpesa or till. */
+        account: string;
         /** @description Only this number. */
         number: string;
     };
@@ -2123,6 +2149,8 @@ export interface operations {
     getTotals: {
         parameters: {
             query?: {
+                /** @description Only this account, mpesa or till. */
+                account?: components["parameters"]["account"];
                 /**
                  * @description today: the 24 hours of today, beside the same day last week. The default.
                  *     week: the last 7 days with today, beside the 7 days before.
@@ -2182,8 +2210,10 @@ export interface operations {
     listPayments: {
         parameters: {
             query?: {
-                /** @description Only money that came in, or that went out. */
+                /** @description Only money that came in, that went out, or that only moved, like a deposit or a settlement. */
                 show?: components["parameters"]["show"];
+                /** @description Only this account, mpesa or till. */
+                account?: components["parameters"]["account"];
                 /** @description Only this number. */
                 number?: components["parameters"]["number"];
                 /** @description The last payment of the page before. */
@@ -2215,8 +2245,10 @@ export interface operations {
     exportPayments: {
         parameters: {
             query?: {
-                /** @description Only money that came in, or that went out. */
+                /** @description Only money that came in, that went out, or that only moved, like a deposit or a settlement. */
                 show?: components["parameters"]["show"];
+                /** @description Only this account, mpesa or till. */
+                account?: components["parameters"]["account"];
                 /** @description Only this number. */
                 number?: components["parameters"]["number"];
                 /** @description Only today, in Kenyan time. Without it, all. */
@@ -2348,7 +2380,12 @@ export interface operations {
                     every_number: boolean;
                     /** @description Ids, if not every number. */
                     numbers?: string[];
-                    /** @description If not, only money that came in. */
+                    /**
+                     * @description Only this account. Empty or left out for both.
+                     * @enum {unknown}
+                     */
+                    account?: "" | "mpesa" | "till";
+                    /** @description Also everything that is not a payment received: sent, paid, withdrawn, deposited, reversed and settled. */
                     money_out: boolean;
                     /** @description If not, balances are left out. */
                     balances: boolean;
@@ -2419,7 +2456,12 @@ export interface operations {
                     every_number: boolean;
                     /** @description Ids, if not every number. */
                     numbers?: string[];
-                    /** @description If not, only money that came in. */
+                    /**
+                     * @description Only this account. Empty or left out for both.
+                     * @enum {unknown}
+                     */
+                    account?: "" | "mpesa" | "till";
+                    /** @description Also everything that is not a payment received: sent, paid, withdrawn, deposited, reversed and settled. */
                     money_out: boolean;
                     /** @description If not, balances are left out. */
                     balances: boolean;
@@ -2518,7 +2560,12 @@ export interface operations {
                     every_number: boolean;
                     /** @description Ids, if not every number. */
                     numbers?: string[];
-                    /** @description If not, only money that came in. */
+                    /**
+                     * @description Only this account. Empty or left out for both.
+                     * @enum {unknown}
+                     */
+                    account?: "" | "mpesa" | "till";
+                    /** @description Also everything that is not a payment received: sent, paid, withdrawn, deposited, reversed and settled. */
                     money_out: boolean;
                     /** @description If not, balances are left out. */
                     balances: boolean;
@@ -2707,10 +2754,12 @@ export interface operations {
                 before?: number;
                 /** @description How many at most. */
                 limit?: number;
-                /** @description Only this M-PESA code. A transfer between two of your own numbers has two payments with one code. */
+                /** @description Only this M-PESA code. A transfer between two of your own numbers, or from your till to your M-PESA, has two payments with one code. */
                 ref?: string;
                 /** @description Only this number, by its id. */
                 number?: string;
+                /** @description Only this account, mpesa or till. */
+                account?: string;
                 /** @description Only this kind, like received. */
                 direction?: string;
                 /** @description From this time on: 2026-12-29 (in Kenya) or 2026-12-29T14:03:00+03:00. */
