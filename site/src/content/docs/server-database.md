@@ -2,18 +2,8 @@
 title: Your own Postgres
 search: PesaCast server with your own Postgres
 description: Keep the payments of a PesaCast server in your own Postgres in place of SQLite, and move from one to the other without losing any.
-intro: PesaCast keeps payments in SQLite, which suits most shops. Use your own Postgres if other tools have to get to the data.
+intro: You don't need this. PesaCast keeps payments in a file of its own, and backs it up. Use Postgres only if you already run one and want them there.
 ---
-
-## SQLite or Postgres?
-
-| | SQLite | Your own Postgres |
-|---|---|---|
-| **To set up** | Nothing | You need a Postgres that runs already |
-| **Good for** | Most shops, and small servers | Reports and other tools that read from Postgres |
-| **Backups** | Every night | Every night, besides any of your own |
-
-SQLite is not the slow choice. In our tests it took 20 payments a second.
 
 ## Set it up with Postgres
 
@@ -30,23 +20,19 @@ docker compose up -d --wait
 docker compose logs server
 ```
 
-- Give PesaCast an empty database of its own, and a user that owns it.
-- **Postgres on another computer:** add `?sslmode=require` to the end of its address. The connection is then encrypted.
-- **Postgres on the same server:** write `host.docker.internal` for `host`, because `localhost` is the container itself. Postgres has to accept connections from Docker's network. Don't open it to the internet for this.
-- **A password with `@`, `:`, `/`, `#`, `?` or `%`** has to be [written differently](https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding) in an address. One with only letters and numbers is easier.
-- **PgBouncer:** use session mode. Transaction mode doesn't work.
+- Use an empty database, and a user that owns it. A password of only letters and numbers is easiest.
+- **On the same server,** write `host.docker.internal` for `host`, and let Postgres accept connections from Docker, but not from the internet.
+- **On another computer,** add `?sslmode=require` to the end.
 
-## Read the payments with other tools
-
-PesaCast's own tables can change with any version, and hold more than payments. Until there is a part made for other tools, use the [API](/docs/api) or a [webhook](/docs/webhook), which stay the same.
+For reports, use the [API](/docs/api) and not PesaCast's tables. Those can change with any version.
 
 <a id="change-the-database"></a>
 
 ## Move the payments
 
-This works in both directions, and needs version 0.3 or newer. In the folder with your `compose.yaml`:
+To go from one to the other later, in `~/pesacast`:
 
-1. Stop the server and make a backup. The last command shows its name. Phones keep their payments until you are done:
+1. Stop the server and make a backup. The last line shows its name:
 
    ```bash
    docker compose stop server
@@ -72,4 +58,4 @@ This works in both directions, and needs version 0.3 or newer. In the folder wit
      docker compose up -d --wait
    ```
 
-**Don't skip the last step.** The server refuses to start on an empty database, but one that you used before would go on from where it was then. The old database stays where it was. Webhooks are paused until you start them, and API keys have to be made again.
+**Don't skip step 3,** or the payments don't come along. The old database stays as it was. Afterwards, start your webhooks again and make new API keys.

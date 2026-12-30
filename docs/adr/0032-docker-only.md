@@ -19,7 +19,7 @@ The database was SQLite unless someone set up Postgres. With Postgres the server
 6. **The server does not start on an empty database if its data folder shows an earlier one:** an SQLite file for Postgres, or backups for SQLite. It says how to move.
 7. **The settings are in the file, not in the guide.** People write only their address in `.env`. A tunnel or another web server is a small file on top. There are no Compose profiles.
 8. **The guide is for someone technical** who sets PesaCast up for a shop. People without a server are sent to the desktop app.
-9. **pesacast.com serves these files,** copied from `server/deploy/` when the website was published. They name a version like 0.3, an image that gets every fix of 0.3. A bigger version is still a choice.
+9. **pesacast.com serves these files,** copied from `server/deploy/` when the website was published. They name a version like 0.3, an image that gets every fix of 0.3. A bigger version comes with a new file, which the update steps get.
 
 ## Alternatives considered
 

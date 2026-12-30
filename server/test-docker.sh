@@ -184,7 +184,7 @@ files_from_before() {
       to_database 'DATABASE_URL=/d' no
       [ "$(payments)" = 1 ] || fail "the payment did not move out of the old Postgres"
     fi
-    guide server-other 'compose.old.yaml'; . "$WORK/block-$name"
+    guide ../../../../docs/server/from-0.2 'compose.old.yaml'; . "$WORK/block-$name"
     ! grep -q VERSION .env || fail "it stays on the old version"
     docker compose up -d --wait --remove-orphans >/dev/null 2>&1 || fail "the new file does not work with $database"
     [ "$(runs)" = "caddy server " ] || fail "it runs something else: $(runs)"

@@ -5,9 +5,7 @@ description: Set up your own PesaCast server with Docker in three steps. It gets
 intro: Your own server gets the payments from all your phones and shows them in a browser. Someone who knows Linux sets it up in three steps.
 ---
 
-**No server?** The [desktop app](/docs/desktop) needs none.
-
-You need a **domain name**, and a **Linux server** that you rent or own, with [Docker](https://docs.docker.com/engine/install/) on it.
+You need a **domain name**, and a **Linux server** that you rent or own, with [Docker](https://docs.docker.com/engine/install/) on it. Without a server, use the [desktop app](/docs/desktop).
 
 ## 1. Point a name at your server
 
@@ -27,9 +25,7 @@ docker compose up -d --wait
 docker compose logs server
 ```
 
-This downloads one file, which tells Docker what to run: PesaCast, and `https` with a certificate that renews itself.
-
-PesaCast keeps the payments in a database file of its own, so there is nothing to set up. To keep them in your Postgres, see [your own Postgres](/docs/server-database) first.
+This runs PesaCast, and gets the certificate for `https`.
 
 ## 3. Open the link
 
@@ -39,19 +35,13 @@ Send yourself a small payment. It shows on **Payments**. Payments to a till or p
 
 **That's it.** Next, [copy the backups](/docs/server-care#back-it-up) to another computer.
 
-## If it doesn't work
+**It didn't work?** [Find what you see](/docs/troubleshooting#the-server).
 
-- **`permission denied`, or curl can't write its output:** run `sudo -i`, then start step 2 again.
-- **You typed the wrong address:** paste step 2 again with the right one.
-- **`docker: command not found`:** [install Docker](https://docs.docker.com/engine/install/). The quickest way is `curl -fsSL https://get.docker.com | sh`.
-- **The page doesn't open:** run `docker compose logs caddy`. Most often the name doesn't point to the server yet, or the company you rent from blocks ports 80 and 443.
-- **A port is already in use:** nginx or something else is on the server. See [beside another web server](/docs/server-other#beside-another-web-server).
+<a id="other-ways-to-install"></a><a id="beside-another-web-server"></a><a id="move-from-docker-compose"></a>
 
-There is [more help](/docs/troubleshooting#the-server).
+## If yours is different
 
-## Something else?
-
-- **It runs on a computer in the shop:** use [Cloudflare Tunnel](/docs/cloudflare-tunnel).
-- <a id="other-ways-to-install"></a><a id="beside-another-web-server"></a>**You have nginx or another web server:** see [other setups](/docs/server-other#beside-another-web-server).
-- **You want the payments in your own Postgres:** see [your own Postgres](/docs/server-database).
-- <a id="move-from-docker-compose"></a>**You installed it before with `apt`, `dnf` or the script:** see [how to move](/docs/server-other#move-from-the-package).
+- [nginx or Apache is on the server](/docs/server-other)
+- [The computer is in the shop](/docs/cloudflare-tunnel), not rented
+- [You want the payments in your own Postgres](/docs/server-database)
+- [You have version 0.2](https://github.com/davidamunga/pesacast/blob/main/docs/server/from-0.2.md)

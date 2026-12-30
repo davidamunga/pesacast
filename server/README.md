@@ -25,6 +25,15 @@ A number can also be added on the server, which prints what its phone needs:
 docker compose exec server pesacast-server number add --business "Mama Njeri Stores" --name "Till A" --phone 0712345678
 ```
 
+## Check where it was built
+
+GitHub builds the image from the public code, and signs a proof of that. To check it, with [`gh`](https://cli.github.com):
+
+```bash
+gh attestation verify -R davidamunga/pesacast \
+  oci://ghcr.io/davidamunga/pesacast-server:VERSION
+```
+
 ## Back up and restore
 
 Every night at 3 AM the server copies its database into the `backups` folder of its data. Each copy is one SQLite file, also with Postgres, and can be restored into either. It keeps one for each of the last 7 days that has one. A computer that was off at 3 AM makes it when it is on again. **Settings** shows them, and downloads one after you give your password. On the server:

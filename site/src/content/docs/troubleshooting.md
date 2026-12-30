@@ -47,10 +47,12 @@ On Android 13 and newer, open the app's info screen, tap the three dots, and cho
 | Error 502 | The server is off, or the **Service URL** is not `http://server:8080`. |
 | The phone was refused, with 403 | Something in front of the server blocks it. Turn off Bot Fight Mode and login pages. The phone keeps its payments; press **Try again now** there. |
 | `Permission denied`, or curl's `Failure writing output` | Run `sudo -i` first, then the command again. |
+| `docker: command not found` | [Install Docker](https://docs.docker.com/engine/install/). |
+| You typed the wrong address | Paste [step 2](/docs/server#2-install-it) again with the right one. |
 | `no configuration file provided` | Go to the folder with your `compose.yaml` first: `cd ~/pesacast` |
 | `port is already allocated` or `address already in use` | Another web server has ports 80 and 443. See [beside another web server](/docs/server-other#beside-another-web-server). |
 | `database is empty, but` | You changed the database without moving your payments. [Do that first](/docs/server-database#change-the-database). |
-| `password authentication failed` | The user or password of your own Postgres, in `.env`, is wrong. If you had set `POSTGRES_PASSWORD` yourself, put it back. |
+| `password authentication failed` | The user or password of your own Postgres, in `.env`, is wrong. In a password, `@ : / # ? %` have to be [written differently](https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding). |
 | The setup link has expired | `docker compose exec server pesacast-server setup-link` |
 | You forgot the owner's password | `docker compose exec server pesacast-server reset-owner` |
 | Payments stopped | Open **Numbers** to see when each phone was last heard from. Then open PesaCast on that phone. |
