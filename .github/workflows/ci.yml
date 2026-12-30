@@ -36,13 +36,8 @@ jobs:
         run: echo "$PR_TITLE" | pnpm exec commitlint --verbose
 
   scripts:
-    name: Scripts (tests, ${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        # macOS ships bash 3.2, which differs from bash 5 in ways that have broken this script before.
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    name: Scripts (tests)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/test-setup-phone.sh
@@ -77,10 +72,13 @@ jobs:
       - run: pnpm --filter pesacast-site test
 
   desktop-rust:
-    name: Desktop (rustfmt, clippy, test)
+    # The only job on a Mac: GitHub has few of them, and cancels a job that gets none in 15 minutes.
+    name: Desktop (rustfmt, clippy, test) and scripts on macOS
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      # macOS ships bash 3.2, which differs from bash 5 in ways that have broken this script before.
+      - run: bash scripts/test-setup-phone.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
