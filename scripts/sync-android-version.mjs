@@ -43,8 +43,7 @@ if (server !== '0.0.0') {
   for (const [path, name] of [
     ['server/deploy/.env.example', 'PESACAST_VERSION'],
     ['server/deploy/install.sh', 'VERSION'],
-    ['docs/server/setup.md', 'VERSION'],
-    ['site/src/content/docs/server.md', 'VERSION'],
+    ['site/src/content/docs/server-other.md', 'VERSION'],
   ]) {
     const file = resolve(root, path);
     const text = readFileSync(file, 'utf8');

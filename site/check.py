@@ -10,7 +10,8 @@ Checks the built site in site/dist, which is what gets published.
 - every page has structured data that names its own address, and a picture of its own for shared links;
 - the sitemap has every page, and nothing else;
 - no line of code in the docs is longer than 80 characters;
-- the code samples are the same as in docs/server/integrate.md.
+- the code samples are the same as in docs/server/integrate.md;
+- the files for apt and dnf have the same signing key.
 """
 import json
 import re
@@ -245,6 +246,13 @@ for page in ("webhook", "api"):
     for language, sample in re.findall(r"^```(js|python|php) .*?\n(.*?)^```", text, re.M | re.S):
         if f"```{language}\n{sample}```" not in guide:
             fail(f"docs/{page}", f"the {language} sample differs from docs/server/integrate.md")
+
+# apt gets the key inside its file, and dnf gets it beside its own.
+key = (ROOT / "pesacast.asc").read_text(encoding="utf-8")
+if "".join(f" {line or '.'}\n" for line in key.splitlines()) not in (ROOT / "pesacast.sources").read_text(encoding="utf-8"):
+    fail("pesacast.sources", "has another key than pesacast.asc")
+if f"gpgkey={HOME}/pesacast.asc\n" not in (ROOT / "pesacast.repo").read_text(encoding="utf-8"):
+    fail("pesacast.repo", "does not use pesacast.asc")
 
 if problems:
     print("\n".join(problems))

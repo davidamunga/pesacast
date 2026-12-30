@@ -1,0 +1,7 @@
+# PesaCast server, for dnf. https://pesacast.com/docs/server
+[pesacast]
+name=PesaCast
+baseurl=https://dl.cloudsmith.io/public/davidamunga/pesacast-server/rpm/any-distro/any-version/$basearch
+gpgkey=https://pesacast.com/pesacast.asc
+gpgcheck=1
+repo_gpgcheck=1

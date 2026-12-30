@@ -26,4 +26,4 @@ intro: Go through this list before real orders depend on it.
 
 - You copied a backup and `secret.key` to another computer, and keep the two apart.
 - Someone looks at **Payments** now and then, because it is where a paused webhook shows.
-- Someone knows how to [update it](/docs/server#update-it).
+- Someone knows how to [update it](/docs/server-care#update-it).

@@ -9,7 +9,7 @@ intro: Makes a server on a computer in the shop reachable from anywhere, without
 
 - A computer in the shop that is always on, with [Docker](https://docs.docker.com/get-started/get-docker/).
 - A domain name that is [on Cloudflare](https://developers.cloudflare.com/fundamentals/manage-domains/add-site/). The tunnel works on the free plan.
-- The two files from [Get the files](/docs/server#get-the-files).
+- The two files from [Get the files](/docs/server-other#get-the-files).
 
 If the shop's internet goes down, phones on mobile data can't reach the server. Each phone keeps up to 500 payments for 7 days, and sends them when it is back.
 
@@ -45,4 +45,4 @@ If the shop's internet goes down, phones on mobile data can't reach the server. 
 
 A quick tunnel (`trycloudflare.com`) is only for trying things. Its address changes each time.
 
-Next, [connect your first phone](/docs/server#connect-your-first-phone).
+Next, [open the setup link](/docs/server#3-open-the-link). `docker compose logs server` shows it.

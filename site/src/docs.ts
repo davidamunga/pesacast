@@ -4,7 +4,7 @@ import { APK } from "./links";
 /** The docs menu, in reading order. Each name is a file in src/content/docs. */
 const groups: [string, string[]][] = [
   ["Start here", ["index", "choose", "daraja", "try-it"]],
-  ["Set up", ["phone", "desktop", "server", "cloudflare-tunnel"]],
+  ["Set up", ["phone", "desktop", "server", "server-care", "server-other", "cloudflare-tunnel"]],
   ["Build", ["webhook", "from-the-phone", "api", "api-reference", "ai-assistant", "go-live"]],
   ["Help", ["troubleshooting"]],
 ];
@@ -36,6 +36,7 @@ export function plain(doc: Doc, site: URL) {
   const body = doc
     .body!.replace(/^(```\w+) .*$/gm, "$1")
     .replace(/^!\[.*\n+/gm, "")
+    .replace(/<a id="[^"]*"><\/a>\n*/g, "")
     .replace(/\]\((\/docs\/[a-z-]+)(#[a-z0-9-]+)?\)/g, (_, path, part) => `](${new URL(path, site).href}.md${part ?? ""})`)
     .replace(/\]\((\/[^)]*)\)/g, (_, path) => `](${new URL(path, site).href})`);
   const links = buttons(doc).map(([words, to]) => `[${words}](${new URL(to, site).href})\n\n`).join("");

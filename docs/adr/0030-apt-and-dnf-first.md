@@ -1,6 +1,6 @@
 # ADR-0030: Put apt and dnf first in the server guide
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-0031](0031-server-guide-in-three-steps.md) replaces the part about comparing the fingerprint
 - **Date:** 2026-12-30
 
 ## Context

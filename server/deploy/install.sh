@@ -2,7 +2,7 @@
 # Installs a PesaCast server on Linux, and looks after it later as the command `pesacast`.
 # How and why: docs/server/setup.md and docs/adr/0028-server-installer.md
 #
-#   sudo sh install.sh pay.example.co.ke
+#   sh install.sh pay.example.co.ke
 #
 # The .deb and .rpm packages have it too, as /usr/bin/pesacast. There apt or dnf puts the files in place.
 #
@@ -30,11 +30,14 @@ MARK='# Made by the PesaCast installer'
 PACKAGE=/usr/bin/pesacast
 PACKAGED=no
 SELF=$(readlink -f "$0" 2>/dev/null) || SELF=
-INSTALL='sudo sh install.sh'
+# The commands in our messages start with sudo only for who uses it. A small Debian does not have it.
+SUDO='sudo '
+if [ "$(id -u)" = 0 ] && [ -z "${SUDO_USER:-}" ]; then SUDO=''; fi
+INSTALL="${SUDO}sh install.sh"
 if [ "$SELF" = "$PACKAGE" ]; then
   PACKAGED=yes
   PROGRAM=/usr/bin/pesacast-server
-  INSTALL='sudo pesacast install'
+  INSTALL="${SUDO}pesacast install"
 fi
 
 usage() {
@@ -130,7 +133,7 @@ load() {
   [ -f "$CONF" ] || die "PesaCast was not installed with this script." "How to install it: $GUIDE"
   MODE=$(setting "$CONF" MODE)
   [ "$PACKAGED$MODE" != yesdocker ] ||
-    die "PesaCast runs here with Docker, so this package does nothing. Remove the package, and use: sudo $HELPER"
+    die "PesaCast runs here with Docker, so this package does nothing. Remove the package, and use: ${SUDO}$HELPER"
   PROXY=$(setting "$CONF" PROXY)
   ADDRESS=$(setting "$CONF" ADDRESS)
   PORT=$(setting "$CONF" PORT)
@@ -465,7 +468,7 @@ EOF
     return
   fi
   if [ ! -f "$SETTINGS" ]; then
-    printf '%s\n' "$MARK. After a change: sudo systemctl restart pesacast" \
+    printf '%s\n' "$MARK. After a change: systemctl restart pesacast" \
       "# All settings: https://github.com/davidamunga/pesacast/blob/main/server/README.md#settings" >"$SETTINGS"
   fi
   chown root:pesacast "$SETTINGS"
@@ -556,13 +559,13 @@ update_package() { # the version that runs now
   back_up_first
   if ! put_package "$want"; then
     put_package "$1" || true
-    die "The package of version $want could not be installed. See: sudo pesacast status"
+    die "The package of version $want could not be installed. See: ${SUDO}pesacast status"
   fi
   if ! wait_until_healthy; then
     show_problem
     warn "Version $want did not start. Going back to $1."
     put_package "$1" || die "Version $1 could not be put back. Install its package yourself: $GUIDE#install-it"
-    wait_until_healthy || die "Version $1 does not start either. See: sudo pesacast logs"
+    wait_until_healthy || die "Version $1 does not start either. See: ${SUDO}pesacast logs"
     die "Version $1 runs again. No payments were lost."
   fi
   ok "PesaCast $want runs. Phones send what came in meanwhile"
@@ -594,7 +597,7 @@ after_package() {
 
 how_to_go_back() {
   before=$(setting "$CONF" PREVIOUS)
-  [ "$PACKAGED" = no ] || [ -z "$before" ] || say "      To go back to the version before: sudo pesacast update $before"
+  [ "$PACKAGED" = no ] || [ -z "$before" ] || say "      To go back to the version before: ${SUDO}pesacast update $before"
 }
 
 fetch_program() {
@@ -618,7 +621,7 @@ check_proxy() {
   case $PROXY in
     nginx)
       have nginx || die "nginx is not installed on this server. If it runs in a container, use --proxy none."
-      nginx -t >/dev/null 2>&1 || die "nginx has a mistake in its own settings already. Run: sudo nginx -t" "Nothing was changed."
+      nginx -t >/dev/null 2>&1 || die "nginx has a mistake in its own settings already. Run: ${SUDO}nginx -t" "Nothing was changed."
       other=$(nginx -T 2>/dev/null | awk -v name="$ADDRESS" -v ours=/pesacast.conf: '
         /^# configuration file / { file = $4 }
         index(file, ours) == 0 {
@@ -633,7 +636,7 @@ check_proxy() {
       [ -z "$other" ] || die "nginx already has a site for $ADDRESS, in $other" "Remove it, or use another address. Nothing was changed."
       if have getenforce && [ "$(getenforce)" = Enforcing ] && [ "$(getsebool httpd_can_network_connect 2>/dev/null)" != "httpd_can_network_connect --> on" ]; then
         die "SELinux does not let nginx pass visitors on to other programs. Allow it, and run this again:" "" \
-          "  sudo setsebool -P httpd_can_network_connect 1" "" "It counts for all sites in nginx. Nothing was changed."
+          "  ${SUDO}setsebool -P httpd_can_network_connect 1" "" "It counts for all sites in nginx. Nothing was changed."
       fi
       ;;
     caddy)
@@ -661,7 +664,7 @@ add_nginx() {
   # Certbot has written the certificate into it already.
   if [ -n "$site" ] && [ -f "$site" ] && grep -q "server_name $ADDRESS;" "$site"; then
     sed -i "s|proxy_pass http://127.0.0.1:[0-9]*;|proxy_pass http://127.0.0.1:$PORT;|" "$site"
-    nginx -t >/dev/null 2>&1 || die "nginx does not accept $site any more. Run: sudo nginx -t"
+    nginx -t >/dev/null 2>&1 || die "nginx does not accept $site any more. Run: ${SUDO}nginx -t"
     reload_nginx
   else
     v6=
@@ -764,7 +767,7 @@ remove_proxy() {
       certificate=$(setting "$CONF" CERTIFICATE)
       if [ -n "$site" ] && [ -f "$site" ]; then
         rm -f "$site"
-        if nginx -t >/dev/null 2>&1; then reload_nginx || true; else warn "nginx has a mistake in its settings: sudo nginx -t"; fi
+        if nginx -t >/dev/null 2>&1; then reload_nginx || true; else warn "nginx has a mistake in its settings: ${SUDO}nginx -t"; fi
         ok "nginx no longer has a site for PesaCast"
       fi
       if [ -n "$certificate" ] && have certbot; then
@@ -843,9 +846,9 @@ install_pesacast() {
   if [ -f "$CONF" ]; then
     asked_mode=$MODE asked_proxy=$PROXY asked_port=$PORT asked_address=$ADDRESS
     load
-    [ "$ADDRESS" = "$asked_address" ] || die "PesaCast is already installed here, at $ADDRESS." "To change that: sudo pesacast address $asked_address"
+    [ "$ADDRESS" = "$asked_address" ] || die "PesaCast is already installed here, at $ADDRESS." "To change that: ${SUDO}pesacast address $asked_address"
     [ "${asked_mode:-$MODE} ${asked_proxy:-$PROXY}" = "$MODE $PROXY" ] ||
-      die "PesaCast is already installed here in another way ($MODE, $PROXY)." "Uninstall it first. Your payments stay: sudo pesacast uninstall"
+      die "PesaCast is already installed here in another way ($MODE, $PROXY)." "Uninstall it first. Your payments stay: ${SUDO}pesacast uninstall"
     PORT=${asked_port:-$PORT}
     installed=$(setting "$CONF" VERSION)
     at_least "$VERSION" "${installed:-0}" || die "Version $installed is installed, which is newer than this installer ($VERSION)."
@@ -905,7 +908,7 @@ install_pesacast() {
   if ! wait_until_healthy; then
     show_problem
     die "PesaCast was installed, but it did not start. The reason should be above." \
-      "Run the installer again after you correct it, or remove it: sudo pesacast uninstall"
+      "Run the installer again after you correct it, or remove it: ${SUDO}pesacast uninstall"
   fi
   set_setting "$CONF" VERSION "$VERSION"
   ok "PesaCast runs, and starts again with the server"
@@ -926,7 +929,7 @@ install_pesacast() {
     say "First connect your web server or tunnel to http://127.0.0.1:$PORT. How: $GUIDE#beside-another-web-server"
   fi
   say ""
-  say "To see how it is doing: sudo pesacast status"
+  say "To see how it is doing: ${SUDO}pesacast status"
   say "To see everything else it can do: pesacast help"
 }
 
@@ -936,7 +939,7 @@ show_status() {
   problem() { bad=1; warn "$@"; }
   version=$(setting "$CONF" VERSION)
   say "${BOLD}PesaCast $version at https://$ADDRESS${PLAIN} ($MODE, $PROXY)"
-  if server health >/dev/null 2>&1; then ok "The server and its database answer"; else problem "The server does not answer. See: sudo pesacast logs"; how_to_go_back; fi
+  if server health >/dev/null 2>&1; then ok "The server and its database answer"; else problem "The server does not answer. See: ${SUDO}pesacast logs"; how_to_go_back; fi
   if [ "$PROXY" != none ]; then
     if reaches_https; then
       ends=$(curl -sv -m 20 -o /dev/null --resolve "$ADDRESS:443:127.0.0.1" "https://$ADDRESS/healthz" 2>&1 | sed -n 's/^\* *expire date: //p')
@@ -963,7 +966,7 @@ show_status() {
   elif at_least "$version" "$newest"; then
     ok "This is the newest version"
   else
-    say "      Version $newest is out. To update: sudo pesacast update"
+    say "      Version $newest is out. To update: ${SUDO}pesacast update"
   fi
   return $bad
 }
@@ -1002,7 +1005,7 @@ back_up_first() {
   elif server backup >/dev/null 2>&1; then
     ok "Made a backup"
   elif server health >/dev/null 2>&1; then
-    die "Could not make a backup first, so nothing was changed. See: sudo pesacast logs"
+    die "Could not make a backup first, so nothing was changed. See: ${SUDO}pesacast logs"
   else
     warn "The version that is here now does not run, so it could not make a backup."
   fi
@@ -1041,7 +1044,7 @@ finish_update() { # the version that runs now
       mv -f "$PROGRAM.new" "$PROGRAM"
     fi
     start || true
-    wait_until_healthy || die "Version $1 does not start either. See: sudo pesacast logs"
+    wait_until_healthy || die "Version $1 does not start either. See: ${SUDO}pesacast logs"
     die "Version $1 runs again. No payments were lost."
   fi
   install_helper
@@ -1092,7 +1095,7 @@ restore() {
     esac
     shift
   done
-  [ -n "$file" ] || die "Which backup? Like: sudo pesacast restore pesacast-2026-12-29-0300.db"
+  [ -n "$file" ] || die "Which backup? Like: ${SUDO}pesacast restore pesacast-2026-12-29-0300.db"
   for f in "$file" "$key"; do
     case $f in */*) [ -f "$f" ] || die "There is no file $f" ;; esac
   done
@@ -1134,7 +1137,7 @@ change_address() {
   load
   old=$ADDRESS
   ADDRESS=${1:-}
-  [ -n "$ADDRESS" ] || die "Which address? Like: sudo pesacast address pay.example.co.ke"
+  [ -n "$ADDRESS" ] || die "Which address? Like: ${SUDO}pesacast address pay.example.co.ke"
   check_address "$ADDRESS"
   [ "$ADDRESS" != "$old" ] || die "That is the address already."
   SKIP_DNS=${SKIP_DNS:-no}
@@ -1278,7 +1281,7 @@ main() {
     install)
       [ -n "$ADDRESS" ] || die "Which address? Like: $INSTALL pay.example.co.ke"
       [ "$PACKAGED" = yes ] || ! package_is_installed ||
-        die "PesaCast is here as a package already. Go on with it: sudo pesacast install $ADDRESS"
+        die "PesaCast is here as a package already. Go on with it: ${SUDO}pesacast install $ADDRESS"
       install_pesacast
       ;;
     status) show_status ;;
