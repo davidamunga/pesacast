@@ -18,14 +18,17 @@ The server is one program that needs nothing beside it, except something that ad
 5. **It uses the web server that is there.** If nginx or Caddy has ports 80 and 443, it adds one site to it, checks the result, and takes it out if the web server refuses. For anything else it stops before it changes something.
 6. **Payments are never deleted by surprise.** Uninstalling keeps them, also with apt or dnf, even `apt purge`. Resetting moves them aside, and deleting them needs the address typed in a terminal.
 7. **People download the script from a release and then run it,** not from our website into a shell. The script and `pesacast update` check every other file against the release's `SHA256SUMS`.
-8. **Nobody has to run our script.** The guide has the steps by hand, and the tests run them from the guide.
+8. **The same packages also go to Cloudsmith,** so that apt and dnf can find and update them. It is free for open source, signs its lists of packages, and serves both kinds. Our release proves who it is with a short-lived token from GitHub, so there is no key to steal. It is off until the account exists, and the guide names it only after that: whoever registers a name that our guide already uses could give people their own package. The checked download stays first in the guide.
+9. **Nobody has to run our script.** The guide has the steps by hand, and the tests run them from the guide.
 
 ## Alternatives considered
 
 - **Only Docker.** Works everywhere, but it is the largest thing to install, and a proxy on the server needs extra settings to reach it. It stays for those who prefer it, and for tunnels.
 - **Install Caddy beside the server.** A second service and package source, for what the server can do in a few lines.
 - **`curl https://pesacast.com/install.sh | sudo sh`.** Shorter. But whoever takes over the website, or its Cloudflare token, would have root on every new server.
-- **Our own apt and dnf repository.** Updates would come with the rest of the system. But we would host it for good and guard its signing key, and whoever takes that key has root on every server that uses it. Can come later.
+- **Our own apt and dnf repository, on pesacast.com.** We would guard its signing key for good, and whoever takes that key has root on every server that uses it.
+- **The openSUSE Build Service.** Free too, but it builds the packages itself, so they would not be the ones that GitHub vouches for.
+- **The collections of Debian and Fedora.** The most trusted, with rules and reviews that suit a project that changes less.
 - **Sign the packages with our own GPG key.** The same key to guard, and apt does not check a signature on a package that is installed from a file.
 - **Check the proof on the server too.** `gh` wants a GitHub sign-in, which does not belong on a server.
 - **Set up Apache, Traefik and others too.** Each has many ways to be set up, and a wrong guess breaks somebody's website. The guide says what they need.
@@ -38,5 +41,7 @@ The server is one program that needs nothing beside it, except something that ad
 - With HTTPS of its own, Go's TLS code faces the internet directly. Security fixes in Go need a release of ours.
 - Let's Encrypt allows few failures an hour. The installer checks the DNS first, and the server waits longer after each failure.
 - Port 80 sends browsers to `https`, and refuses everything else, because the phone deletes a payment that is redirected.
+- Whoever installs from Cloudsmith trusts it, and our account there, in place of GitHub's proof. Its address is theirs, because our own domain needs a paid plan.
+- `apt upgrade` also updates PesaCast, and cannot go back by itself, because apt does not allow that while it runs. The package then says that the server does not start, and gives the one command that goes back.
 - The packages, the script, Docker and the steps by hand must all keep working, and the names of the release files are now a contract with every installed `pesacast` command.
 - Going back after an update keeps the new database, so migrations must only add ([ADR-0019](0019-server-storage.md)).

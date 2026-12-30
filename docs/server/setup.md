@@ -234,7 +234,7 @@ The server never updates by itself. [What changed](https://github.com/davidamung
 sudo pesacast update
 ```
 
-It makes a backup, checks the download against the release's checksums, and goes back if the new version doesn't start. To check the proof as well, download the new package as in [Install it](#install-it), and install it over the old one with `apt` or `dnf`. That way it doesn't go back by itself.
+It makes a backup, checks the download against the release's checksums, and goes back if the new version doesn't start. To check the proof as well, download the new package as in [Install it](#install-it), and install it over the old one with `apt` or `dnf`. That way it doesn't go back by itself: if the new version doesn't start, `sudo pesacast status` shows the command that goes back.
 
 Phones keep their payments during the few seconds that it is off, and send them after it.
 

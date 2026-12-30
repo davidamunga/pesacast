@@ -123,3 +123,31 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
 | `internal/api/` | Where every request enters, the admin's `/api`, and `/v1` for other people's scripts. Described in [pesacast-server.yaml](../docs/openapi/pesacast-server.yaml) |
 | `ui/` | The admin's pages: React, built into the binary by `ui.go`. Only `src/components/ui/` may use ui-sdk, which is beta |
 | `deploy/` | Dockerfile, and the Compose file that people install with. `COMPOSE_PROFILES` chooses Caddy, Cloudflare Tunnel and Postgres |
+
+## Publish the packages on Cloudsmith
+
+*Release server* puts the `.deb` and `.rpm` files on GitHub. It also puts them on [Cloudsmith](https://cloudsmith.com), for apt and dnf, once this is done. See [ADR-0028](../docs/adr/0028-server-installer.md).
+
+1. Make an account, and a workspace named `pesacast`.
+2. Under **Repositories**, make one named `server`. Turn on **Broadcast**, choose **Open source** and the MIT license, and give the address of this repository.
+3. Under **Accounts**, then **Services**, make a service named `release-server`. In the repository's access settings, let it write there, and nowhere else.
+4. In the workspace's settings, under **Authentication**, then **OpenID Connect**, make a provider for that service:
+
+   | Field | Value |
+   |---|---|
+   | Provider URL | `https://token.actions.githubusercontent.com` |
+   | Claim `repository` | `davidamunga/pesacast` |
+   | Claim `job_workflow_ref` | `davidamunga/pesacast/.github/workflows/release-server.yml@refs/heads/main` |
+
+   Without the claims, any project on GitHub could publish there.
+5. In this repository on GitHub, under **Settings**, **Secrets and variables**, **Actions**, **Variables**, add these. None of them is secret:
+
+   | Variable | Value |
+   |---|---|
+   | `CLOUDSMITH_WORKSPACE` | `pesacast` |
+   | `CLOUDSMITH_REPOSITORY` | `server` |
+   | `CLOUDSMITH_SERVICE` | the service's slug, as Cloudsmith shows it |
+
+6. Run *Release server*. Then add the repository to the guide, with the commands and the key's fingerprint that Cloudsmith shows under **Set Me Up**, and credit Cloudsmith for the free hosting, as [its rules](https://docs.cloudsmith.com/resources/open-source-hosting-policy) ask.
+
+**Do not put its address in the guide before the account is yours.** Someone else could register the name and give people their own package.

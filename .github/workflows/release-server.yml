@@ -14,6 +14,8 @@ jobs:
   image:
     name: Publish the image
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     permissions:
       contents: write # the tag and the release
       packages: write # the image
@@ -138,3 +140,33 @@ jobs:
           make_latest: "false"
           files: /tmp/release/*
           fail_on_unmatched_files: true
+
+  # Puts the packages where apt and dnf find them. server/README.md says how to set it up. Until then,
+  # these variables are empty and this does not run. If it fails, run only this job again.
+  packages:
+    name: Publish the packages
+    needs: image
+    if: vars.CLOUDSMITH_WORKSPACE != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      attestations: read
+      id-token: write # Cloudsmith trusts this workflow, so there is no key to keep
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PLACE: ${{ vars.CLOUDSMITH_WORKSPACE }}/${{ vars.CLOUDSMITH_REPOSITORY }}/any-distro/any-version
+    steps:
+      # Only what was released, and only with its proof.
+      - run: |
+          mkdir packages
+          gh release download "${{ needs.image.outputs.tag }}" -R "$GITHUB_REPOSITORY" -D packages -p '*.deb' -p '*.rpm'
+          for file in packages/*; do gh attestation verify "$file" -R "$GITHUB_REPOSITORY"; done
+      # By its commit, because it can publish in our name. This is v3.5.1.
+      - uses: cloudsmith-io/cloudsmith-cli-action@588ab68e633b5d891e63f9135ec265c053f2fedf
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_WORKSPACE }}
+          oidc-service-slug: ${{ vars.CLOUDSMITH_SERVICE }}
+          verify-auth: "true"
+      - run: |
+          for file in packages/*.deb; do cloudsmith push deb "$PLACE" "$file" --republish; done
+          for file in packages/*.rpm; do cloudsmith push rpm "$PLACE" "$file" --republish; done
