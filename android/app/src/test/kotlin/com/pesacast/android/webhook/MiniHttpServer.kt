@@ -18,18 +18,21 @@ class MiniHttpServer(private val handler: (path: String, headers: Map<String, St
     @Volatile var responseBody: String = ""
     val port: Int get() = socket.localPort
 
-    init {
-        thread(isDaemon = true, name = "mini-http") {
-            while (running) {
-                val client = try { socket.accept() } catch (_: Exception) { break }
-                thread(isDaemon = true) { serve(client) }
-            }
+    private val accepting = thread(isDaemon = true, name = "mini-http") {
+        while (running) {
+            val client = try { socket.accept() } catch (_: Exception) { break }
+            if (running) thread(isDaemon = true) { serve(client) } else client.close()
         }
     }
 
+    /**
+     * After this, nothing is answered. On Linux a closed socket can still take one connection until
+     * the thread waiting in accept() has woken up, so wait for that thread.
+     */
     fun stop() {
         running = false
         socket.close()
+        accepting.join(5_000)
     }
 
     private fun serve(client: Socket) {
