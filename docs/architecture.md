@@ -36,6 +36,7 @@ flowchart LR
 | `transport/BleTransport` | GATT peripheral: advertise, accept central, chunked notify |
 | `transport/WifiTransport` | WebSocket server, encrypted handshake keyed by the pairing token, mDNS registration (found by the desktop's `discovery.rs`) |
 | `webhook/` (`Servers`, `WebhookDelivery`, `WebhookQueue`, `WebhookSigner`) | Optional phone-to-server push to up to 5 servers, each with its own settings, queue and sender: HTTPS only, persisted queue, backoff, HMAC signature, secrets encrypted with the Keystore. See [ADR-0013](adr/0013-phone-webhook-delivery.md) and [ADR-0034](adr/0034-several-servers-on-the-phone.md) |
+| `updates/` (`UpdateCheck`) | Asks GitHub for a newer version when the app is opened, and offers its file. See [ADR-0035](adr/0035-android-app-checks-for-updates.md) |
 | `setup/` (`SetupChecklist`, `ProvisionActivity`) | Setup, one step at a time, ending with a test, and provisioning from a computer over `adb`. See [ADR-0015](adr/0015-setup-checklist-and-provisioning.md) and [ADR-0017](adr/0017-destinations-and-setup-screens.md) |
 | `service/MirrorService` | Foreground service that keeps transports running; `BootReceiver` restarts it |
 | `ui/` | Payments and Destinations tabs; screens for a payment, a destination, adding a computer or server, and this phone's health |
@@ -75,6 +76,7 @@ flowchart LR
 - **Browser → server's admin:** an owner signs in with email and password. Whoever can run commands on the server can become the owner. See [ADR-0021](adr/0021-server-sign-in.md).
 - **Server → people's webhooks (optional):** HTTPS, always signed, no redirects, and never to the server's own network unless a setting allows it. Money going out and balances only if the owner chose them.
 - **People's scripts → server's `/v1`:** an API key that can only read, and only what the owner chose. Browsers are refused. See [ADR-0023](adr/0023-server-webhooks-and-api.md).
+- **Phone → GitHub:** once a day when the app is opened, only to hear of a newer version. The same request for everyone; can be turned off. See [ADR-0035](adr/0035-android-app-checks-for-updates.md).
 - **Desktop → local tools:** loopback only, browser origins refused. See [ADR-0006](adr/0006-local-broadcast-rejects-browser-origins.md).
 - **Desktop → webhook:** user-configured URL and bearer token; sends transactions off-device by the user's choice.
 

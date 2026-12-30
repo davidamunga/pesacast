@@ -289,7 +289,7 @@
     <!-- This phone -->
     <string name="this_phone_title">This phone</string>
     <string name="this_phone_row">Check this phone</string>
-    <string name="this_phone_row_detail">SMS access, battery, sound and dark mode</string>
+    <string name="this_phone_row_detail">SMS access, battery, sound, dark mode and updates</string>
     <string name="check_sms_ok">Reads M-PESA messages</string>
     <string name="check_sms_ok_detail">SMS permission is on</string>
     <string name="check_sms_off">Can\'t read M-PESA messages</string>
@@ -326,6 +326,18 @@
     <string name="this_phone_look_light">Light</string>
     <string name="this_phone_look_dark">Dark</string>
     <string name="this_phone_look_note">Automatic follows this phone\'s own setting.</string>
+    <string name="update_heading">Version</string>
+    <string name="update_title">PesaCast %1$s is out</string>
+    <string name="update_body">Download it, then open the file to install it. Your payments and settings stay.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Not now</string>
+    <string name="update_found">PesaCast %1$s is out. Your payments and settings stay when you install it.</string>
+    <string name="update_none">This is the newest version. Checked %1$s.</string>
+    <string name="update_failed">Couldn\'t reach GitHub. Try again later.</string>
+    <string name="update_look">Check for a new version</string>
+    <string name="update_looking">Checking…</string>
+    <string name="update_switch">Tell me about new versions</string>
+    <string name="update_note">When you open the app, it asks GitHub once a day. Nothing about you or your payments is sent.</string>
     <string name="this_phone_setup">Go through setup again</string>
     <string name="this_phone_version">PesaCast %1$s</string>
 

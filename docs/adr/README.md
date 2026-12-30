@@ -36,3 +36,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0032](0032-docker-only.md) | Set the server up with Docker only, and back up either database | Accepted |
 | [0033](0033-server-checks-for-updates.md) | Let the server ask GitHub for a newer version | Accepted |
 | [0034](0034-several-servers-on-the-phone.md) | Send payments from the phone to several servers | Accepted |
+| [0035](0035-android-app-checks-for-updates.md) | Let the Android app ask GitHub for a newer version | Accepted |
