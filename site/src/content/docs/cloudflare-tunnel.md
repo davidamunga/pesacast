@@ -9,7 +9,6 @@ intro: Makes a server on a computer in the shop reachable from anywhere, without
 
 - A computer in the shop that is always on, with [Docker](https://docs.docker.com/get-started/get-docker/).
 - A domain name that is [on Cloudflare](https://developers.cloudflare.com/fundamentals/manage-domains/add-site/). The tunnel works on the free plan.
-- The two files from [Get the files](/docs/server-other#get-the-files).
 
 If the shop's internet goes down, phones on mobile data can't reach the server. Each phone keeps up to 500 payments for 7 days, and sends them when it is back.
 
@@ -17,18 +16,17 @@ If the shop's internet goes down, phones on mobile data can't reach the server. 
 
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Networking**, then **Tunnels**, and select **Create Tunnel**. Name it `pesacast`.
 2. Choose **Docker**. From the command it shows, copy only the long text that starts with `eyJ`. Don't run the command.
-3. Open `.env` in a text editor and fill in:
+3. Do [step 2](/docs/server#2-install-it) of the guide, but don't start it yet. Then open `.env` in a text editor, change one line and add one:
 
    ```bash title=".env"
-   PESACAST_DOMAIN=pay.example.co.ke
-   COMPOSE_PROFILES=tunnel
+   COMPOSE_PROFILES=tunnel,postgres
    TUNNEL_TOKEN=eyJ...
    ```
 
 4. Start it. The tunnel's page at Cloudflare soon says that it is healthy.
 
    ```bash
-   docker compose up -d
+   docker compose up -d --wait
    ```
 
 > **Keep the tunnel token secret.** Whoever has it can receive your payments in place of your server.

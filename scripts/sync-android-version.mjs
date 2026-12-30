@@ -42,8 +42,7 @@ const server = JSON.parse(readFileSync(resolve(root, 'server/package.json'), 'ut
 if (server !== '0.0.0') {
   for (const [path, name] of [
     ['server/deploy/.env.example', 'PESACAST_VERSION'],
-    ['server/deploy/install.sh', 'VERSION'],
-    ['site/src/content/docs/server-other.md', 'VERSION'],
+    ['site/src/content/docs/server.md', 'PESACAST_VERSION'],
   ]) {
     const file = resolve(root, path);
     const text = readFileSync(file, 'utf8');

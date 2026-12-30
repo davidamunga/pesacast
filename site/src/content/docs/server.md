@@ -1,7 +1,7 @@
 ---
 title: Server
 search: Self-hosted server for M-PESA payments
-description: Set up your own PesaCast server on Linux in three steps. It gets M-PESA payments from all your phones and shows them in a browser.
+description: Set up your own PesaCast server with Docker in three steps. It gets M-PESA payments from all your phones and shows them in a browser.
 intro: Your own server gets the payments from all your phones and shows them in a browser. Three steps set it up.
 ---
 
@@ -15,36 +15,37 @@ Where you manage your domain, add an `A` record, like `pay.example.co.ke`, with 
 
 ## 2. Install it
 
-Paste this on your server:
-
-**Ubuntu or Debian:**
+PesaCast runs in [Docker](https://docs.docker.com/engine/install/). If your server doesn't have it, this installs it:
 
 ```bash
-cd /etc/apt/sources.list.d
-curl -fsSLO https://pesacast.com/pesacast.sources
-apt update
-apt install -y pesacast-server
+curl -fsSL https://get.docker.com | sh
 ```
 
-**AlmaLinux, Rocky, Red Hat or Fedora:**
+Then paste this, with your own address in place of `pay.example.co.ke`:
 
 ```bash
-cd /etc/yum.repos.d
-curl -fsSLO https://pesacast.com/pesacast.repo
-dnf install -y pesacast-server
+mkdir -p pesacast && cd pesacast
+curl -fsSLO https://pesacast.com/compose.yaml
+cat > .env <<END
+PESACAST_DOMAIN=pay.example.co.ke
+PESACAST_VERSION=0.2.1
+COMPOSE_PROFILES=domain,postgres
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+END
 ```
 
-When that is done, start the setup, with your own address:
+And start it:
 
 ```bash
-pesacast install pay.example.co.ke
+docker compose up -d --wait
+docker compose logs server
 ```
 
-It asks before it changes anything, and sets up `https` for you.
+That is PesaCast, its Postgres database, and `https` with a certificate that renews itself. To use a Postgres that you already have, see [your own Postgres](/docs/server-other#your-own-postgres).
 
 ## 3. Open the link
 
-At the end it prints a link. Open it and make your account. Then press **Add number**, and follow the page to [connect your phone](/docs/phone).
+The last command shows a link. Open it and make your account. Then press **Add number**, and follow the page to [connect your phone](/docs/phone).
 
 Send yourself a small payment. It shows on **Payments**. Payments to a till or paybill don't show yet.
 
@@ -52,11 +53,14 @@ Send yourself a small payment. It shows on **Payments**. Payments to a till or p
 
 ## If it doesn't work
 
-Run `pesacast status`. It says what is wrong. Most often the name doesn't point to the server yet, or the company you rent from blocks ports 80 and 443. When you have corrected it, run `pesacast install` with your address again. There is [more help](/docs/troubleshooting#the-server).
+- **`permission denied`, or curl can't write its output:** run `sudo -i`, then start step 2 again.
+- **The page doesn't open:** run `docker compose logs caddy`. Most often the name doesn't point to the server yet, or the company you rent from blocks ports 80 and 443.
+- **A port is already in use:** nginx or something else is on the server. See [beside another web server](/docs/server-other#beside-another-web-server).
+
+There is [more help](/docs/troubleshooting#the-server).
 
 ## Something else?
 
-- <a id="beside-another-web-server"></a>**nginx or Caddy is on the server already:** the same steps work. For Apache and others, see [another web server](/docs/server-other#beside-another-web-server).
-- <a id="other-ways-to-install"></a>**You want Docker, or to check everything yourself:** see [other ways to install](/docs/server-other).
 - **It runs on a computer in the shop:** use [Cloudflare Tunnel](/docs/cloudflare-tunnel).
-- <a id="move-from-docker-compose"></a>**You have PesaCast with Docker Compose:** see [how to move](/docs/server-other#move-from-docker-compose).
+- <a id="other-ways-to-install"></a><a id="beside-another-web-server"></a>**You have nginx, or a Postgres of your own:** see [other setups](/docs/server-other).
+- <a id="move-from-docker-compose"></a>**You installed it before with `apt`, `dnf` or the script:** see [how to move](/docs/server-other#move-from-the-package).

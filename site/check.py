@@ -247,13 +247,6 @@ for page in ("webhook", "api"):
         if f"```{language}\n{sample}```" not in guide:
             fail(f"docs/{page}", f"the {language} sample differs from docs/server/integrate.md")
 
-# apt gets the key inside its file, and dnf gets it beside its own.
-key = (ROOT / "pesacast.asc").read_text(encoding="utf-8")
-if "".join(f" {line or '.'}\n" for line in key.splitlines()) not in (ROOT / "pesacast.sources").read_text(encoding="utf-8"):
-    fail("pesacast.sources", "has another key than pesacast.asc")
-if f"gpgkey={HOME}/pesacast.asc\n" not in (ROOT / "pesacast.repo").read_text(encoding="utf-8"):
-    fail("pesacast.repo", "does not use pesacast.asc")
-
 if problems:
     print("\n".join(problems))
     sys.exit(1)

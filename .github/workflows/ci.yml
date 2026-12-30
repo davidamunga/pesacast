@@ -119,29 +119,14 @@ jobs:
       - run: go test -race ./...
         env:
           PESACAST_TEST_POSTGRES_URL: postgres://postgres@localhost:5432/postgres
-      - run: docker build -f server/deploy/Dockerfile .
-        working-directory: .
-      # The Compose file as the setup guide has people use it, in each of its ways.
-      - run: sh ./test-compose.sh
 
-  server-install:
-    name: Server installer (Debian, Ubuntu, AlmaLinux)
+  server-docker:
+    name: Server setup with Docker
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-      - run: pnpm install --frozen-lockfile
-      - run: shellcheck -S warning server/deploy/install.sh server/deploy/package/*.sh server/test-install.sh server/test-install/steps.sh
-      - run: pnpm --filter pesacast-server build:ui
-      - run: pnpm --filter pesacast-server test:install
+      - run: shellcheck -S warning server/test-docker.sh
+      - run: bash server/test-docker.sh
 
   server-ui:
     name: Server pages (lint, types, browser tests)

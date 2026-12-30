@@ -1,4 +1,4 @@
-# A PesaCast server. How to set it up: docs/server/setup.md
+# A PesaCast server. How to set it up: https://pesacast.com/docs/server
 # What runs besides the server is chosen with COMPOSE_PROFILES in the .env file next to this one.
 name: pesacast
 
@@ -8,7 +8,8 @@ services:
     restart: unless-stopped
     environment:
       PESACAST_PUBLIC_URL: https://${PESACAST_DOMAIN:?Set PESACAST_DOMAIN in the .env file}
-      PESACAST_DATABASE_URL: ${PESACAST_DATABASE_URL:-}
+      # Your own Postgres, or the one below if it has a password, or else SQLite in the data folder.
+      PESACAST_DATABASE_URL: ${PESACAST_DATABASE_URL:-${POSTGRES_PASSWORD:+postgres://pesacast:${POSTGRES_PASSWORD}@postgres:5432/pesacast}}
       PESACAST_ALLOW_PRIVATE_WEBHOOKS: ${PESACAST_ALLOW_PRIVATE_WEBHOOKS:-false}
       # Caddy or Cloudflare says where each visitor comes from. Nothing else can reach the server,
       # and Docker gives them an address in one of these ranges.
@@ -48,7 +49,7 @@ services:
     depends_on:
       - server
 
-  # "postgres": a Postgres of its own, in place of SQLite.
+  # "postgres": the database. Leave it out if you have a Postgres somewhere else.
   postgres:
     profiles: [postgres]
     image: postgres:17-alpine
@@ -73,6 +74,6 @@ configs:
       }
 
 volumes:
-  data: # the database, its backups, and the key that protects its secrets
+  data: # the key that protects secrets, the backups, and without Postgres also the database
   caddy: # certificates
   postgres:

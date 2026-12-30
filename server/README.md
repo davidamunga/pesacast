@@ -11,11 +11,11 @@ The self-hosted server: receives payments from phones, stores them and passes th
 
 ## Run it with Docker
 
-Follow the [setup guide](../docs/server/setup.md). PesaCast installs from a `.deb` or `.rpm` package or with a script, and has the `pesacast` command to look after it. The commands below are for Docker by hand. To build the image from this repository instead:
+Follow the [setup guide](https://pesacast.com/docs/server). It runs the server, Postgres, and Caddy for HTTPS. To build the image from this repository instead:
 
 ```bash
 cd server/deploy
-cp .env.example .env     # then set PESACAST_DOMAIN in it
+cp .env.example .env     # then set PESACAST_DOMAIN and POSTGRES_PASSWORD in it
 docker compose -f compose.yaml -f compose.source.yaml up -d --build
 ```
 
@@ -27,7 +27,7 @@ docker compose exec server pesacast-server number add --business "Mama Njeri Sto
 
 ## Back up and restore
 
-Every night at 3 AM the server copies its SQLite database into the `backups` folder of its data. It keeps one for each of the last 7 days that has one. A computer that was off at 3 AM makes it when it is on again. **Settings** shows them, and downloads one after you give your password. On the server:
+Every night at 3 AM the server copies its database into the `backups` folder of its data. Each copy is one SQLite file, also with Postgres, and can be restored into either. It keeps one for each of the last 7 days that has one. A computer that was off at 3 AM makes it when it is on again. **Settings** shows them, and downloads one after you give your password. On the server:
 
 ```bash
 docker compose exec server pesacast-server backup      # make one now, and say where it is
@@ -38,7 +38,6 @@ docker compose cp server:/data/secret.key .            # the key: once, and keep
 - **Copy them to another computer.** Backups on the same disk do not help when that disk breaks.
 - **A backup holds every payment**, with names and amounts, but not the key.
 - **Without `secret.key` you keep your payments**, but every phone has to be connected again.
-- **With Postgres** the server makes no backups. Use `pg_dump`, or your provider's backups. You still need the key.
 
 To restore, stop the server, put a backup in place, and start it again:
 
@@ -57,10 +56,10 @@ docker compose run --rm --user 0 -v "$PWD:/from:ro" server restore /from/pesacas
 If the key is lost, use `--new-key` in place of `--key /from/secret.key`. Webhooks then need a new signing secret too.
 
 - The restored server needs the same domain, or every phone needs the new address.
-- What was there before moves to a `before-restore-…` folder in the data. **Payments that came after the backup are only there.** The phones do not send them again.
+- What was there before moves to a `before-restore-…` folder in the data, or with Postgres to a schema named `before_restore_…`. **Payments that came after the backup are only there.** The phones do not send them again.
 - Webhooks are paused, so that old payments are not sent again without you knowing. Look at each one and start it.
 - API keys are removed, because one that you removed after the backup would work again. Make new ones.
-- With Postgres you restore with its own tools, and none of the above happens by itself: pause the webhooks, and check the keys, sessions and phones. A script that has read further than the backup gets the error `after_too_high`, and starts again from 0.
+- With your own Postgres, the user in `PESACAST_DATABASE_URL` must be allowed to make schemas. If you restore with its own tools instead, none of the above happens by itself: pause the webhooks, and check the keys, sessions and phones. A script that has read further than the backup gets the error `after_too_high`, and starts again from 0.
 - Everyone has to sign in again. A phone that was replaced after the backup is connected again, so replace it once more.
 
 ## Getting in
@@ -81,10 +80,10 @@ Each link works once, within 24 hours, and a new one replaces the last. See [ADR
 | `PESACAST_LISTEN` | `127.0.0.1:8080`, or `:8080` in Docker | It speaks plain HTTP. Put a proxy that adds HTTPS in front |
 | `PESACAST_PUBLIC_URL` | The one entered in **Settings** | Where phones reach it, like `https://pay.example.co.ke`. The Compose file sets it from `PESACAST_DOMAIN` |
 | `PESACAST_DATA_DIR` | `data`, or `/data` in Docker | Database, key and lock. A local disk, not a network share |
-| `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…` |
+| `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…`. The Compose file sets it to its own Postgres when `POSTGRES_PASSWORD` is there |
 | `PESACAST_SECRET_KEY_FILE` | `secret.key` in the data folder | Made at first start |
 | `PESACAST_TRUSTED_PROXIES` | | Addresses or ranges of proxies that are not on this computer, like `172.16.0.0/12`. Set in the Compose file |
-| `PESACAST_HTTPS` | `false` | `true` also serves the public address on ports 443 and 80, with a certificate from Let's Encrypt that it renews. Not with a proxy in front. The installer sets it |
+| `PESACAST_HTTPS` | `false` | `true` also serves the public address on ports 443 and 80, with a certificate from Let's Encrypt that it renews. Not with a proxy in front, and not with the Compose file, which has Caddy |
 | `PESACAST_ACME_DIRECTORY` | Let's Encrypt | Another place to get that certificate, for tests |
 | `PESACAST_ALLOW_PRIVATE_WEBHOOKS` | `false` | `true` lets webhooks go to this computer and its network, like a till system in the shop |
 
@@ -96,7 +95,7 @@ Messages are kept as they came for 30 days, to look into problems. Payments are 
 pnpm --filter pesacast-server dev             # run it on 127.0.0.1:8080, data in server/data/
 pnpm --filter pesacast-server test            # SQLite only
 pnpm --filter pesacast-server test:postgres   # SQLite and a temporary Postgres; needs initdb
-pnpm --filter pesacast-server test:install    # the installer in Linux containers; needs Docker and build:ui
+pnpm --filter pesacast-server test:docker     # the setup guide in Docker, with Postgres and Caddy
 pnpm --filter pesacast-server lint
 pnpm --filter pesacast-server build           # server/bin/pesacast-server, with the pages in it
 
@@ -123,31 +122,3 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
 | `internal/api/` | Where every request enters, the admin's `/api`, and `/v1` for other people's scripts. Described in [pesacast-server.yaml](../docs/openapi/pesacast-server.yaml) |
 | `ui/` | The admin's pages: React, built into the binary by `ui.go`. Only `src/components/ui/` may use ui-sdk, which is beta |
 | `deploy/` | Dockerfile, and the Compose file that people install with. `COMPOSE_PROFILES` chooses Caddy, Cloudflare Tunnel and Postgres |
-
-## Publish the packages on Cloudsmith
-
-*Release server* puts the `.deb` and `.rpm` files on GitHub. It also puts them on [Cloudsmith](https://cloudsmith.com), for [apt and dnf](https://pesacast.com/docs/server). This is how that was set up. See [ADR-0028](../docs/adr/0028-server-installer.md).
-
-1. Make an account. The workspace is `davidamunga`.
-2. Under **Repositories**, make one named `pesacast-server`. In the same form, turn on **Broadcast**, choose **Open source** and the MIT license, and give the address of this repository.
-3. Under **Accounts**, then **Services**, make a service named `release-server`. In the repository's access settings, let it write there, and nowhere else.
-4. In the workspace's settings, under **Authentication**, then **OpenID Connect**, make a provider for that service:
-
-   | Field | Value |
-   |---|---|
-   | Provider URL | `https://token.actions.githubusercontent.com` |
-   | Claim `repository` | `davidamunga/pesacast` |
-   | Claim `job_workflow_ref` | `davidamunga/pesacast/.github/workflows/release-server.yml@refs/heads/main` |
-
-   Without the claims, any project on GitHub could publish there.
-5. In this repository on GitHub, under **Settings**, **Secrets and variables**, **Actions**, **Variables**, add these. None of them is secret:
-
-   | Variable | Value |
-   |---|---|
-   | `CLOUDSMITH_WORKSPACE` | `davidamunga` |
-   | `CLOUDSMITH_REPOSITORY` | `pesacast-server` |
-   | `CLOUDSMITH_SERVICE` | the service's slug, as Cloudsmith shows it |
-
-6. Run *Release server*. The repository's address and the key's fingerprint are in `pesacast.sources`, `pesacast.repo` and `pesacast.asc` in `site/public/`, and the fingerprint is in `site/src/content/docs/server-other.md`. If Cloudsmith makes a new key, change them all, and say so in the changelog, because every server that uses the repository has to get it.
-
-The guide credits Cloudsmith for the free hosting, as [its rules](https://docs.cloudsmith.com/resources/open-source-hosting-policy) ask. **Never give up the account or its name while the guide uses it.** Someone else could register the name and offer their own package there.

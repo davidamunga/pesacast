@@ -1,67 +1,83 @@
 ---
 title: Look after your server
 search: Back up and update a PesaCast server
-description: The commands to back up, update, move, reset and remove your own PesaCast server.
+description: How to back up, restore, update, move and remove your own PesaCast server.
 intro: Copy the backups, and update now and then. These are the commands for that.
 ---
 
+Run the commands in the folder with your `compose.yaml`. If you followed the guide, that is `cd pesacast`.
+
 ## Back it up
 
-Every night at 3 AM the server backs up its database. **Settings** shows the backups. They are on the same disk, so they don't help when that disk breaks. Copy them often: a payment that came after your last copy is lost with the disk.
+Every night at 3 AM the server backs up its database, and keeps the last 7. They are on the same disk, so they don't help when that disk breaks. Copy them often: a payment that came after your last copy is lost with the disk.
 
-Run these on **your own computer**. The first makes a backup and copies it, and the second copies the key that belongs to it:
+**The easy way:** open **Settings** and press **Download**. Then copy the key that belongs to the backups, once:
 
 ```bash
-SERVER=root@pay.example.co.ke
-ssh $SERVER pesacast backup - > pesacast.db
-ssh $SERVER pesacast key > secret.key
+docker compose cp server:/data/secret.key .
 ```
 
-If you sign in under another name than `root`, use that name and put `sudo` before `pesacast`.
+**Keep the key on another computer, apart from the backups.** Without it you keep your payments, but every phone and webhook has to be connected again.
 
-**Copy the key once, and keep it apart from the backups.** Without it you keep your payments, but every phone and webhook has to be connected again.
-
-To put a backup back, copy the two files to the server and run:
+To make a backup now, and copy all of them out of Docker:
 
 ```bash
-pesacast restore ./pesacast.db --key ./secret.key
+docker compose exec server pesacast-server backup
+docker compose cp server:/data/backups .
+```
+
+A backup is one file, the same with Postgres and with SQLite.
+
+## Put a backup back
+
+Stop the server, restore, and start it again. This uses a backup that the server still has:
+
+```bash
+docker compose stop server
+docker compose run --rm server restore pesacast-2026-12-29-0300.db
+docker compose up -d --wait
+```
+
+**On a new server,** do [step 2](/docs/server#2-install-it) without starting it. Put your backup and `secret.key` in the folder, and use this in the middle:
+
+```bash
+docker compose run --rm --user 0 -v "$PWD:/from:ro" server \
+  restore /from/pesacast-2026-12-29-0300.db --key /from/secret.key
 ```
 
 What was there before is moved aside, not deleted. [What else changes](https://github.com/davidamunga/pesacast/blob/main/server/README.md#back-up-and-restore) when you restore.
 
 ## Update it
 
-The server doesn't look for updates itself. [What changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md) says if a version needs anything special.
+The server doesn't look for updates itself. [What changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md) says if a version needs anything special. Set the new version in `.env`, then:
 
 ```bash
-pesacast update
+docker compose pull
+docker compose up -d --wait
 ```
 
-It makes a backup, checks the download against the release's checksums, and goes back if the new version doesn't start. `apt upgrade` or `dnf upgrade` also updates PesaCast, with the rest of the server. That way it doesn't go back by itself: if the new version doesn't start, `pesacast status` shows the command that goes back.
+If the update changes the database, the server makes a backup first. Phones keep their payments during the few seconds that it is off, and send them after it.
 
-To check GitHub's proof for each update, [check the package yourself](/docs/server-other#check-the-package-yourself) and install it over the old one.
-
-Phones keep their payments during the few seconds that it is off, and send them after it.
+To go back, set the old version again and [restore](#put-a-backup-back) the backup from before the update.
 
 ## All commands
 
 | Command | What it does |
 |---|---|
-| `pesacast status` | Shows what runs, and what needs attention |
-| `pesacast logs` | Shows what the server says |
-| `pesacast update` | Makes a backup and updates. Goes back by itself if the new version doesn't start |
-| `pesacast backup` | Makes a backup now |
-| `pesacast restore <file>` | Puts a backup back |
-| `pesacast setup-link` | Prints a new link to make the first account |
-| `pesacast reset-owner` | Prints a link that sets a new password for the owner |
-| `pesacast address <name>` | Moves to another address |
-| `pesacast reset` | Starts again with no data |
-| `pesacast uninstall` | Removes PesaCast |
+| `docker compose ps` | Shows what runs |
+| `docker compose logs -f server` | Shows what the server says |
+| `docker compose restart server` | Starts it again |
+| `docker compose exec server pesacast-server setup-link` | Prints a new link to make the first account |
+| `docker compose exec server pesacast-server reset-owner` | Prints a link that sets a new password for the owner |
 
-## Reset or remove it
+**To move to another address,** change `PESACAST_DOMAIN` in `.env` and run `docker compose up -d`. Every phone needs the new address.
 
-- **Start again:** `pesacast reset` gives you an empty PesaCast. The old data goes to a folder that it names, and you delete that yourself.
-- **Remove it, and keep the payments:** `pesacast uninstall`. Install it again later, and they are back. Removing the package with `apt` or `dnf` does the same.
-- **Remove everything:** `pesacast uninstall --delete-data` also deletes every payment, backup and key on the server. It asks you to type the address first.
+## Remove it
 
-Removing it also takes its site and certificate out of nginx or Caddy, and closes the ports that it opened in the firewall. Certbot stays if it was installed.
+```bash
+docker compose down
+```
+
+This keeps your payments. `docker compose up -d` brings them back.
+
+**`docker compose down -v` deletes every payment, the backups and the key.** Copy them first.

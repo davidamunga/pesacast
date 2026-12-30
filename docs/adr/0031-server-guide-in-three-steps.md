@@ -1,6 +1,6 @@
 # ADR-0031: Set the server up in three steps, with the package settings on our website
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-0032](0032-docker-and-postgres-first.md) replaces point 2, about the packages. The three steps stay
 - **Date:** 2026-12-30
 
 ## Context

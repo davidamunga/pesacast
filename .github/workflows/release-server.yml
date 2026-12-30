@@ -14,8 +14,6 @@ jobs:
   image:
     name: Publish the image
     runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.version.outputs.tag }}
     permissions:
       contents: write # the tag and the release
       packages: write # the image
@@ -39,7 +37,7 @@ jobs:
             exit 1
           fi
           grep -qx "PESACAST_VERSION=$VERSION" server/deploy/.env.example
-          grep -qx "VERSION=$VERSION" server/deploy/install.sh
+          grep -qx "PESACAST_VERSION=$VERSION" site/src/content/docs/server.md
           {
             echo "version=$VERSION"
             echo "minor=${VERSION%.*}"
@@ -74,48 +72,17 @@ jobs:
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
             org.opencontainers.image.licenses=MIT
 
-      # The same programs as in the image, for the installer.
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: server/deploy/Dockerfile
-          target: program
-          platforms: linux/amd64,linux/arm64
-          build-args: VERSION=${{ steps.version.outputs.version }}
-          outputs: type=local,dest=/tmp/programs
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-
-      # The names that server/deploy/install.sh and the guide ask for.
       - name: Collect the downloads
         run: |
           mkdir /tmp/release
-          for arch in amd64 arm64; do
-            install -m 755 "/tmp/programs/linux_$arch/pesacast-server" "/tmp/release/pesacast-server-linux-$arch"
-            sh server/deploy/package/package.sh "${{ steps.version.outputs.version }}" "$arch" \
-              "/tmp/release/pesacast-server-linux-$arch" deploy/install.sh /tmp/release
-          done
-          /tmp/release/pesacast-server-linux-amd64 version | grep -F " ${{ steps.version.outputs.version }} "
-          sudo dpkg -i /tmp/release/*_amd64.deb
-          pesacast-server version | grep -F " ${{ steps.version.outputs.version }} "
-          pesacast help | grep -F "sudo pesacast install"
-          cp server/deploy/install.sh server/deploy/compose.yaml server/deploy/pesacast.service /tmp/release/
+          docker run --rm "$IMAGE:${{ steps.version.outputs.version }}" version | grep -F " ${{ steps.version.outputs.version }} "
+          cp server/deploy/compose.yaml /tmp/release/
           cp server/deploy/.env.example /tmp/release/env.example
           cd /tmp/release && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS .
 
       - uses: actions/attest-build-provenance@v4
         with:
           subject-path: /tmp/release/*
-
-      # What the guide tells people to run. If it does not work, there is no release.
-      - name: Check the proof of each download
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for file in /tmp/release/*; do gh attestation verify "$file" -R "$GITHUB_REPOSITORY"; done
 
       - uses: actions/attest-build-provenance@v4
         with:
@@ -127,7 +94,7 @@ jobs:
         run: |
           awk -v v="${{ steps.version.outputs.version }}" \
             '/^## /{ if (found) exit; found = ($2 == v); next } found' server/CHANGELOG.md > /tmp/notes.md
-          printf '\nHow to update: https://github.com/%s/blob/main/docs/server/setup.md#update-it\n' "$GITHUB_REPOSITORY" >> /tmp/notes.md
+          printf '\nHow to update: https://pesacast.com/docs/server-care#update-it\n' >> /tmp/notes.md
 
       # Never the "latest" release: the desktop app looks for its updates there, and the phone setup
       # script for the Android app.
@@ -140,33 +107,3 @@ jobs:
           make_latest: "false"
           files: /tmp/release/*
           fail_on_unmatched_files: true
-
-  # Puts the packages where apt and dnf find them. server/README.md says how to set it up. Until then,
-  # these variables are empty and this does not run. If it fails, run only this job again.
-  packages:
-    name: Publish the packages
-    needs: image
-    if: vars.CLOUDSMITH_WORKSPACE != ''
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      attestations: read
-      id-token: write # Cloudsmith trusts this workflow, so there is no key to keep
-    env:
-      GH_TOKEN: ${{ github.token }}
-      PLACE: ${{ vars.CLOUDSMITH_WORKSPACE }}/${{ vars.CLOUDSMITH_REPOSITORY }}/any-distro/any-version
-    steps:
-      # Only what was released, and only with its proof.
-      - run: |
-          mkdir packages
-          gh release download "${{ needs.image.outputs.tag }}" -R "$GITHUB_REPOSITORY" -D packages -p '*.deb' -p '*.rpm'
-          for file in packages/*; do gh attestation verify "$file" -R "$GITHUB_REPOSITORY"; done
-      # By its commit, because it can publish in our name. This is v3.5.1.
-      - uses: cloudsmith-io/cloudsmith-cli-action@588ab68e633b5d891e63f9135ec265c053f2fedf
-        with:
-          oidc-namespace: ${{ vars.CLOUDSMITH_WORKSPACE }}
-          oidc-service-slug: ${{ vars.CLOUDSMITH_SERVICE }}
-          verify-auth: "true"
-      - run: |
-          for file in packages/*.deb; do cloudsmith push deb "$PLACE" "$file" --republish; done
-          for file in packages/*.rpm; do cloudsmith push rpm "$PLACE" "$file" --republish; done

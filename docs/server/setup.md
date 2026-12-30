@@ -5,13 +5,11 @@ The guide is on the website, in three steps: **[pesacast.com/docs/server](https:
 | Read | For |
 |---|---|
 | [Server](../../site/src/content/docs/server.md) | Setting it up |
-| [Look after your server](../../site/src/content/docs/server-care.md) | Backups, updates, and all commands |
-| [Other ways to install](../../site/src/content/docs/server-other.md) | Docker, by hand, or beside another web server |
+| [Look after your server](../../site/src/content/docs/server-care.md) | Backups, updates, and commands |
+| [Other setups](../../site/src/content/docs/server-other.md) | Your own Postgres, beside another web server, or moving from an earlier install |
 | [Cloudflare Tunnel](../../site/src/content/docs/cloudflare-tunnel.md) | A server on a computer in the shop |
 | [When something is wrong](../../site/src/content/docs/troubleshooting.md) | Finding out why |
 
 ## Update it
 
-```bash
-pesacast update
-```
+See [Look after your server](../../site/src/content/docs/server-care.md#update-it).
