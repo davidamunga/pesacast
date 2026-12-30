@@ -5,8 +5,6 @@ description: Install the PesaCast server with Docker, with a script or by hand, 
 intro: Most people don't need this page. The three steps on the Server page are enough.
 ---
 
-Run the commands for the server signed in as `root`.
-
 | You want | Do this |
 |---|---|
 | Docker | [The script](#with-the-script) with `--docker` |

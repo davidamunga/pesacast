@@ -15,13 +15,7 @@ Where you manage your domain, add an `A` record, like `pay.example.co.ke`, with 
 
 ## 2. Install it
 
-Sign in to your server as `root`:
-
-```bash
-ssh root@pay.example.co.ke
-```
-
-If it only lets you in under another name, run `sudo -i` once you are in. Then paste this:
+Paste this on your server:
 
 **Ubuntu or Debian:**
 

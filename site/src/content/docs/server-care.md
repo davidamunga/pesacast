@@ -5,8 +5,6 @@ description: The commands to back up, update, move, reset and remove your own Pe
 intro: Copy the backups, and update now and then. These are the commands for that.
 ---
 
-Run the commands on the server, signed in as `root`.
-
 ## Back it up
 
 Every night at 3 AM the server backs up its database. **Settings** shows the backups. They are on the same disk, so they don't help when that disk breaks. Copy them often: a payment that came after your last copy is lost with the disk.
