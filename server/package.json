@@ -1,7 +1,7 @@
 {
   "name": "pesacast-server",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "The self-hosted PesaCast server: Go, with a React admin inside. This file also gives Changesets a version to manage.",
   "type": "module",
   "scripts": {

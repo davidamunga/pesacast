@@ -1,5 +1,14 @@
 # pesacast-server
 
+## 0.3.0
+
+### Minor Changes
+
+- 022b6e2: Settings has an Appearance part. Choose light, dark or automatic, and give each business its own logo and color.
+- 022b6e2: Docker is now the only way to install the server, and it takes five short lines. Payments are in SQLite, or in [your own Postgres](https://pesacast.com/docs/server-database). Files from 0.2 in Docker keep working, and [the new one is simpler](https://github.com/davidamunga/pesacast/blob/main/docs/server/from-0.2.md#update-from-version-02-in-docker). **If you installed with apt, dnf or the script, you get no more updates until you [move to Docker](https://github.com/davidamunga/pesacast/blob/main/docs/server/from-0.2.md#move-from-the-package).**
+- 022b6e2: Postgres is backed up every night too. A backup can be restored into Postgres or SQLite, so you can [move from one to the other](https://pesacast.com/docs/server-database#change-the-database).
+- 022b6e2: **Settings** says when a newer version is out. The server asks GitHub every 6 hours, and you can check at once or turn it off.
+
 ## 0.2.1
 
 ### Patch Changes
