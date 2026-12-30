@@ -1,0 +1,232 @@
+package com.pesacast.android.webhook
+
+import com.google.gson.Gson
+import com.pesacast.android.model.MpesaTransaction
+import com.pesacast.android.payments.DeliveryState
+import com.pesacast.android.payments.Destination
+import com.pesacast.android.payments.NotSentReason
+import com.pesacast.android.payments.Payment
+import com.pesacast.android.payments.PaymentStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+
+/** Several servers side by side (ADR-0034), over real HTTP on loopback. */
+class ServersTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    /** A receiver that answers [code] and remembers which token each payment came with. */
+    private class Receiver(@Volatile var code: Int = 200) {
+        val tokens = CopyOnWriteArrayList<String?>()
+        val http = MiniHttpServer { _, headers, _ ->
+            tokens += headers.entries.firstOrNull { it.key.equals("Authorization", ignoreCase = true) }?.value
+            code
+        }
+        val url get() = "http://127.0.0.1:${http.port}/in/"
+    }
+
+    private object PlainCipher : SecretCipher {
+        override fun encrypt(plaintext: String) = "enc:$plaintext"
+        override fun decrypt(ciphertext: String) = ciphertext.removePrefix("enc:")
+    }
+
+    private val preferences = mutableMapOf<String, FakePreferences>()
+    private val receivers = mutableListOf<Receiver>()
+    private val scopes = mutableListOf<CoroutineScope>()
+    private val payments by lazy { PaymentStore(File(folder.root, "payments.json")) }
+
+    @After
+    fun tearDown() {
+        scopes.forEach { it.cancel() }
+        receivers.forEach { it.http.stop() }
+    }
+
+    private fun receiver(code: Int = 200) = Receiver(code).also { receivers += it }
+
+    /** Calling this again is what a restart of the app does. */
+    private fun servers(): Servers {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also { scopes += it }
+        return Servers(
+            preferences = { name -> preferences.getOrPut(name) { FakePreferences() } },
+            files = folder.root,
+            cipher = PlainCipher,
+            poster = UrlConnectionPoster(connectTimeoutMs = 1_000, readTimeoutMs = 1_000),
+            scope = scope,
+            payments = payments,
+            deviceId = { "dev-1" },
+            validateUrl = { null },
+        )
+    }
+
+    private fun restart(): Servers {
+        scopes.forEach { it.cancel() }
+        return servers()
+    }
+
+    private fun Servers.addOn(name: String, url: String, token: String = "tok-$name") =
+        add(name, url, token, "")!!.also { it.settings.markVerified(); it.settings.enabled = true }
+
+    private val txn = MpesaTransaction(
+        direction = "received", amount = 100.0, from = "JANE", ref = "A", time = "2026-12-29T10:55:00+03:00", balance = 1.0,
+    )
+    private val key = Payment.keyOf(txn)
+
+    private fun Servers.send() {
+        val on = all.value.filter { it.settings.enabled }
+        payments.add(txn, null, on.mapTo(mutableSetOf()) { it.destination })
+        on.forEach { it.delivery.enqueue(Gson().toJson(txn)) }
+    }
+
+    private fun stateAt(server: Server) = payments.find(key)?.deliveries?.get(server.destination)
+
+    private fun eventually(message: String, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!condition() && System.currentTimeMillis() < deadline) Thread.sleep(20)
+        assertTrue(message, condition())
+    }
+
+    @Test
+    fun `the server from before the update keeps its settings, switch and waiting payments`() {
+        val receiver = receiver()
+        val old = WebhookSettings(preferences.getOrPut("pesacast_webhook") { FakePreferences() }, PlainCipher)
+        old.url = receiver.url
+        old.token = "old-token"
+        old.markVerified()
+        old.enabled = true
+        WebhookQueue(File(folder.root, "webhook-queue.json")).add(QueuedWebhook("i", key, Gson().toJson(txn), System.currentTimeMillis()))
+        payments.add(txn, null, setOf(Destination("Server")))
+
+        val servers = servers()
+        val server = servers.all.value.single()
+        assertEquals(Servers.FIRST, server.id)
+        assertTrue(server.settings.enabled && server.settings.canEnable())
+        assertTrue("without a name, the host is shown", server.settings.label.startsWith("127.0.0.1"))
+        servers.kick()
+        eventually("the waiting payment is sent") { stateAt(server)?.state == DeliveryState.Sent }
+        assertEquals(listOf("Bearer old-token"), receiver.tokens.toList())
+    }
+
+    @Test
+    fun `every server that is on gets the payment, each with its own token`() {
+        val till = receiver()
+        val books = receiver()
+        val off = receiver()
+        val servers = servers()
+        val a = servers.addOn("Till", till.url)
+        val b = servers.addOn("Books", books.url)
+        servers.addOn("Off", off.url).settings.enabled = false
+        servers.send()
+        eventually("both sent") { stateAt(a)?.state == DeliveryState.Sent && stateAt(b)?.state == DeliveryState.Sent }
+        assertEquals(listOf("Bearer tok-Till"), till.tokens.toList())
+        assertEquals(listOf("Bearer tok-Books"), books.tokens.toList())
+        assertTrue(off.tokens.isEmpty())
+    }
+
+    @Test
+    fun `a server that is down or refuses the token does not hold up another one`() {
+        val servers = servers()
+        val down = servers.addOn("Down", receiver(500).url)
+        val refusing = servers.addOn("Refusing", receiver(401).url)
+        val good = servers.addOn("Good", receiver().url)
+        servers.send()
+        eventually("the good one got it") { stateAt(good)?.state == DeliveryState.Sent }
+        eventually("the refusing one is paused") { refusing.delivery.status.value.paused }
+        eventually("the other keeps trying") { down.delivery.status.value.nextTryAt != null }
+        assertEquals(DeliveryState.Waiting, stateAt(down)?.state)
+        assertNull(good.delivery.status.value.lastError)
+    }
+
+    @Test
+    fun `servers and what waits for each survive a restart`() {
+        val receiver = receiver(500)
+        val servers = servers()
+        val a = servers.addOn("Till", receiver.url)
+        servers.addOn("Books", receiver().url)
+        servers.send()
+        eventually("tried") { receiver.tokens.isNotEmpty() }
+
+        val again = restart()
+        assertEquals(listOf("Till", "Books"), again.all.value.map { it.settings.label })
+        assertEquals(1, again.find(a.id)!!.delivery.status.value.pending)
+        receiver.code = 200
+        again.kick()
+        eventually("sent after the restart") { stateAt(a)?.state == DeliveryState.Sent }
+    }
+
+    @Test
+    fun `removing a server drops only what was its own`() {
+        val servers = servers()
+        val gone = servers.addOn("Gone", receiver(500).url)
+        val kept = servers.addOn("Kept", receiver(500).url)
+        servers.send()
+        eventually("both tried") { listOf(gone, kept).all { it.delivery.status.value.failingSince != null } }
+        servers.remove(gone.id)
+
+        assertEquals(listOf(kept.id), servers.all.value.map { it.id })
+        assertEquals(NotSentReason.TurnedOff, stateAt(gone)?.reason)
+        assertEquals(DeliveryState.Waiting, stateAt(kept)?.state)
+        assertTrue("no address or token is left", preferences.getValue("pesacast_webhook_${gone.id}").all.isEmpty())
+        assertFalse(File(folder.root, "webhook-queue-${gone.id}.json").exists())
+        assertEquals(listOf(kept.id), restart().all.value.map { it.id })
+    }
+
+    @Test
+    fun `the first server stays removed, and a new one is not taken for it`() {
+        preferences["pesacast_webhook"] = FakePreferences().also { WebhookSettings(it, PlainCipher).url = "https://old.example" }
+        servers().remove(Servers.FIRST)
+        val again = servers()
+        assertTrue(again.all.value.isEmpty())
+        val new = again.add("", "https://new.example:8443/in/", "", "")!!
+        assertFalse(new.id == Servers.FIRST)
+        assertEquals("new.example:8443", new.settings.label)
+    }
+
+    @Test
+    fun `a new server is off until it is tested`() {
+        val server = servers().add("Till", "https://till.example", "t", "s")!!
+        assertFalse(server.settings.enabled)
+        assertFalse(server.settings.canEnable())
+    }
+
+    @Test
+    fun `there is room for five`() {
+        val servers = servers()
+        repeat(Servers.MAX) { assertNotNull(servers.add("$it", "https://$it.example", "", "")) }
+        assertFalse(servers.canAdd)
+        assertNull(servers.add("one more", "https://more.example", "", ""))
+        assertEquals(Servers.MAX, restart().all.value.size)
+    }
+
+    @Test
+    fun `the same address is another server only with another token`() {
+        val servers = servers()
+        val a = servers.add("Shop 1", "https://pay.example/in/", "one", "")!!
+        val b = servers.add("Shop 2", "https://pay.example/in/", "two", "")!!
+        assertEquals(a, servers.same("https://pay.example/in/ ", "one", exceptId = null))
+        assertNull("saving a server again is not a repeat", servers.same("https://pay.example/in/", "one", exceptId = a.id))
+        assertNull(servers.same("https://pay.example/in/", "three", exceptId = null))
+        // Settings from a computer change the one with the same token, or else the same address.
+        assertEquals(b, servers.withAddress("https://pay.example/in/", "two"))
+        assertEquals(a, servers.withAddress("https://pay.example/in/", "three"))
+        assertNull(servers.withAddress("https://other.example/in/", "one"))
+    }
+
+    @Test
+    fun `no servers is still a status`() = runBlocking {
+        assertTrue(servers().statuses().first().isEmpty())
+    }
+}

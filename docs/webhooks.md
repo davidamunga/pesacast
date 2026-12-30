@@ -126,7 +126,7 @@ ngrok http 3919
 cloudflared tunnel --url http://localhost:3919
 ```
 
-Put `https://<tunnel-host>/hook` as the address of **Your server** in the app's **Destinations** tab, enter the same token and secret, and press **Save and send test**. Sending is on once the test succeeds.
+Put `https://<tunnel-host>/hook` as the address of a server in the app's **Destinations** tab, under **Add a destination**, enter the same token and secret, and press **Save and send test**. Sending is on once the test succeeds.
 
 Troubleshooting:
 

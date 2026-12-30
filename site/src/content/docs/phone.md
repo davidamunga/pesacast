@@ -49,7 +49,7 @@ Open PesaCast. **Set up this phone** shows one step at a time, each with a butto
 - **Show that it's running.** A small notification stays on the phone while PesaCast works.
 - **Keep PesaCast awake.** Without this, payments may arrive late or not at all.
 - **Allow auto-start**, on phones whose maker has such a menu.
-- **Choose where payments go.** A computer, your server, both, or only this phone.
+- **Choose where payments go.** A computer, one or more servers, both, or only this phone.
 
 To see the steps again later, open **Destinations**, then **Check this phone**.
 

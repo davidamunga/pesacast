@@ -1,22 +1,18 @@
 package com.pesacast.android.webhook
 
-import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.pesacast.android.util.MigratingSecret
 import java.security.MessageDigest
 
 /**
- * Persisted webhook configuration. The token and signing secret are stored encrypted
- * ([SecretCipher]); the URL and switch are not secrets.
+ * Persisted configuration of one server. The token and signing secret are stored encrypted
+ * ([SecretCipher]); the name, URL and switch are not secrets.
  *
  * Enabling requires a successful test of the *current* values: [markVerified] stores a digest of
  * url|token|secret, and [canEnable] only returns true while it still matches (ADR-0013).
  */
-class WebhookSettings(context: Context, private val cipher: SecretCipher = KeystoreSecretCipher()) {
-
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences("pesacast_webhook", Context.MODE_PRIVATE)
+class WebhookSettings(private val prefs: SharedPreferences, private val cipher: SecretCipher) {
 
     private fun secret(key: String) = MigratingSecret(
         cipher = cipher,
@@ -39,6 +35,14 @@ class WebhookSettings(context: Context, private val cipher: SecretCipher = Keyst
         get() = prefs.getBoolean(KEY_ENABLED, false) && !credentialsUnreadable()
         set(value) = prefs.edit { putBoolean(KEY_ENABLED, value) }
 
+    /** What the user calls this server, which may be nothing. Never sent anywhere. */
+    var name: String
+        get() = prefs.getString(KEY_NAME, "").orEmpty()
+        set(value) = prefs.edit { putString(KEY_NAME, value.trim()) }
+
+    /** What the app calls this server: its name, or else the host in its address. */
+    val label: String get() = name.ifBlank { WebhookUrl.host(url) }
+
     var url: String
         get() = prefs.getString(KEY_URL, "").orEmpty()
         set(value) = prefs.edit { putString(KEY_URL, value.trim()) }
@@ -58,6 +62,19 @@ class WebhookSettings(context: Context, private val cipher: SecretCipher = Keyst
         return WebhookConfig(enabled, u, token.ifBlank { null }, secret.ifBlank { null })
     }
 
+    fun save(name: String, url: String, token: String, secret: String) {
+        this.name = name
+        this.url = url
+        this.token = token
+        this.secret = secret
+    }
+
+    fun clear() = prefs.edit { clear() }
+
+    /** True if these are the saved values, so a change of name alone needs no new test. */
+    fun matches(url: String, token: String, secret: String): Boolean =
+        this.url == url.trim() && this.token == token && this.secret == secret
+
     fun markVerified() = prefs.edit { putString(KEY_VERIFIED, digest()) }
 
     fun canEnable(): Boolean = url.isNotBlank() && prefs.getString(KEY_VERIFIED, null) == digest()
@@ -69,6 +86,7 @@ class WebhookSettings(context: Context, private val cipher: SecretCipher = Keyst
 
     private companion object {
         const val KEY_ENABLED = "enabled"
+        const val KEY_NAME = "name"
         const val KEY_URL = "url"
         const val KEY_TOKEN = "token_enc"
         const val KEY_SECRET = "secret_enc"

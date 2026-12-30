@@ -10,26 +10,29 @@ import com.pesacast.android.model.MpesaTransaction
 import com.pesacast.android.payments.Destination
 import com.pesacast.android.payments.NotSentReason
 import com.pesacast.android.payments.PaymentStore
+import com.pesacast.android.setup.ServerTest
 import com.pesacast.android.setup.TestReport
 import com.pesacast.android.util.PermissionPlan
 import com.pesacast.android.util.PreferencesManager
 import com.pesacast.android.webhook.DeviceId
+import com.pesacast.android.webhook.KeystoreSecretCipher
+import com.pesacast.android.webhook.Servers
 import com.pesacast.android.webhook.TestResult
 import com.pesacast.android.webhook.UrlConnectionPoster
 import com.pesacast.android.webhook.WebhookConfig
 import com.pesacast.android.webhook.WebhookDelivery
 import com.pesacast.android.webhook.WebhookPayload
-import com.pesacast.android.webhook.WebhookQueue
-import com.pesacast.android.webhook.WebhookSettings
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 private const val TAG = "TransportManager"
 
@@ -78,21 +81,18 @@ class TransportManager(private val context: Context) {
     val ble = BleTransport(context).also { it.listener = desktopListener }
     val wifi = WifiTransport(context).also { it.listener = desktopListener }
 
-    /** Optional HTTPS webhook sink, independent of the desktop transports (ADR-0013). */
-    val webhookSettings = WebhookSettings(context)
+    private val poster = UrlConnectionPoster()
     val deviceId = DeviceId(context)
-    val webhook = WebhookDelivery(
-        queue = WebhookQueue(
-            File(context.filesDir, "webhook-queue.json"),
-            onDiscarded = { payments.markNotSent(it.key, Destination.Server, NotSentReason.Expired) },
-        ),
-        config = ::currentWebhookConfig,
-        poster = UrlConnectionPoster(),
+
+    /** The user's own servers, independent of the desktop transports (ADR-0013, ADR-0034). */
+    val servers = Servers(
+        preferences = { context.getSharedPreferences(it, Context.MODE_PRIVATE) },
+        files = context.filesDir,
+        cipher = KeystoreSecretCipher(),
+        poster = poster,
         scope = scope,
-        onFinished = { key, accepted ->
-            if (accepted) payments.markSent(key, Destination.Server)
-            else payments.markNotSent(key, Destination.Server, NotSentReason.Refused)
-        },
+        payments = payments,
+        deviceId = deviceId::get,
     )
 
     /**
@@ -141,8 +141,8 @@ class TransportManager(private val context: Context) {
      */
     fun start() {
         if (prefs.mirroringEnabled) startDesktopLinks()
-        // Deliver anything left in the webhook queue from before a restart or reboot.
-        if (webhookSettings.enabled) webhook.kick()
+        // Deliver anything left in the queues from before a restart or reboot.
+        servers.kick()
     }
 
     private fun startDesktopLinks() {
@@ -208,64 +208,61 @@ class TransportManager(private val context: Context) {
         wifi.stop()
     }
 
-    /** One place that builds the webhook configuration, used by delivery and by the setup test. */
-    private fun currentWebhookConfig() = webhookSettings.config()?.copy(deviceId = deviceId.get())
-
-    // MARK: - Your server
+    // MARK: - Servers
 
     /**
-     * Tests [url] with these credentials and, only if that works, switches the server on with them
-     * (ADR-0013). A failed test changes nothing, so a typing mistake cannot stop a working server.
+     * Tests [url] with these credentials and, only if that works, saves them and switches the server
+     * on (ADR-0013). A failed test changes nothing, so a typing mistake cannot stop a working server.
+     * [id] is the server to change, or null to add one. Null if there is no room for another.
      * Blocking.
      */
-    fun saveServer(url: String, token: String, secret: String): TestResult {
+    fun saveServer(id: String?, name: String, url: String, token: String, secret: String): TestResult? {
+        val existing = servers.find(id)
+        if (existing == null && !servers.canAdd) return null
         val result = sendWebhookTest(WebhookConfig(true, url.trim(), token.ifBlank { null }, secret.ifBlank { null }))
         if (result is TestResult.Success) {
-            webhookSettings.url = url
-            webhookSettings.token = token
-            webhookSettings.secret = secret
-            webhookSettings.markVerified()
-            webhookSettings.enabled = true
-            webhook.settingsChanged()
+            existing?.settings?.save(name, url, token, secret)
+            val server = existing ?: servers.add(name, url, token, secret) ?: return null
+            server.settings.markVerified()
+            server.settings.enabled = true
+            server.delivery.settingsChanged()
         }
         return result
     }
 
     /** False (and unchanged) if the server cannot be switched on because its settings were never tested. */
-    fun setServerEnabled(enabled: Boolean): Boolean {
-        if (enabled && !webhookSettings.canEnable()) return false
-        webhookSettings.enabled = enabled
-        if (enabled) webhook.kick()
+    fun setServerEnabled(server: Destination, enabled: Boolean): Boolean {
+        val it = servers.find(server.id) ?: return true
+        if (enabled && !it.settings.canEnable()) return false
+        it.settings.enabled = enabled
+        if (enabled) it.delivery.kick()
         return true
-    }
-
-    /** Forgets the address and credentials, and drops what was waiting so no later server gets it. */
-    fun removeServer() {
-        webhookSettings.enabled = false
-        webhookSettings.url = ""
-        webhookSettings.token = ""
-        webhookSettings.secret = ""
-        webhook.discardAll()
-        payments.giveUp(Destination.Server, NotSentReason.TurnedOff)
     }
 
     // MARK: - Setup test
 
     /**
      * Sends a clearly labelled test to every destination that is on, or to [only] one of them, and
-     * reports each result (ADR-0015). Blocking: the server check is a network call, so call it off
-     * the main thread. The server gets a `"test": true` ping with no transaction; a connected desktop
+     * reports each result (ADR-0015). Blocking: the server checks are network calls, so call it off
+     * the main thread. A server gets a `"test": true` ping with no transaction; a connected desktop
      * gets the usual test transaction. Nothing is queued if no desktop is connected.
      */
     fun runTest(only: Destination? = null): TestReport {
-        val cfg = currentWebhookConfig()
-        val server = if (only != Destination.Desktop && webhookSettings.enabled && cfg != null) webhook.sendTest(cfg) else null
+        val tested = servers.all.value.filter { it.settings.enabled && (only == null || only == it.destination) }
+        // At the same time, so that one server that does not answer is waited for only once.
+        val answers = runBlocking {
+            tested.map { server ->
+                async(Dispatchers.IO) {
+                    server.settings.config()?.let { ServerTest(server.settings.label, sendWebhookTest(it)) }
+                }
+            }.awaitAll().filterNotNull()
+        }
 
-        val testDesktop = only != Destination.Server && prefs.mirroringEnabled
+        val testDesktop = (only == null || only == Destination.Desktop) && prefs.mirroringEnabled
         val desktops = if (testDesktop) (combinedState.value as? TransportState.Connected)?.deviceCount ?: 0 else 0
         if (desktops > 0) sendTransaction(MpesaTransaction.makeTest())
 
-        return TestReport(server, desktops, desktopExpected = testDesktop && (prefs.wifiEnabled || desktopInUse())).also {
+        return TestReport(answers, desktops, desktopExpected = testDesktop && (prefs.wifiEnabled || desktopInUse())).also {
             if (only == null && !it.nothingToTest) {
                 prefs.setupLastTestPassed = it.passed
                 prefs.setupLastTestAt = System.currentTimeMillis()
@@ -274,7 +271,8 @@ class TransportManager(private val context: Context) {
     }
 
     /** Sends the webhook connectivity check for a configuration that may not be saved yet. Blocking. */
-    fun sendWebhookTest(config: WebhookConfig): TestResult = webhook.sendTest(config.withDeviceIdIfMissing(deviceId.get()))
+    fun sendWebhookTest(config: WebhookConfig): TestResult =
+        WebhookDelivery.sendTest(config.withDeviceIdIfMissing(deviceId.get()), poster)
 
     // MARK: - Sending
 
@@ -284,29 +282,28 @@ class TransportManager(private val context: Context) {
      */
     fun deliver(txn: MpesaTransaction, phone: String?): Boolean {
         val mirror = prefs.mirroringEnabled
-        val server = webhookSettings.enabled
+        val on = servers.all.value.filter { it.settings.enabled }
         val isNew = payments.add(txn, phone, buildSet {
             if (desktopInUse()) add(Destination.Desktop)
-            if (server) add(Destination.Server)
+            on.forEach { add(it.destination) }
         })
         if (mirror) sendTransaction(txn)
-        // Persisted before this returns; the sender delivers it from the service process.
-        if (server) webhook.enqueue(Gson().toJson(txn))
+        // Persisted before this returns; each server's sender delivers it from the service process.
+        if (on.isNotEmpty()) Gson().toJson(txn).let { json -> on.forEach { it.delivery.enqueue(json) } }
         return isNew
     }
 
     /** Sends one saved payment to one destination again. Receivers drop repeats by reference and time. */
     fun resend(key: String, destination: Destination) {
         val txn = payments.find(key)?.txn ?: return
-        when (destination) {
-            Destination.Server -> if (webhookSettings.enabled) {
-                payments.markWaiting(key, destination)
-                webhook.enqueue(Gson().toJson(txn))
-            }
-            Destination.Desktop -> if (prefs.mirroringEnabled) {
-                payments.markWaiting(key, destination)
-                sendTransaction(txn)
-            }
+        if (destination == Destination.Desktop) {
+            if (!prefs.mirroringEnabled) return
+            payments.markWaiting(key, destination)
+            sendTransaction(txn)
+        } else {
+            val server = servers.find(destination.id)?.takeIf { it.settings.enabled } ?: return
+            payments.markWaiting(key, destination)
+            server.delivery.enqueue(Gson().toJson(txn))
         }
     }
 

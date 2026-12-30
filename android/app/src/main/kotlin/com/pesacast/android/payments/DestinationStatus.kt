@@ -48,7 +48,6 @@ data class ComputerStatus(val kind: ComputerKind, val lastSentAt: Long? = null, 
 }
 
 enum class ServerKind(val tone: Tone) {
-    NotSetUp(Tone.Ok),
     /** Android reset the storage that held the token or secret, so it is off until they are entered again. */
     CredentialsLost(Tone.Problem),
     Off(Tone.Ok),
@@ -62,7 +61,10 @@ enum class ServerKind(val tone: Tone) {
     Accepting(Tone.Ok),
 }
 
+/** One of the user's servers. [label] is what the app calls it. */
 data class ServerStatus(
+    val destination: Destination,
+    val label: String,
     val kind: ServerKind,
     val lastSentAt: Long? = null,
     val waiting: Int = 0,
@@ -70,18 +72,22 @@ data class ServerStatus(
     val nextTryAt: Long? = null,
     val error: String? = null,
 ) {
+    val off: Boolean get() = kind == ServerKind.Off || kind == ServerKind.CredentialsLost
+
     companion object {
         fun of(
-            setUp: Boolean,
+            destination: Destination,
+            label: String,
             credentialsUnreadable: Boolean,
             on: Boolean,
             webhook: WebhookStatus,
             payments: PaymentsState,
         ): ServerStatus {
-            val lastSent = payments.lastSentTo(Destination.Server)
+            val lastSent = payments.lastSentTo(destination)
             return ServerStatus(
+                destination = destination,
+                label = label,
                 kind = when {
-                    !setUp -> ServerKind.NotSetUp
                     credentialsUnreadable -> ServerKind.CredentialsLost
                     !on -> ServerKind.Off
                     webhook.paused -> ServerKind.Paused

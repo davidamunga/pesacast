@@ -48,6 +48,37 @@
                 style="@style/Text.Detail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:text="@string/server_name"
+                android:layout_marginTop="16dp"
+                android:labelFor="@id/name"
+                android:textColor="@color/text_primary"
+                app:fontFamily="@font/inter_bold"
+                android:textStyle="bold" />
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/nameBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:hintEnabled="false"
+                app:helperText="@string/server_name_help"
+                app:helperTextTextAppearance="@style/Text.Detail"
+                app:errorTextAppearance="@style/Text.Detail"
+                app:errorTextColor="@color/problem">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:importantForAutofill="no"
+                    android:inputType="textCapSentences"
+                    android:maxLength="40"
+                    android:maxLines="1"
+                    android:minHeight="52dp"
+                    android:textSize="16sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <TextView
+                style="@style/Text.Detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:text="@string/server_address"
                 android:layout_marginTop="16dp"
                 android:labelFor="@id/url"

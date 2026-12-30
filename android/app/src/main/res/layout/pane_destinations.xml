@@ -36,9 +36,11 @@
             <include
                 android:id="@+id/computer"
                 layout="@layout/item_destination" />
-            <include
-                android:id="@+id/server"
-                layout="@layout/item_destination" />
+            <LinearLayout
+                android:id="@+id/servers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
         </LinearLayout>
         <TextView
             style="@style/Text.Body"

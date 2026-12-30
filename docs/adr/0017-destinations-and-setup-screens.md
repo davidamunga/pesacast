@@ -1,6 +1,6 @@
 # ADR-0017: Treat the desktop and the server as destinations, and open setup one step at a time
 
-- **Status:** Accepted
+- **Status:** Accepted. Point 1 (one server) changed by [ADR-0034](0034-several-servers-on-the-phone.md)
 - **Date:** 2026-12-29
 
 ## Context

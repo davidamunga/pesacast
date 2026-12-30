@@ -6,6 +6,17 @@ import java.net.URI
 object WebhookUrl {
     private const val MAX_LENGTH = 2048
 
+    /** The host in [url], with its port if that is unusual. The whole text if it has none. */
+    fun host(url: String): String {
+        val uri = try {
+            URI(url.trim())
+        } catch (_: Exception) {
+            return url
+        }
+        val host = uri.host ?: return url
+        return if (uri.port > 0 && uri.port != 443) "$host:${uri.port}" else host
+    }
+
     /** Returns a user-facing problem, or null if [raw] is an acceptable webhook URL. */
     fun validate(raw: String): String? {
         val text = raw.trim()

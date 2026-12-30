@@ -53,6 +53,10 @@ class WebhookDeliveryTest {
         WebhookDelivery(queue, config, UrlConnectionPoster(connectTimeoutMs = 1_000, readTimeoutMs = 1_000), scope,
             validateUrl = { null }, backoffMs = backoff)
 
+    private fun sendTest() = WebhookDelivery.sendTest(
+        cfg, UrlConnectionPoster(connectTimeoutMs = 1_000, readTimeoutMs = 1_000), validateUrl = { null },
+    )
+
     private fun respondWith(vararg codes: Int) = synchronized(responses) { codes.forEach { responses.addLast(it) } }
 
     private fun eventually(message: String, condition: () -> Boolean) {
@@ -202,8 +206,7 @@ class WebhookDeliveryTest {
 
     @Test
     fun `send test posts an empty test payload and does not touch the queue`() {
-        val d = delivery()
-        val result = d.sendTest(cfg)
+        val result = sendTest()
         assertTrue(result is TestResult.Success)
         val body = JsonParser.parseString(String(received.single().body)).asJsonObject
         assertTrue(body["test"].asBoolean)
@@ -213,7 +216,7 @@ class WebhookDeliveryTest {
     @Test
     fun `send test reports a rejected credential`() {
         respondWith(401)
-        val result = delivery().sendTest(cfg)
+        val result = sendTest()
         assertTrue(result is TestResult.Failure)
         assertTrue((result as TestResult.Failure).message.contains("credentials"))
     }
@@ -222,7 +225,7 @@ class WebhookDeliveryTest {
     fun `send test reports a 403 as a refusal, not bad credentials, with the response hint`() {
         server.responseBody = "Blocked request. This host is not allowed.\nMore detail on line two."
         respondWith(403)
-        val result = delivery().sendTest(cfg) as TestResult.Failure
+        val result = sendTest() as TestResult.Failure
         assertTrue(result.message, result.message.startsWith("The server refused the request (HTTP 403)"))
         assertTrue(result.message.contains("Blocked request. This host is not allowed."))
         assertFalse(result.message.contains("credentials"))
@@ -241,8 +244,7 @@ class WebhookDeliveryTest {
 
     @Test
     fun `send test refuses a non https url with the real policy`() {
-        val d = WebhookDelivery(queue, { cfg }, UrlConnectionPoster(), scope)
-        val result = d.sendTest(cfg)
+        val result = WebhookDelivery.sendTest(cfg, UrlConnectionPoster())
         assertTrue(result is TestResult.Failure)
         assertTrue(received.isEmpty())
     }

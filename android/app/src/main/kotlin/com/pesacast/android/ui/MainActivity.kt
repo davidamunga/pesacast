@@ -75,7 +75,7 @@ class MainActivity : AppCompatActivity() {
             HomeKind.Unread -> open(UnreadActivity::class.java)
             HomeKind.NotDelivered -> status.paymentKey?.let(::openPayment)
             HomeKind.ServerCredentialsLost, HomeKind.ServerFailing ->
-                startActivity(DestinationActivity.intent(this, Destination.Server))
+                startActivity(DestinationActivity.intent(this, status.server ?: return))
             HomeKind.ComputerAway -> startActivity(DestinationActivity.intent(this, Destination.Desktop))
             HomeKind.PhoneOnly, HomeKind.SmsOff, HomeKind.Offline, HomeKind.Ready, HomeKind.Working ->
                 open(ThisPhoneActivity::class.java)

@@ -1,13 +1,37 @@
 package com.pesacast.android.payments
 
+import com.google.gson.TypeAdapter
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonWriter
 import com.pesacast.android.model.MpesaTransaction
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 
-/** Somewhere a payment can be sent from this phone. */
-enum class Destination { Desktop, Server }
+/**
+ * Somewhere a payment can be sent from this phone: [Desktop], which is every computer together, or
+ * one of the user's servers, by its id (ADR-0034). [id] is what the history file holds.
+ */
+data class Destination(val id: String) {
+    val isServer: Boolean get() = this != Desktop
+
+    /** Gson writes the key of a map with this. */
+    override fun toString() = id
+
+    /** For Gson, which would otherwise expect an object as the key of a map. */
+    class Adapter : TypeAdapter<Destination>() {
+        override fun write(out: JsonWriter, value: Destination) {
+            out.value(value.id)
+        }
+
+        override fun read(reader: JsonReader) = Destination(reader.nextString())
+    }
+
+    companion object {
+        val Desktop = Destination("Desktop")
+    }
+}
 
 enum class DeliveryState {
     /** Held on this phone; it goes out by itself when the destination can be reached. */

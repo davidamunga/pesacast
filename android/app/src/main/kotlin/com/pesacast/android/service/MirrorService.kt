@@ -103,7 +103,7 @@ class MirrorService : Service() {
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                transport.webhook.kick()
+                transport.servers.kick()
             }
         }
         try {

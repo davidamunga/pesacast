@@ -38,6 +38,8 @@ adb shell am start -n com.pesacast.android/.setup.ProvisionActivity --es webhook
 
 `webhook_token` and `webhook_secret` are optional. The phone then shows a screen with the **destination host in large letters** and asks you to tap **Save and test**. Nothing is saved or sent before that tap, and the webhook is only switched on if the test succeeds.
 
+If the phone already sends to that address, this changes that server. Otherwise it adds one, up to 5, and the servers that were there go on getting payments. To move a phone to a new address, remove the old server under **Destinations** afterwards.
+
 Rules the phone enforces, and why:
 
 | Rule | Why |

@@ -29,7 +29,7 @@ class AndroidDeviceState(private val context: Context) : DeviceState {
         get() = context.getSystemService(PowerManager::class.java)
             ?.isIgnoringBatteryOptimizations(context.packageName) == true
 
-    override val serverOn: Boolean get() = transport.webhookSettings.enabled
+    override val serverOn: Boolean get() = transport.servers.anyOn
     override val computerSetUp: Boolean get() = transport.computerSetUp()
     override val phoneOnly: Boolean get() = prefs.phoneOnly
     override val oemStepAcknowledged: Boolean get() = prefs.setupOemAcknowledged

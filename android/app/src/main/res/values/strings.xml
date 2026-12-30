@@ -68,6 +68,7 @@
     </plurals>
     <string name="status_unread_detail">It may be a payment that isn\'t in this list</string>
     <string name="status_credentials_lost">Your server is switched off</string>
+    <string name="status_credentials_lost_one">One of your servers is switched off</string>
     <string name="status_credentials_lost_detail">Its saved token could not be read. Enter it again.</string>
     <string name="status_offline">Catching payments, but offline</string>
     <string name="status_offline_detail">New payments will be sent when this phone is back online.</string>
@@ -80,6 +81,7 @@
         <item quantity="other">Catching payments, %d not sent yet</item>
     </plurals>
     <string name="status_server_failing_detail">Your server isn\'t accepting payments. They are kept on this phone.</string>
+    <string name="status_server_failing_one_detail">One of your servers isn\'t accepting payments. They are kept on this phone.</string>
     <string name="status_computer_away_detail">Your computer isn\'t connected. Open PesaCast on it.</string>
     <plurals name="status_not_delivered">
         <item quantity="one">%d payment was not sent</item>
@@ -88,7 +90,9 @@
     <string name="status_not_delivered_detail">Open it to see why and send it again</string>
     <string name="destination_desktop">your computer</string>
     <string name="destination_server">your server</string>
+    <string name="destination_servers">your servers</string>
     <string name="destination_both">your computer and your server</string>
+    <string name="destination_both_several">your computer and your servers</string>
 
     <!-- Payment details -->
     <string name="detail_title_received">Payment received</string>
@@ -107,12 +111,12 @@
     <string name="detail_balance_after">KES %1$s after this payment</string>
     <string name="detail_delivery">Delivery</string>
     <string name="delivery_desktop">Your computer</string>
-    <string name="delivery_server">Your server</string>
+    <string name="delivery_server_removed">A server you removed</string>
     <string name="delivery_sent">Sent %1$s</string>
     <string name="delivery_waiting_desktop">Waiting for your computer to connect</string>
     <string name="delivery_waiting_server">Not sent yet. PesaCast keeps trying.</string>
-    <string name="delivery_waiting_server_off">Not sent. Your server is switched off.</string>
-    <string name="delivery_refused">Not sent. Your server refused it.</string>
+    <string name="delivery_waiting_server_off">Not sent. This server is switched off.</string>
+    <string name="delivery_refused">Not sent. This server refused it.</string>
     <string name="delivery_expired">Not sent. It waited too long.</string>
     <string name="delivery_turned_off">Not sent. You turned this destination off.</string>
     <string name="delivery_interrupted">Not sent. The link to your computer stopped first.</string>
@@ -152,6 +156,8 @@
     <string name="add_row_another_computer">Another computer</string>
     <string name="add_row_computer_detail">See payments in the PesaCast desktop app</string>
     <string name="add_row_server">Your server</string>
+    <string name="add_row_another_server">Another server</string>
+    <string name="add_row_server_full">You have %1$d servers, which is the most this phone can send to. Remove one to add another.</string>
     <string name="add_row_server_detail">Send each payment to your own website or system</string>
     <string name="add_row_phones">Staff phones</string>
     <string name="add_row_phones_detail">Planned. Not available yet.</string>
@@ -181,8 +187,8 @@
     <string name="test_send">Send a test</string>
     <string name="test_note">Uses a payment marked “Test”. No money moves.</string>
     <string name="test_sending">Sending a test…</string>
-    <string name="test_server_ok">Your server accepted the test.</string>
-    <string name="test_server_failed">Your server did not accept the test. %1$s</string>
+    <string name="test_server_ok">%1$s accepted the test.</string>
+    <string name="test_server_failed">%1$s did not accept the test. %2$s</string>
     <plurals name="test_computer_ok">
         <item quantity="one">Sent to your computer. Check that it shows a test payment.</item>
         <item quantity="other">Sent to %d computers. Check that they show a test payment.</item>
@@ -236,7 +242,6 @@
     <string name="wifi_token_reset_notice">The WiFi pairing token had to be replaced because Android reset its secure storage. Pair your computer again with the new token.</string>
 
     <!-- Your server -->
-    <string name="server_title">Your server</string>
     <string name="server_accepting">Accepting payments</string>
     <string name="server_ready">Ready for the first payment</string>
     <string name="server_failing">Not accepting payments</string>
@@ -248,30 +253,35 @@
     <string name="server_paused_detail">%1$s. PesaCast has stopped trying until you fix this.</string>
     <string name="server_kept_note">Waiting payments are kept on this phone for 7 days, then dropped.</string>
     <string name="server_try_again">Try again now</string>
-    <string name="server_change">Change address or token</string>
+    <string name="server_change">Change this server</string>
     <string name="server_remove">Remove this server</string>
     <string name="server_remove_note">It stops getting payments straight away. Its address, token and secret are deleted from this phone.</string>
-    <string name="server_remove_confirm_title">Remove this server?</string>
+    <string name="server_remove_confirm_title">Remove %1$s?</string>
     <string name="server_remove_confirm_body">Its address, token and secret are deleted from this phone.</string>
     <plurals name="server_remove_confirm_waiting">
         <item quantity="one">%d waiting payment will not be sent. It stays in your list on this phone.</item>
         <item quantity="other">%d waiting payments will not be sent. They stay in your list on this phone.</item>
     </plurals>
     <string name="server_guide">Read the developer guide</string>
+    <string name="server_name">Name (optional)</string>
+    <string name="server_name_help">Only shown on this phone, for example “Till”.</string>
     <string name="server_address">Address</string>
     <string name="server_address_help">Must start with https://</string>
     <string name="server_address_error">Use an address that starts with https:// so payments are encrypted.</string>
+    <string name="server_same_error">This address and token are already in your destinations.</string>
     <string name="server_token">Access token (optional)</string>
     <string name="server_token_help">Sent with every payment, so your server knows it\'s you.</string>
     <string name="server_secret">Signing secret (optional)</string>
     <string name="server_secret_help">Lets your server check that nothing was changed on the way.</string>
     <string name="server_field_token">Access token</string>
     <string name="server_field_secret">Signing secret</string>
-    <string name="server_edit_title">Your server</string>
+    <string name="server_add_title">Add a server</string>
+    <string name="server_edit_title">Change server</string>
     <string name="server_edit_intro">PesaCast sends each payment to your server as it arrives: amount, name, M-PESA code and balance.</string>
     <string name="server_save">Save and send test</string>
     <string name="server_edit_note_new">Payments start going to your server once a test succeeds.</string>
-    <string name="server_edit_note_change">Nothing changes until the test succeeds.</string>
+    <string name="server_edit_note_change">Nothing changes until the test succeeds. A new address replaces this one. To send to both, go back and tap Another server.</string>
+    <string name="server_test_failed">Your server did not accept the test. %1$s</string>
     <string name="server_saved">Your server accepted the test. Payments are on.</string>
     <string name="url_server_guide" translatable="false">https://github.com/davidamunga/pesacast/blob/main/docs/webhooks.md</string>
     <string name="no_browser">Couldn\'t open a browser</string>
@@ -349,7 +359,7 @@
     <string name="setup_oem_samsung">Open Settings, then Battery, Background usage limits, and add PesaCast to “Never sleeping apps”. %2$s</string>
     <string name="setup_oem_huawei">Open Settings, then Battery, App launch, PesaCast, choose “Manage manually” and allow auto-launch, secondary launch and background activity. %2$s</string>
     <string name="setup_destination_title">Choose where payments go</string>
-    <string name="setup_destination_body">Send each payment to a computer, to your own server, or to both. You can change this later in Destinations.</string>
+    <string name="setup_destination_body">Send each payment to a computer, to your own servers, or to both. You can change this later in Destinations.</string>
     <string name="setup_destination_phone_only">Just show them on this phone</string>
     <string name="setup_destination_server">Add your server</string>
     <string name="setup_test_title">Send a test</string>
