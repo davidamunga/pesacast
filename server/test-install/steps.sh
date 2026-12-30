@@ -90,6 +90,9 @@ life() { # everything that somebody does with it, in the order in which they cou
   installs | tee /tmp/said
   grep -q "https://$ADDRESS/setup#" /tmp/said || fail "no setup link"
   grep -q "https://pesacast.com/docs/phone" /tmp/said || fail "it does not say where the app is"
+  # The package was set up with sudo here, and the script without it.
+  if [ $BIN = /usr/bin ]; then hint=": sudo pesacast status"; else hint=": pesacast status"; fi
+  grep -q "$hint" /tmp/said || fail "the hints do not fit how it was run"
   page "$ADDRESS" || fail "https does not work"
   [ "$(stat -c %U:%a /var/lib/pesacast)" = pesacast:700 ] || fail "others can read the data"
   [ "$(stat -c %a /etc/pesacast/pesacast.env)" = 640 ] || fail "others can read the settings"
@@ -193,7 +196,7 @@ by_apt_or_dnf() {
   step "a newer package that does not start, and the way back"
   adds_package 9.3.0
   pesacast status >/tmp/said 2>&1 && fail "status sees no problem"
-  grep -q "sudo pesacast update 9.2.0" /tmp/said || fail "it does not say how to go back: $(cat /tmp/said)"
+  grep -q ": pesacast update 9.2.0" /tmp/said || fail "it does not say how to go back: $(cat /tmp/said)"
   pesacast update 9.2.0 --yes
   page "$ADDRESS" && [ "$(numbers)" = 1 ] || fail "it does not work after going back"
 
@@ -205,7 +208,7 @@ by_apt_or_dnf() {
 
   step "a package that nobody set up"
   adds_package 9.1.0 | tee /tmp/said
-  [ "$(kind)" = rpm ] || grep -q "sudo pesacast install" /tmp/said || fail "it does not say what is next"
+  [ "$(kind)" = rpm ] || grep -q ": pesacast install" /tmp/said || fail "it does not say what is next"
   removes_package
   rm -rf /var/lib/pesacast /etc/pesacast # as before the test
   userdel pesacast
