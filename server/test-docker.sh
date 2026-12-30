@@ -3,7 +3,7 @@
 # with an image built from this folder, a made-up address and Caddy's own certificate. Needs Docker.
 # It has containers and volumes of its own, on free ports, and removes them.
 # shellcheck disable=SC1090 # the commands come from the guide
-set -euo pipefail
+set -euo pipefail # so a pipe must not end in grep -q, which stops reading early
 cd "$(dirname "$0")"
 HERE=$PWD
 GUIDE=$HERE/../site/src/content/docs
@@ -45,7 +45,8 @@ begin() { # a name for its containers
   cd "$HOME/pesacast"
   trap 'docker compose --profile "*" down -v --remove-orphans >/dev/null 2>&1 || true
     docker rm -fv "$THEIRS" >/dev/null 2>&1 || true
-    docker network rm "$THEIRS" >/dev/null 2>&1 || true' EXIT
+    docker network rm "$THEIRS" >/dev/null 2>&1 || true
+    docker volume ls -q --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" | xargs docker volume rm >/dev/null 2>&1 || true' EXIT
 }
 server() { docker compose exec -T server pesacast-server "$@"; }
 web() { # path, more for curl
@@ -147,7 +148,7 @@ to_database() { # text in its commands, "no" if there is an earlier database, wi
   guide server-database "$1"; theirs_in_block; . "$WORK/block-$name" 2>/dev/null
   if [ "${2:-}" != no ]; then
     ! docker compose up -d --wait >/dev/null 2>&1 || fail "it starts empty when the restore was forgotten"
-    docker compose logs server 2>&1 | grep -q 'database is empty, but' || fail "it does not say that the restore was forgotten"
+    docker compose logs server 2>&1 | grep 'database is empty, but' >/dev/null || fail "it does not say that the restore was forgotten"
     docker compose stop >/dev/null 2>&1
   fi
   guide server-database 'restore pesacast-DATE.db'; sed "s/pesacast-DATE.db/$backup/" "$WORK/block-$name" >go; . ./go >said 2>&1 || fail "$(cat said)"
@@ -208,7 +209,7 @@ another_web_server() {
   command curl -fsS "http://$(docker compose port server 8080)/healthz" >/dev/null || fail "the web server on this computer cannot reach it"
   # As it is without the port of this test.
   export COMPOSE_FILE=compose.yaml:compose.override.yaml
-  docker compose config | grep -q 'host_ip: 127.0.0.1' || fail "everyone can reach it, without https"
+  docker compose config | grep 'host_ip: 127.0.0.1' >/dev/null || fail "everyone can reach it, without https"
 }
 
 # Without a real tunnel, only what would run.
@@ -218,8 +219,8 @@ tunnel() {
   guide cloudflare-tunnel 'compose.tunnel.yaml'
   sed -i '/^docker compose up/d' "$WORK/block-$name"; . "$WORK/block-$name"
   [ "$(docker compose config --services | sort | tr '\n' ' ')" = "cloudflared postgres server " ] || fail "it runs something else"
-  docker compose config | grep -q 'TUNNEL_TOKEN: eyJ' || fail "it does not get the token"
-  ! docker compose config | grep -q 'published:' || fail "it opens a port"
+  docker compose config | grep 'TUNNEL_TOKEN: eyJ' >/dev/null || fail "it does not get the token"
+  ! docker compose config | grep 'published:' >/dev/null || fail "it opens a port"
   : >.env
   ! docker compose config >said 2>&1 || fail "it accepts no address"
   grep -q 'in the .env file' said || fail "it does not say what is missing"
