@@ -19,13 +19,10 @@ import (
 	"github.com/davidamunga/pesacast/server/internal/secret"
 )
 
-// Backups are whole copies of an SQLite database, one for each day, in a folder beside it. They do
-// not hold the key file. See ADR-0022.
+// Backups are whole copies of the database, one for each day, in the data folder. Each is an SQLite
+// file, also with Postgres. They do not hold the key file. See ADR-0022 and ADR-0032.
 
-var (
-	ErrPostgres = errors.New("PesaCast makes no backups of a Postgres database. Use pg_dump, or your provider's backups")
-	ErrNoSpace  = errors.New("there is not enough free space for a backup")
-)
+var ErrNoSpace = errors.New("there is not enough free space for a backup")
 
 const (
 	backupsFolder = "backups"
@@ -47,9 +44,6 @@ type Backup struct {
 // the oldest ones are deleted. ErrNoSpace means that a copy could have filled the disk, which would
 // stop payments from being stored.
 func (s *Store) Backup(ctx context.Context, now time.Time) (Backup, error) {
-	if s.postgres {
-		return Backup{}, ErrPostgres
-	}
 	s.backingUp.Lock()
 	defer s.backingUp.Unlock()
 	b, err := s.backUp(ctx, now)
@@ -83,7 +77,7 @@ func (s *Store) backUp(ctx context.Context, now time.Time) (Backup, error) {
 	}
 	f.Close()
 	defer os.Remove(f.Name())
-	if err := copyDatabase(ctx, filepath.Join(s.dir, databaseFile), f.Name()); err != nil {
+	if err := s.copyTo(ctx, f.Name()); err != nil {
 		return Backup{}, err
 	}
 	b := Backup{Name: "pesacast-" + now.In(payment.Nairobi).Format(backupTime) + ".db"}
@@ -100,8 +94,14 @@ func (s *Store) backUp(ctx context.Context, now time.Time) (Backup, error) {
 	return b, s.deleteOldBackups(folder, b)
 }
 
-func copyDatabase(ctx context.Context, from, to string) error {
-	db, err := openFile(from)
+func (s *Store) copyTo(ctx context.Context, to string) error {
+	if s.postgres {
+		if err := s.copyPostgres(ctx, to); err != nil {
+			return err
+		}
+		return checkDatabase(ctx, to)
+	}
+	db, err := openFile(filepath.Join(s.dir, databaseFile))
 	if err != nil {
 		return err
 	}
@@ -141,7 +141,12 @@ func checkDatabase(ctx context.Context, path string) error {
 // hasSpace wants room for the copy, and as much again for the payments that follow.
 func (s *Store) hasSpace(ctx context.Context, folder string) error {
 	var size int64
-	if err := s.queryRow(ctx, `SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()`).Scan(&size); err != nil {
+	query := `SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()`
+	if s.postgres {
+		query = `SELECT CAST(COALESCE(SUM(pg_total_relation_size(c.oid)), 0) AS BIGINT) FROM pg_class c
+			JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = current_schema() AND c.relkind = 'r'`
+	}
+	if err := s.queryRow(ctx, query).Scan(&size); err != nil {
 		return err
 	}
 	var disk syscall.Statfs_t
@@ -195,14 +200,7 @@ func backupAt(name string) (time.Time, bool) {
 
 // Backups are the ones that are kept, newest first.
 func (s *Store) Backups() ([]Backup, error) {
-	if s.postgres {
-		return nil, nil
-	}
-	return listBackups(s.dir)
-}
-
-func listBackups(dir string) ([]Backup, error) {
-	files, err := os.ReadDir(filepath.Join(dir, backupsFolder))
+	files, err := os.ReadDir(filepath.Join(s.dir, backupsFolder))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -230,7 +228,7 @@ func listBackups(dir string) ([]Backup, error) {
 
 // OpenBackup opens one to be read. The name can come from anyone.
 func (s *Store) OpenBackup(name string) (*os.File, error) {
-	if _, ok := backupAt(name); !ok || s.postgres {
+	if _, ok := backupAt(name); !ok {
 		return nil, ErrNotFound
 	}
 	f, err := os.Open(filepath.Join(s.dir, backupsFolder, name))
@@ -243,9 +241,6 @@ func (s *Store) OpenBackup(name string) (*os.File, error) {
 // NeedsBackup says whether the last 3 AM has passed without one. A computer that was off at that hour
 // makes it when it is on again.
 func (s *Store) NeedsBackup(now time.Time) (bool, error) {
-	if s.postgres {
-		return false, nil
-	}
 	all, err := s.Backups()
 	if err != nil {
 		return false, err
@@ -267,6 +262,7 @@ type RestoreOptions struct {
 
 type Restored struct {
 	Old          string // the folder that now holds what was replaced, or empty
+	OldSchema    string // the same in Postgres. Old then holds only the key
 	Disconnected bool   // the phones have to be connected again
 	KeysRemoved  bool   // there were API keys, which have to be made again
 }
@@ -274,9 +270,6 @@ type Restored struct {
 // Restore puts a backup in the place of the database. The server must not be running. Everything is
 // made ready and checked in a folder of its own first, so a backup that does not work changes nothing.
 func Restore(ctx context.Context, o Options, r RestoreOptions, now time.Time) (done Restored, err error) {
-	if o.DatabaseURL != "" {
-		return done, ErrPostgres
-	}
 	if err := os.MkdirAll(o.DataDir, 0o700); err != nil {
 		return done, fmt.Errorf("could not make the data folder: %w", err)
 	}
@@ -287,6 +280,20 @@ func Restore(ctx context.Context, o Options, r RestoreOptions, now time.Time) (d
 	defer lock.Close()
 	if inUse {
 		return done, errors.New("the server is running. Stop it first")
+	}
+	var postgres *Store
+	if o.DatabaseURL != "" {
+		postgres = &Store{}
+		defer postgres.release()
+		if err := postgres.openPostgres(o.DatabaseURL); err != nil {
+			return done, err
+		}
+		// Keeps the lock until the end, so that no server starts meanwhile.
+		if err := postgres.connect(ctx); errors.Is(err, ErrInUse) {
+			return done, errors.New("the server is running. Stop it first")
+		} else if err != nil {
+			return done, fmt.Errorf("could not connect to the database: %w", err)
+		}
 	}
 	from := r.From
 	if _, err := os.Stat(from); err != nil {
@@ -358,11 +365,11 @@ func Restore(ctx context.Context, o Options, r RestoreOptions, now time.Time) (d
 	if _, err := os.Stat(newDatabase + "-wal"); !errors.Is(err, fs.ErrNotExist) {
 		return done, errors.New("the restored database could not be closed properly")
 	}
-	return done, replace(ctx, o, newDatabase, newKey, now, &done)
+	return done, replace(ctx, o, postgres, newDatabase, newKey, now, &done)
 }
 
 // replace is the only part of a restore that touches what was there. Nothing is deleted.
-func replace(ctx context.Context, o Options, newDatabase, newKey string, now time.Time, done *Restored) error {
+func replace(ctx context.Context, o Options, postgres *Store, newDatabase, newKey string, now time.Time, done *Restored) error {
 	owner, err := os.Stat(o.DataDir)
 	if err != nil {
 		return err
@@ -397,6 +404,25 @@ func replace(ctx context.Context, o Options, newDatabase, newKey string, now tim
 		if _, err := syncFile(filepath.Dir(o.KeyFile)); err != nil {
 			return err
 		}
+	}
+	if postgres != nil {
+		old, err := postgres.intoPostgres(ctx, o.DatabaseURL, newDatabase, now.In(payment.Nairobi).Format("20060102_150405"))
+		if err != nil {
+			// Nothing changed there, so its key goes back.
+			if hadKey {
+				return errors.Join(err, copyFile(oldKey, o.KeyFile))
+			}
+			return errors.Join(err, os.Remove(o.KeyFile))
+		}
+		done.OldSchema = old
+		if same {
+			os.Remove(oldKey) // it is still in its place
+		}
+		if os.Remove(filepath.Dir(oldKey)) == nil {
+			done.Old = ""
+			return nil
+		}
+		return errors.Join(sameOwner(done.Old, owner), sameOwner(oldKey, owner))
 	}
 	// Puts the last changes in the main file. If it is too damaged for that, its parts move as they are.
 	if _, err := os.Stat(current); err == nil {

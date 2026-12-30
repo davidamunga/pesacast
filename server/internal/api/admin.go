@@ -64,13 +64,19 @@ func (a *admin) routes() map[string]handler {
 		"DELETE /api/account/devices":          a.self(a.signOutOthers),
 		"DELETE /api/account/devices/{device}": a.self(a.signOutDevice),
 
-		"POST /api/account/confirm":  a.self(a.confirmYou),
-		"GET /api/settings":          a.owner(a.settings),
-		"POST /api/settings/address": a.ownerSelf(a.changeAddress),
-		"POST /api/backups":          a.owner(a.backUp),
-		"GET /api/backups/{backup}":  a.ownerSelf(a.download),
+		"POST /api/account/confirm":        a.self(a.confirmYou),
+		"GET /api/settings":                a.owner(a.settings),
+		"POST /api/settings/address":       a.ownerSelf(a.changeAddress),
+		"POST /api/settings/updates":       a.owner(a.changeUpdates),
+		"POST /api/settings/updates/check": a.owner(a.checkUpdates),
+		"POST /api/backups":                a.owner(a.backUp),
+		"GET /api/backups/{backup}":        a.ownerSelf(a.download),
 
 		"PATCH /api/businesses/{business}":                         a.of(a.renameBusiness),
+		"POST /api/businesses/{business}/color":                    a.of(a.changeColor),
+		"GET /api/businesses/{business}/logo":                      a.of(a.logo),
+		"POST /api/businesses/{business}/logo":                     a.of(a.changeLogo),
+		"DELETE /api/businesses/{business}/logo":                   a.of(a.removeLogo),
 		"POST /api/businesses/{business}/numbers":                  a.of(a.addNumber),
 		"GET /api/businesses/{business}/numbers/{number}":          a.of(a.number),
 		"PATCH /api/businesses/{business}/numbers/{number}":        a.of(a.changeNumber),
@@ -204,12 +210,16 @@ func retryAfter(w http.ResponseWriter, wait time.Duration) {
 }
 
 func read(w http.ResponseWriter, r *http.Request, into any) error {
+	return readUpTo(w, r, into, maxForm)
+}
+
+func readUpTo(w http.ResponseWriter, r *http.Request, into any, max int64) error {
 	// A web form on another site cannot send this type.
 	if t, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); t != "application/json" {
 		return errNotJSON
 	}
 	http.NewResponseController(w).SetReadDeadline(time.Now().Add(30 * time.Second))
-	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxForm))
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, max))
 	if err != nil || json.Unmarshal(b, into) != nil {
 		return errNotJSON
 	}
@@ -486,6 +496,8 @@ func newPassword(r *http.Request, password, email string) (hash string, err erro
 type business struct {
 	ID       store.BusinessID `json:"id"`
 	Name     string           `json:"name"`
+	Color    string           `json:"color"` // empty for PesaCast's own
+	Logo     string           `json:"logo"`  // which picture it is, or empty
 	Numbers  int              `json:"numbers"`
 	Received int64            `json:"received"` // today
 }
@@ -498,7 +510,7 @@ func (a *admin) businesses(_ http.ResponseWriter, r *http.Request) (any, error) 
 	}
 	out := make([]business, len(all)) // never null in JSON
 	for i, b := range all {
-		out[i] = business{b.ID, b.Name, b.Numbers, b.Received}
+		out[i] = business{b.ID, b.Name, b.Color, b.Logo, b.Numbers, b.Received}
 	}
 	return out, nil
 }

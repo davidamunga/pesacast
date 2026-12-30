@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { ask, type Business } from "../api"
 import { Form } from "../components/form"
-import { Heading, Line, Lines, Panel, Said, Up } from "../components/frame"
+import { Heading, Line, Lines, Logo, Panel, Said, Up } from "../components/frame"
 import { Next, Pencil, Plus, Shop } from "../components/icons"
 import { ButtonLink } from "../components/ui/button"
 import { count, money } from "../format"
@@ -23,7 +23,7 @@ export function Businesses({ all }: { all: Business[] }) {
         {all.map((b) => (
           <li key={b.id} className="flex items-center">
             <Link to="/b/$business" params={{ business: b.id }} className="min-w-0 flex-1 -outline-offset-3 hover:bg-fill/50">
-              <Line icon={<Shop />} title={b.name} text={b.numbers ? count(b.numbers, "number") : "No numbers yet"}>
+              <Line icon={b.logo ? <Logo of={b} size={40} /> : <Shop />} title={b.name} text={b.numbers ? count(b.numbers, "number") : "No numbers yet"}>
                 <span className="flex flex-none items-center gap-3">
                   <span className="font-semibold">{money(b.received)}</span>
                   <span className="text-muted">

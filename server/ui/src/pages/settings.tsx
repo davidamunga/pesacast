@@ -4,17 +4,21 @@ import { useState, type ReactNode } from "react"
 import { address, ask, type Backup, type Settings as All } from "../api"
 import { Act } from "../components/act"
 import { Form } from "../components/form"
-import { Heading, Line, Lines, Panel, Part, Said, Up, Warn } from "../components/frame"
-import { Globe, Save } from "../components/icons"
+import { Heading, Line, Lines, Logo, Panel, Part, Said, Up, Warn } from "../components/frame"
+import { Again, Globe, Save, Shop } from "../components/icons"
 import { Command } from "../components/page"
 import { Button, ButtonLink } from "../components/ui/button"
+import { CheckRow } from "../components/ui/checkbox"
+import { Segments } from "../components/ui/segments"
 import { fileSize, lastContact } from "../format"
-import { queries, settings } from "../session"
+import { businesses, queries, settings } from "../session"
+import { chooseTheme, theme } from "../theme"
 import { Trouble } from "./states"
 
 // Not in the page's address: the server would look for a file with that name.
 const ending = /\.db$/
-const guide = "https://github.com/davidamunga/pesacast/tree/main/server#back-up-and-restore"
+const guide = "https://pesacast.com/docs/server-care#put-a-backup-back"
+const howToUpdate = "https://pesacast.com/docs/server-care#update-it"
 
 export function Settings() {
   const now = useQuery(settings)
@@ -24,12 +28,22 @@ export function Settings() {
       <Heading title="Settings" text="For this server and every business on it." />
       {now.data ? (
         <>
-          {now.data.database === "sqlite" ? <Backups all={now.data} /> : <ProviderBackups />}
+          {now.data.updates.newer && (
+            <Panel>
+              <Line icon={<Again />} title={`PesaCast ${now.data.updates.latest} is out`} text={`This server has ${now.data.version}`}>
+                <ButtonLink size="small">
+                  <a href={howToUpdate} target="_blank" rel="noreferrer">
+                    How to update
+                  </a>
+                </ButtonLink>
+              </Line>
+            </Panel>
+          )}
+          <Appearance />
+          <Backups all={now.data} />
           <Key />
           <Address all={now.data} />
-          <p className="px-1 text-[13px] text-muted">
-            PesaCast {now.data.version} with {now.data.database === "sqlite" ? "SQLite" : "Postgres"}
-          </p>
+          <Updates all={now.data} />
         </>
       ) : now.error ? (
         <Trouble error={now.error} again={() => void now.refetch()} />
@@ -37,6 +51,51 @@ export function Settings() {
         <div role="status" aria-label="Loading settings" className="wait bone h-[136px] rounded-2xl" />
       )}
     </main>
+  )
+}
+
+const themes = [
+  ["auto", "Automatic"],
+  ["light", "Light"],
+  ["dark", "Dark"],
+] as const
+
+function Appearance() {
+  const [now, setNow] = useState(theme)
+  const all = useQuery(businesses)
+  return (
+    <Part title="Appearance">
+      <Panel>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
+          <div>
+            <p className="font-medium">Theme</p>
+            <p className="text-[13px] text-muted">In this browser. Automatic follows your device.</p>
+          </div>
+          <Segments
+            label="Theme"
+            items={themes}
+            value={now}
+            onPick={(next) => {
+              chooseTheme(next)
+              setNow(next)
+            }}
+          />
+        </div>
+      </Panel>
+      <Lines label="Logos and colors">
+        {all.data?.map((b) => (
+          <li key={b.id}>
+            <Line icon={b.logo ? <Logo of={b} size={40} /> : <Shop />} title={b.name} text="Logo and color">
+              <ButtonLink size="small">
+                <Link to="/b/$business/look" params={{ business: b.id }}>
+                  Change<span className="sr-only"> the logo and color of {b.name}</span>
+                </Link>
+              </ButtonLink>
+            </Line>
+          </li>
+        ))}
+      </Lines>
+    </Part>
   )
 }
 
@@ -101,12 +160,6 @@ const when = (b: Backup) => {
   return at.charAt(0).toUpperCase() + at.slice(1)
 }
 
-const ProviderBackups = () => (
-  <Part title="Backups">
-    <Warn>PesaCast does not back up a Postgres database. Use pg_dump, or your provider’s backups.</Warn>
-  </Part>
-)
-
 function Key() {
   return (
     <Part title="The key to your backups">
@@ -116,12 +169,12 @@ function Key() {
             Phones work with a restored backup only if you also have the server’s key file, <code className="font-mono text-[13px]">secret.key</code>. Copy it once, and keep it apart from the backups. It is not inside them.
           </p>
           <Command>docker compose cp server:/data/secret.key .</Command>
-          <p className="text-[13px] text-muted">Without Docker, it is in the server’s data folder. If you lose it you keep your payments, but every phone has to be connected again.</p>
+          <p className="text-[13px] text-muted">If you lose it you keep your payments, but every phone has to be connected again.</p>
         </div>
       </Panel>
       <Text>
         A backup is put back on the server itself.{" "}
-        <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-green underline underline-offset-2">
+        <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">
           How to restore a backup
         </a>
       </Text>
@@ -149,6 +202,69 @@ function Address({ all }: { all: All }) {
           )}
         </Line>
       </Panel>
+    </Part>
+  )
+}
+
+function Updates({ all: { version, database, updates } }: { all: All }) {
+  const { latest, newer, checked_at, failed } = updates
+  const reload = () => queries.invalidateQueries(settings)
+  const [problem, setProblem] = useState("")
+  // Shown before the server answered, so that the mark follows the finger.
+  const [automatic, setAutomatic] = useState(updates.automatic)
+  return (
+    <Part title="Updates">
+      <Panel>
+        <Line
+          icon={<Again />}
+          title={`PesaCast ${version}`}
+          text={
+            <span role="status">
+              {failed ? "GitHub did not answer. " : newer ? `Version ${latest} is out. ` : latest && latest === version ? "This is the newest version. " : latest ? `The newest release is ${latest}. ` : ""}
+              {checked_at ? `Checked ${lastContact(checked_at)}` : "Not checked yet"}
+            </span>
+          }
+        >
+          <Button
+            size="small"
+            look="plain"
+            pendingAnnouncement="Checking"
+            onClick={async () => {
+              setProblem("")
+              await ask("post", "/api/settings/updates/check").catch(() => setProblem("Your server did not answer. Try again."))
+              await reload()
+            }}
+          >
+            Check now
+          </Button>
+        </Line>
+        <div className="border-t border-line px-4 py-2">
+          <CheckRow
+            label="Check automatically"
+            hint="Asks GitHub every 6 hours. It never updates by itself."
+            checked={automatic}
+            onChange={(next) => {
+              setProblem("")
+              setAutomatic(next)
+              ask("post", "/api/settings/updates", { automatic: next })
+                .catch(() => {
+                  setAutomatic(!next)
+                  setProblem("That could not be saved. Try again.")
+                })
+                .finally(reload)
+            }}
+          />
+          <p role="alert" className="text-sm text-bad empty:hidden">
+            {problem}
+          </p>
+        </div>
+      </Panel>
+      <Text>
+        The payments are in {database === "sqlite" ? "SQLite" : "Postgres"}.{" "}
+        <a href={howToUpdate} target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">
+          How to update
+        </a>
+      </Text>
     </Part>
   )
 }

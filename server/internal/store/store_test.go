@@ -482,47 +482,64 @@ func TestOldMessagesAreDeletedAndPaymentsAreNot(t *testing.T) {
 
 // Businesses are kept apart.
 
+func overview(t *testing.T, s *Store, b BusinessID) Overview {
+	t.Helper()
+	all, err := s.Overviews(t.Context(), noon)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range all {
+		if o.ID == b {
+			return o
+		}
+	}
+	t.Fatal("no such business")
+	return Overview{}
+}
+
 // serverWide are the methods that take no business, and why that is right.
 var serverWide = map[string]string{
-	"CreateBusiness":   "makes one",
-	"Businesses":       "for the server's owner",
-	"Overviews":        "for the server's owner",
-	"Sessions":         "a person is not part of a business",
-	"EndSessionByID":   "a person is not part of a business",
-	"EndOtherSessions": "a person is not part of a business",
-	"RenamePerson":     "a person is not part of a business",
-	"ChangeEmail":      "a person is not part of a business",
-	"ChangePassword":   "a person is not part of a business",
-	"DeleteRawEvents":  "the same limit for all",
-	"Credentials":      "finds the business that a request is for",
-	"Ping":             "reads nothing",
-	"PublicAddress":    "about the server",
-	"SetPublicAddress": "about the server",
-	"Backup":           "the whole server, for its owner",
-	"Backups":          "the whole server, for its owner",
-	"OpenBackup":       "the whole server, for its owner",
-	"BackupProblem":    "about the server",
-	"Kind":             "about the server",
-	"NeedsBackup":      "about the server",
-	"IsSetUp":          "about the server",
-	"NewSetupLink":     "about the server",
-	"CheckSetupLink":   "about the server",
-	"SetUp":            "makes the server's owner",
-	"Owners":           "they run the whole server",
-	"PersonByEmail":    "a person is not part of a business",
-	"NewResetLink":     "a person is not part of a business",
-	"CheckResetLink":   "a person is not part of a business",
-	"ResetPassword":    "a person is not part of a business",
-	"StartSession":     "a person is not part of a business",
-	"PersonBySession":  "a person is not part of a business",
-	"EndSession":       "a person is not part of a business",
-	"BrowserMark":      "a person is not part of a business",
-	"IsBrowserMark":    "a person is not part of a business",
-	"DeleteEnded":      "the same limit for all",
-	"Close":            "reads nothing",
-	"KeyByToken":       "finds the business that a key is for",
-	"DueWebhooks":      "for the sender of all of them, which then asks per business",
-	"Outbox":           "says only that there is something",
+	"CreateBusiness":      "makes one",
+	"Businesses":          "for the server's owner",
+	"Overviews":           "for the server's owner",
+	"Sessions":            "a person is not part of a business",
+	"EndSessionByID":      "a person is not part of a business",
+	"EndOtherSessions":    "a person is not part of a business",
+	"RenamePerson":        "a person is not part of a business",
+	"ChangeEmail":         "a person is not part of a business",
+	"ChangePassword":      "a person is not part of a business",
+	"DeleteRawEvents":     "the same limit for all",
+	"Credentials":         "finds the business that a request is for",
+	"Ping":                "reads nothing",
+	"PublicAddress":       "about the server",
+	"SetPublicAddress":    "about the server",
+	"ChecksForUpdates":    "about the server",
+	"SetChecksForUpdates": "about the server",
+	"Backup":              "the whole server, for its owner",
+	"Backups":             "the whole server, for its owner",
+	"OpenBackup":          "the whole server, for its owner",
+	"BackupProblem":       "about the server",
+	"Kind":                "about the server",
+	"NeedsBackup":         "about the server",
+	"IsSetUp":             "about the server",
+	"NewSetupLink":        "about the server",
+	"CheckSetupLink":      "about the server",
+	"SetUp":               "makes the server's owner",
+	"Owners":              "they run the whole server",
+	"PersonByEmail":       "a person is not part of a business",
+	"NewResetLink":        "a person is not part of a business",
+	"CheckResetLink":      "a person is not part of a business",
+	"ResetPassword":       "a person is not part of a business",
+	"StartSession":        "a person is not part of a business",
+	"PersonBySession":     "a person is not part of a business",
+	"EndSession":          "a person is not part of a business",
+	"BrowserMark":         "a person is not part of a business",
+	"IsBrowserMark":       "a person is not part of a business",
+	"DeleteEnded":         "the same limit for all",
+	"Close":               "reads nothing",
+	"KeyByToken":          "finds the business that a key is for",
+	"DueWebhooks":         "for the sender of all of them, which then asks per business",
+	"Outbox":              "says only that there is something",
 }
 
 // apart has one case for each method that takes a business. It is given two shops, each with a
@@ -559,6 +576,57 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		wantNotFound(t, s.Heard(t.Context(), mine.business, theirs.sender.ID, noon, true))
 		if c, err := s.Credentials(t.Context(), theirs.number); err != nil || c[0].MustSign {
 			t.Fatal("their sender was changed", err)
+		}
+	},
+	"SetColor": func(t *testing.T, s *Store, mine, theirs shop) {
+		if err := s.SetColor(t.Context(), mine.business, "#b91c1c"); err != nil {
+			t.Fatal(err)
+		}
+		if o := overview(t, s, mine.business); o.Color != "#b91c1c" {
+			t.Fatal(o)
+		}
+		if o := overview(t, s, theirs.business); o.Color != "" {
+			t.Fatal("their color was changed", o)
+		}
+		wantNotFound(t, s.SetColor(t.Context(), "biz_none", "#b91c1c"))
+	},
+	"SetLogo": func(t *testing.T, s *Store, mine, theirs shop) {
+		var seen []string
+		for _, png := range []string{"one\x00", "two"} {
+			if err := s.SetLogo(t.Context(), mine.business, []byte(png)); err != nil {
+				t.Fatal(err)
+			}
+			if got, err := s.Logo(t.Context(), mine.business); err != nil || string(got) != png {
+				t.Fatal(got, err)
+			}
+			seen = append(seen, overview(t, s, mine.business).Logo)
+		}
+		if seen[0] == "" || seen[0] == seen[1] {
+			t.Fatal("the version did not change", seen)
+		}
+		if o := overview(t, s, theirs.business); o.Logo != "" {
+			t.Fatal("their logo was changed", o)
+		}
+		wantNotFound(t, s.SetLogo(t.Context(), "biz_none", []byte("x")))
+	},
+	"Logo": func(t *testing.T, s *Store, mine, theirs shop) {
+		if err := s.SetLogo(t.Context(), theirs.business, []byte("theirs")); err != nil {
+			t.Fatal(err)
+		}
+		_, err := s.Logo(t.Context(), mine.business)
+		wantNotFound(t, err)
+	},
+	"RemoveLogo": func(t *testing.T, s *Store, mine, theirs shop) {
+		for _, b := range []BusinessID{mine.business, theirs.business} {
+			if err := s.SetLogo(t.Context(), b, []byte("x")); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := s.RemoveLogo(t.Context(), mine.business); err != nil {
+			t.Fatal(err)
+		}
+		if overview(t, s, mine.business).Logo != "" || overview(t, s, theirs.business).Logo == "" {
+			t.Fatal("the wrong logo was removed")
 		}
 	},
 	"Business": func(t *testing.T, s *Store, mine, _ shop) {

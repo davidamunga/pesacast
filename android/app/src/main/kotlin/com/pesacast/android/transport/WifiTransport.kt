@@ -29,6 +29,7 @@ const val WIFI_DEFAULT_PORT = 7877
 private const val NSD_SERVICE_TYPE = "_pesacast._tcp."
 private const val MAX_PENDING = 50
 private const val AUTH_TIMEOUT_MS = 5_000L
+private const val WRITE_REMINDER_MS = 50L
 
 class WifiTransport(private val context: Context) {
 
@@ -217,7 +218,22 @@ internal class PesaCastWsServer(
 
     fun shutdownTimers() = timers.shutdownNow()
 
+    /**
+     * Makes sure that what was just written to [conn] goes out. When Java-WebSocket (up to 1.6.1 at
+     * least) finishes one write while another thread adds the next, it can forget the new one until
+     * something else is written: a payment or a close would wait for the next ping. Asking again a
+     * moment later is harmless if nothing waits.
+     */
+    private fun remindToWrite(conn: WebSocket) {
+        try {
+            timers.schedule({ if (!conn.isClosed) onWriteDemand(conn) }, WRITE_REMINDER_MS, TimeUnit.MILLISECONDS)
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Shutting down.
+        }
+    }
+
     override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {
+        remindToWrite(conn) // the answer to its handshake
         val remote = conn.remoteSocketAddress?.address
         if (remote == null || !PrivateIp.isAllowed(remote)) {
             Log.w(TAG, "Rejected connection from non-private IP: $remote")
@@ -253,6 +269,7 @@ internal class PesaCastWsServer(
             val session = sessions[client] ?: continue
             try {
                 client.send(session.seal(bytes))
+                remindToWrite(client)
                 sent = true
             } catch (_: org.java_websocket.exceptions.WebsocketNotConnectedException) {
                 // Closed between the check and the send; the client reconnects on its own.
@@ -285,6 +302,7 @@ internal class PesaCastWsServer(
         }
         sessions[conn] = accepted.session
         conn.send(accepted.serverHello)
+        remindToWrite(conn)
     }
 
     override fun onMessage(conn: WebSocket, message: ByteBuffer) {
@@ -314,9 +332,12 @@ internal class PesaCastWsServer(
         session.authenticated = true
         authenticatedClients.add(conn)
         conn.send(session.seal("""{"status":"ok"}""".toByteArray(Charsets.UTF_8)))
+        remindToWrite(conn)
         Log.i(TAG, "Encrypted client authenticated: ${conn.remoteSocketAddress}")
         onClientAuthenticated(authenticatedClients.size)
     }
+
+    override fun onClosing(conn: WebSocket, code: Int, reason: String, remote: Boolean) = remindToWrite(conn)
 
     override fun onClose(conn: WebSocket, code: Int, reason: String, remote: Boolean) {
         sessions.remove(conn)

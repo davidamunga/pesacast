@@ -21,15 +21,17 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0015](0015-setup-checklist-and-provisioning.md) | Guide phone setup from inside the app, and provision it from outside | Accepted |
 | [0016](0016-payment-history-on-the-phone.md) | Keep a payment history on the phone, with the delivery result of each payment | Accepted |
 | [0017](0017-destinations-and-setup-screens.md) | Treat the desktop and the server as destinations, and open setup one step at a time | Accepted |
-| [0018](0018-self-hosted-server.md) | Add a self-hosted server | Accepted (HTTPS amended by 0028) |
+| [0018](0018-self-hosted-server.md) | Add a self-hosted server | Accepted (HTTPS amended by 0032) |
 | [0019](0019-server-storage.md) | Store server data in SQLite or Postgres through one writer | Accepted |
 | [0020](0020-server-trust-boundary.md) | Decide what the server trusts, and answer so that no payment is lost | Accepted |
 | [0021](0021-server-sign-in.md) | Sign in to the server without email | Accepted |
-| [0022](0022-server-backups.md) | Back up the server to its own disk every night, without the key | Accepted |
+| [0022](0022-server-backups.md) | Back up the server to its own disk every night, without the key | Accepted (Postgres amended by 0032) |
 | [0023](0023-server-webhooks-and-api.md) | Give other software payments by signed webhook and by a read-only API | Accepted |
 | [0026](0026-website-with-astro.md) | Build the website and docs with Astro and allow our own scripts | Accepted |
 | [0027](0027-website-on-cloudflare.md) | Host the website on Cloudflare and publish it by hand | Accepted |
-| [0028](0028-server-installer.md) | Install the server from a package or with one script, as a Linux service with HTTPS of its own | Accepted |
+| [0028](0028-server-installer.md) | Install the server from a package or with one script, as a Linux service with HTTPS of its own | Superseded by 0032 |
 | [0029](0029-website-visit-counts.md) | Count visits to the website with Cloudflare | Accepted |
-| [0030](0030-apt-and-dnf-first.md) | Put apt and dnf first in the server guide | Accepted |
-| [0031](0031-server-guide-in-three-steps.md) | Set the server up in three steps, with the package settings on our website | Accepted |
+| [0030](0030-apt-and-dnf-first.md) | Put apt and dnf first in the server guide | Superseded by 0032 |
+| [0031](0031-server-guide-in-three-steps.md) | Set the server up in three steps, with the package settings on our website | Accepted (packages amended by 0032) |
+| [0032](0032-docker-only.md) | Set the server up with Docker only, and back up either database | Accepted |
+| [0033](0033-server-checks-for-updates.md) | Let the server ask GitHub for a newer version | Accepted |

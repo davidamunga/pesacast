@@ -3,9 +3,15 @@
     <string name="app_name">PesaCast</string>
 
     <!-- Foreground service notification -->
-    <string name="notif_channel_name">Transport</string>
-    <string name="notif_channel_desc">Keeps M-PESA mirroring active in the background</string>
+    <string name="notif_channel_name">Working in the background</string>
+    <string name="notif_channel_desc">Shows that PesaCast is running and if anything needs you</string>
     <string name="notif_transport_starting">Starting…</string>
+    <string name="notif_ready">PesaCast is ready</string>
+    <string name="notif_working">PesaCast is working</string>
+    <plurals name="notif_today">
+        <item quantity="one">%1$d payment today</item>
+        <item quantity="other">%1$d payments today</item>
+    </plurals>
     <string name="notif_action_stop">Stop</string>
 
     <!-- Payments -->
@@ -273,7 +279,7 @@
     <!-- This phone -->
     <string name="this_phone_title">This phone</string>
     <string name="this_phone_row">Check this phone</string>
-    <string name="this_phone_row_detail">SMS access, battery, connection and sound</string>
+    <string name="this_phone_row_detail">SMS access, battery, sound and dark mode</string>
     <string name="check_sms_ok">Reads M-PESA messages</string>
     <string name="check_sms_ok_detail">SMS permission is on</string>
     <string name="check_sms_off">Can\'t read M-PESA messages</string>
@@ -305,6 +311,11 @@
     <string name="this_phone_sound">Sound</string>
     <string name="this_phone_sound_switch">Play a sound for money received</string>
     <string name="this_phone_sound_note">Your Messages app may already make its own sound.</string>
+    <string name="this_phone_look">Appearance</string>
+    <string name="this_phone_look_auto">Automatic</string>
+    <string name="this_phone_look_light">Light</string>
+    <string name="this_phone_look_dark">Dark</string>
+    <string name="this_phone_look_note">Automatic follows this phone\'s own setting.</string>
     <string name="this_phone_setup">Go through setup again</string>
     <string name="this_phone_version">PesaCast %1$s</string>
 

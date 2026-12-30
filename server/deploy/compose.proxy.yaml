@@ -1,0 +1,7 @@
+# Your own web server, like nginx, in place of Caddy. Save as compose.override.yaml, next to compose.yaml.
+# How to set it up: https://pesacast.com/docs/server-other#beside-another-web-server
+services:
+  server:
+    ports: ["127.0.0.1:8080:8080"] # only from this computer
+  caddy:
+    profiles: [unused]

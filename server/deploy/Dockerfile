@@ -21,10 +21,6 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /out/pesacast-server ./cmd/pesacast-server
 RUN mkdir -m 700 /out/data
 
-# Only the program, for the installer: docker build --target program --output type=local,dest=out
-FROM scratch AS program
-COPY --from=build /out/pesacast-server /
-
 # No shell and no package manager, and it does not run as root.
 FROM gcr.io/distroless/static-debian13:nonroot
 COPY --from=build /out/pesacast-server /usr/local/bin/
@@ -32,6 +28,6 @@ COPY --from=build --chown=65532:65532 /out/data /data
 ENV PESACAST_LISTEN=:8080 PESACAST_DATA_DIR=/data
 VOLUME /data
 EXPOSE 8080
-HEALTHCHECK --interval=30s --start-period=30s CMD ["pesacast-server", "health"]
+HEALTHCHECK --interval=30s --start-period=30s --start-interval=1s CMD ["pesacast-server", "health"]
 ENTRYPOINT ["pesacast-server"]
 CMD ["serve"]

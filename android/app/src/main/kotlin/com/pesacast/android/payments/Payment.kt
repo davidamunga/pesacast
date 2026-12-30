@@ -2,7 +2,9 @@ package com.pesacast.android.payments
 
 import com.pesacast.android.model.MpesaTransaction
 import java.time.Instant
+import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZoneId
 
 /** Somewhere a payment can be sent from this phone. */
 enum class Destination { Desktop, Server }
@@ -55,4 +57,8 @@ data class Payment(
 }
 
 /** [unread] holds only the arrival times of M-PESA messages that could not be read, never their text. */
-data class PaymentsState(val payments: List<Payment> = emptyList(), val unread: List<Long> = emptyList())
+data class PaymentsState(val payments: List<Payment> = emptyList(), val unread: List<Long> = emptyList()) {
+    /** How many payments came in on [day]. Money that was sent does not count. */
+    fun receivedOn(day: LocalDate, zone: ZoneId): Int =
+        payments.count { it.txn.isReceived && it.occurredAt.atZone(zone).toLocalDate() == day }
+}

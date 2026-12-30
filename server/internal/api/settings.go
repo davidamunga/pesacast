@@ -10,6 +10,7 @@ import (
 
 	"github.com/davidamunga/pesacast/server/internal/config"
 	"github.com/davidamunga/pesacast/server/internal/store"
+	"github.com/davidamunga/pesacast/server/internal/updates"
 )
 
 // confirmLasts is how long someone who just gave their password can do what needs it.
@@ -63,6 +64,39 @@ type settings struct {
 	Fixed    bool     `json:"address_fixed"`
 	Backups  []backup `json:"backups"`
 	Problem  string   `json:"backup_problem,omitempty"` // why the last try failed: no_space or failed
+	Updates  newer    `json:"updates"`
+}
+
+type newer struct {
+	Automatic bool       `json:"automatic"`
+	Latest    string     `json:"latest,omitempty"`
+	Newer     bool       `json:"newer"`
+	At        *time.Time `json:"checked_at,omitempty"`
+	Failed    bool       `json:"failed"`
+}
+
+func (a *admin) updates(r *http.Request, f updates.Found) (newer, error) {
+	on, err := a.Store.ChecksForUpdates(r.Context())
+	n := newer{Automatic: on, Latest: f.Latest, Newer: f.Newer, Failed: f.Failed}
+	if !f.At.IsZero() {
+		n.At = &f.At
+	}
+	return n, err
+}
+
+func (a *admin) checkUpdates(_ http.ResponseWriter, r *http.Request) (any, error) {
+	return a.updates(r, a.Updates.Look(r.Context()))
+}
+
+func (a *admin) changeUpdates(w http.ResponseWriter, r *http.Request) (any, error) {
+	var form struct{ Automatic *bool }
+	if err := read(w, r, &form); err != nil {
+		return nil, err
+	}
+	if form.Automatic == nil {
+		return nil, invalid("automatic", "Say whether to check.")
+	}
+	return nil, a.Store.SetChecksForUpdates(r.Context(), *form.Automatic)
 }
 
 type backup struct {
@@ -98,7 +132,8 @@ func (a *admin) settings(_ http.ResponseWriter, r *http.Request) (any, error) {
 	case err != nil:
 		s.Problem = "failed"
 	}
-	return s, nil
+	s.Updates, err = a.updates(r, a.Updates.Found())
+	return s, err
 }
 
 func (a *admin) changeAddress(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
@@ -126,8 +161,6 @@ func (a *admin) changeAddress(w http.ResponseWriter, r *http.Request, p store.Pe
 func (a *admin) backUp(_ http.ResponseWriter, r *http.Request) (any, error) {
 	b, err := a.Store.Backup(r.Context(), a.Now())
 	switch {
-	case errors.Is(err, store.ErrPostgres):
-		return nil, errNoSuch
 	case errors.Is(err, store.ErrNoSpace):
 		return nil, &refusal{Status: http.StatusServiceUnavailable, Code: "failed", Message: "The server does not have enough free space for a backup."}
 	case err != nil:

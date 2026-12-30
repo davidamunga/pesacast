@@ -1,0 +1,78 @@
+# A PesaCast server. How to set it up: docs/server/setup.md
+# What runs besides the server is chosen with COMPOSE_PROFILES in the .env file next to this one.
+name: pesacast
+
+services:
+  server:
+    image: ghcr.io/davidamunga/pesacast-server:${PESACAST_VERSION:?Set PESACAST_VERSION in the .env file}
+    restart: unless-stopped
+    environment:
+      PESACAST_PUBLIC_URL: https://${PESACAST_DOMAIN:?Set PESACAST_DOMAIN in the .env file}
+      PESACAST_DATABASE_URL: ${PESACAST_DATABASE_URL:-}
+      PESACAST_ALLOW_PRIVATE_WEBHOOKS: ${PESACAST_ALLOW_PRIVATE_WEBHOOKS:-false}
+      # Caddy or Cloudflare says where each visitor comes from. Nothing else can reach the server,
+      # and Docker gives them an address in one of these ranges.
+      PESACAST_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    volumes:
+      - data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    # Not published: only the containers below can reach it.
+
+  # "domain": this computer is on the internet, and Caddy gets it a certificate.
+  caddy:
+    profiles: [domain]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy:/data
+    depends_on:
+      - server
+
+  # "tunnel": Cloudflare passes requests on, and no port is open.
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - server
+
+  # "postgres": a Postgres of its own, in place of SQLite.
+  postgres:
+    profiles: [postgres]
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pesacast
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "pesacast"]
+      interval: 2s
+      retries: 30
+
+configs:
+  # Do not add a redirect or a login page in front of /in/: the phone app deletes a payment that is
+  # redirected.
+  caddyfile:
+    content: |
+      ${PESACAST_DOMAIN} {
+        reverse_proxy server:8080
+      }
+
+volumes:
+  data: # the database, its backups, and the key that protects its secrets
+  caddy: # certificates
+  postgres:

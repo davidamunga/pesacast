@@ -5,8 +5,8 @@ const sizes = { wide: "min-h-12 w-full px-4 py-2", small: "min-h-11 flex-none px
 const shape =
   "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[10px] font-medium leading-tight transition-[filter,scale] duration-150 hover:brightness-95 active:scale-[0.98] motion-reduce:transition-none dark:hover:brightness-110"
 const looks = {
-  // White on this green is readable in light and dark.
-  main: "bg-linear-to-b from-[#00852f] to-[#00702a] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_1px_2px_rgb(0_50_20/0.3)]",
+  // White is readable on it in light and dark, also with the color of a business.
+  main: "bg-linear-to-b from-(--button-top) to-(--button-end) text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_1px_2px_rgb(0_0_0/0.3)]",
   plain: "bg-fill text-ink",
   // The same, for on the page instead of in a card.
   raised: "bg-tab text-ink shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.06)]",

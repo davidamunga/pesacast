@@ -100,6 +100,8 @@ func (s *Store) RenameBusiness(ctx context.Context, id BusinessID, name string) 
 // Overview is a business in a list of all of them.
 type Overview struct {
 	Business
+	Color    string // like #007a2c, or empty
+	Logo     string // changes with the picture. Empty if there is none
 	Numbers  int
 	Received int64 // since a time
 }
@@ -107,8 +109,9 @@ type Overview struct {
 // Overviews lists every business with what came in since a time.
 func (s *Store) Overviews(ctx context.Context, since time.Time) ([]Overview, error) {
 	return list(ctx, s, func(r scanner) (o Overview, err error) {
-		return o, r.Scan(&o.ID, &o.Name, &o.Numbers, &o.Received)
-	}, `SELECT id, name, (SELECT COUNT(*) FROM numbers WHERE business_id = businesses.id AND removed_at IS NULL),
+		return o, r.Scan(&o.ID, &o.Name, &o.Color, &o.Logo, &o.Numbers, &o.Received)
+	}, `SELECT id, name, color, COALESCE((SELECT version FROM logos WHERE business_id = businesses.id), ''),
+		(SELECT COUNT(*) FROM numbers WHERE business_id = businesses.id AND removed_at IS NULL),
 		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = businesses.id AND direction = ? AND time >= ?)
 		FROM businesses ORDER BY created_at, id`, received, since.UnixMilli())
 }

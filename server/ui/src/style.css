@@ -30,11 +30,33 @@
   --green: light-dark(#007a2c, #4ade80);
   --tint: light-dark(#d3f8df, #123d22);
   --bar: #00a63e;
+  /* What you can press. A business can have its own, see color.ts. Money and what works stay green. */
+  --accent: var(--green);
+  --button-top: #00852f;
+  --button-end: #00702a;
   --track: light-dark(#e4e4e9, #232328);
   --tab: light-dark(#ffffff, #3a3a42);
   --warn: light-dark(#8a4200, #fcd34d);
   --warn-tint: light-dark(#ffedc8, #43300b);
   --bad: light-dark(#b91c1c, #fca5a5);
+}
+
+/* Someone can choose light or dark in Settings, and otherwise it follows their device. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+@custom-variant dark {
+  &:where([data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
 }
 
 @theme inline {
@@ -48,6 +70,7 @@
   --color-edge: var(--edge);
   --color-green: var(--green);
   --color-tint: var(--tint);
+  --color-accent: var(--accent);
   --color-bar: var(--bar);
   --color-track: var(--track);
   --color-tab: var(--tab);
@@ -69,11 +92,11 @@
     background: light-dark(#c5efd2, #14532d);
   }
   :focus-visible {
-    outline: 3px solid var(--green);
+    outline: 3px solid var(--accent);
     outline-offset: 2px;
   }
   input {
-    caret-color: var(--green);
+    caret-color: var(--accent);
   }
   code {
     font-weight: 500;

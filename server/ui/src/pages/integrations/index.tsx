@@ -20,7 +20,7 @@ export function Integrations({ business: { id: business } }: { business: Busines
         text={
           <>
             Connect your shop’s website or other software.{" "}
-            <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-green underline underline-offset-2">
+            <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">
               Guide for developers
             </a>
           </>

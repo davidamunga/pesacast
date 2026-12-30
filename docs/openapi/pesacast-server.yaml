@@ -251,11 +251,46 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/SlowDown" }
         "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/updates:
+    post:
+      operationId: changeUpdates
+      summary: Turn the check for newer versions on or off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [automatic]
+              additionalProperties: false
+              properties:
+                automatic: { type: boolean }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/updates/check:
+    post:
+      operationId: checkUpdates
+      summary: Look for a newer version now
+      description: Asks GitHub, unless it did in the last 10 seconds. Installs nothing.
+      responses:
+        "200":
+          description: What it found. `failed` if GitHub did not answer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Updates" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
   /api/backups:
     post:
       operationId: makeBackup
       summary: Make a backup now
-      description: It replaces one from the same day. Not with Postgres.
+      description: It replaces one from the same day.
       responses:
         "200":
           description: The backup.
@@ -275,7 +310,7 @@ paths:
       description: Needs `/api/account/confirm` first. The file holds every payment, but not the key file.
       responses:
         "200":
-          description: The file, an SQLite database.
+          description: The file, an SQLite database. It is one with Postgres too.
           content:
             application/vnd.sqlite3: {}
         "401": { $ref: "#/components/responses/Refused" }
@@ -404,6 +439,73 @@ paths:
         "403": { $ref: "#/components/responses/Refused" }
         "404": { $ref: "#/components/responses/Refused" }
         "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/color:
+    parameters: [{ $ref: "#/components/parameters/business" }]
+    post:
+      operationId: changeColor
+      summary: Change the color of a business in the admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [color]
+              additionalProperties: false
+              properties:
+                color: { type: string, description: "Like #007a2c. Empty for PesaCast's own." }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/logo:
+    parameters: [{ $ref: "#/components/parameters/business" }]
+    get:
+      operationId: getLogo
+      summary: The logo of a business
+      responses:
+        "200":
+          description: The picture. It can be kept, if its address holds the version from `/api/businesses`.
+          content:
+            image/png: {}
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+    post:
+      operationId: changeLogo
+      summary: Change the logo of a business
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [png]
+              additionalProperties: false
+              properties:
+                png: { type: string, contentEncoding: base64, description: A PNG of at most 512 pixels on a side. }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+    delete:
+      operationId: removeLogo
+      summary: Go back to a business without a logo
+      responses:
+        "204": { description: Removed. It is fine if there was none. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
         "503": { $ref: "#/components/responses/Refused" }
   /api/businesses/{business}/numbers:
     parameters: [{ $ref: "#/components/parameters/business" }]
@@ -1057,11 +1159,13 @@ components:
         role: { enum: [owner, manager, viewer] }
     Business:
       type: object
-      required: [id, name, numbers, received]
+      required: [id, name, color, logo, numbers, received]
       additionalProperties: false
       properties:
         id: { type: string }
         name: { type: string }
+        color: { type: string, description: "Like #007a2c. Empty for PesaCast's own." }
+        logo: { type: string, description: The version of its logo. Empty if it has none. }
         numbers: { type: integer, description: How many it has. }
         received: { type: integer, description: "What came in today, in cents." }
     NumberName:
@@ -1171,15 +1275,26 @@ components:
         this: { type: boolean, description: Whether it is the browser that asks. }
     Settings:
       type: object
-      required: [version, database, address, address_fixed, backups]
+      required: [version, database, address, address_fixed, backups, updates]
       additionalProperties: false
       properties:
         version: { type: string }
-        database: { enum: [sqlite, postgres], description: PesaCast makes backups only with sqlite. }
+        database: { enum: [sqlite, postgres] }
         address: { type: string, description: Where phones reach the server. Empty if it was not told. }
         address_fixed: { type: boolean, description: Set in the server's environment, so it cannot be changed here. }
         backups: { type: array, description: Newest first., items: { $ref: "#/components/schemas/Backup" } }
         backup_problem: { enum: [no_space, failed], description: Why the last try failed. }
+        updates: { $ref: "#/components/schemas/Updates" }
+    Updates:
+      type: object
+      required: [automatic, newer, failed]
+      additionalProperties: false
+      properties:
+        automatic: { type: boolean, description: Whether the server looks by itself every 6 hours. }
+        latest: { type: string, description: The newest release. Missing until a check succeeded. }
+        newer: { type: boolean, description: Whether it is newer than the version that runs. }
+        checked_at: { type: string, format: date-time }
+        failed: { type: boolean, description: The last check did, so latest may be old. }
     Backup:
       type: object
       required: [name, at, size]
@@ -1316,4 +1431,4 @@ components:
             [after_too_high, already_set_up, bad_request, busy, confirm, failed, fixed, invalid, link_ended, no_key, no_secret,
              not_allowed, not_found, other_site, signed_out, slow_down, wrong_password]
         message: { type: string, description: Can be shown as it is. }
-        field: { enum: [name, email, password, current, phone, address, url, numbers], description: What to correct. }
+        field: { enum: [name, email, password, current, phone, address, url, numbers, color, logo, automatic], description: What to correct. }

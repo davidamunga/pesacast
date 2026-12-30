@@ -22,6 +22,7 @@ import (
 	"github.com/davidamunga/pesacast/server/internal/ingest"
 	"github.com/davidamunga/pesacast/server/internal/logs"
 	"github.com/davidamunga/pesacast/server/internal/store"
+	"github.com/davidamunga/pesacast/server/internal/updates"
 	"github.com/davidamunga/pesacast/server/ui"
 )
 
@@ -40,7 +41,7 @@ Usage: pesacast-server <command>
   setup-link   Print a new link for setting up PesaCast
   reset-owner  Print a link that sets a new password for the owner
       --email jane@example.com         needed if there are several owners
-  backup       Make a backup now. The server also makes one every night (not with Postgres)
+  backup       Make a backup now. The server also makes one every night
   restore      Put a backup in the place of the database. Stop the server first
       pesacast-2026-12-29-0300.db      a file, or the name of one that the server keeps
       --key secret.key                 the key that belongs to it, if this server has another
@@ -140,9 +141,10 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 		return fmt.Errorf("could not start listening (is another program using the port?): %w", err)
 	}
 	sender := &deliver.Sender{Store: db, Log: log, Version: version, AllowPrivate: cfg.AllowPrivateWebhooks, Now: time.Now}
+	newer := &updates.Checker{Version: version, Log: log, Now: time.Now, On: db.ChecksForUpdates}
 	handler, err := api.New(api.Options{
 		Log: log, Deliver: sender, In: &ingest.Handler{Store: db, Log: log, Now: time.Now}, Store: db, Pages: ui.Handler(),
-		Version: version, PublicURL: cfg.PublicURL, Proxies: cfg.TrustedProxies, Now: time.Now, Stopping: ctx.Done(),
+		Version: version, Updates: newer, PublicURL: cfg.PublicURL, Proxies: cfg.TrustedProxies, Now: time.Now, Stopping: ctx.Done(),
 	})
 	if err != nil {
 		return err
@@ -172,6 +174,7 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 	work.Go(func() { sender.Run(working) })
 	work.Go(func() { tidy(working, db, log) })
 	work.Go(func() { backUpNightly(working, db, log) })
+	work.Go(func() { newer.Run(working) })
 	defer work.Wait() // before the database closes
 	defer stopWork()
 

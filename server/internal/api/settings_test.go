@@ -1,6 +1,9 @@
 package api
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -95,5 +98,31 @@ func TestPublicAddress(t *testing.T) {
 	}
 	if made := b.want(200, "", "POST", h.path("/numbers"), form{"name": "B", "phone": "2"}); made["address"] != "https://pay.example.co.ke" {
 		t.Fatal(made["address"])
+	}
+}
+
+// github answers like GitHub does, for the check for updates.
+func (s *site) github(t *testing.T) string {
+	g := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		io.WriteString(w, `[{"tag_name":"pesacast-server@1.3.0"}]`)
+	}))
+	t.Cleanup(g.Close)
+	return g.URL
+}
+
+func TestUpdates(t *testing.T) {
+	t.Parallel()
+	_, b := ready(t)
+	now := func() map[string]any { return b.want(200, "", "GET", "/api/settings", nil)["updates"].(map[string]any) }
+	if got := now(); got["automatic"] != true || got["newer"] != false || got["checked_at"] != nil {
+		t.Fatal(got)
+	}
+	if got := b.want(200, "", "POST", "/api/settings/updates/check", nil); got["latest"] != "1.3.0" || got["newer"] != true || got["failed"] != false {
+		t.Fatal(got)
+	}
+	b.want(422, "invalid", "POST", "/api/settings/updates", form{})
+	b.want(204, "", "POST", "/api/settings/updates", map[string]any{"automatic": false})
+	if got := now(); got["automatic"] != false || got["latest"] != "1.3.0" || got["checked_at"] != "2026-12-29T09:00:00Z" {
+		t.Fatal(got)
 	}
 }

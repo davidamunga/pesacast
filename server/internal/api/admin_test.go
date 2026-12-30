@@ -17,6 +17,7 @@ import (
 	"github.com/davidamunga/pesacast/server/internal/deliver"
 	"github.com/davidamunga/pesacast/server/internal/logs"
 	"github.com/davidamunga/pesacast/server/internal/store"
+	"github.com/davidamunga/pesacast/server/internal/updates"
 )
 
 func TestMain(m *testing.M) {
@@ -58,6 +59,7 @@ func newSiteAt(t *testing.T, address string) *site {
 	log := logs.New(&s.log, slog.LevelInfo)
 	out := &deliver.Sender{Store: s.store, Log: log, AllowPrivate: true, Now: time.Now}
 	s.handler, err = New(Options{Log: log, Deliver: out, In: in, Store: s.store, Pages: pages, PublicURL: address, Version: "1.2.3",
+		Updates: &updates.Checker{Version: "1.2.3", Log: log, Now: func() time.Time { return s.now }, From: s.github(t)},
 		Proxies: []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}, Now: func() time.Time { return s.now }})
 	must(t, err)
 	return s
@@ -98,7 +100,7 @@ func (b *browser) send(method, path string, form any) (*http.Response, map[strin
 	w := httptest.NewRecorder()
 	b.handler.ServeHTTP(w, r)
 	res := w.Result()
-	if res.Header.Get("Cache-Control") != "no-store" {
+	if res.Header.Get("Cache-Control") != "no-store" && res.Header.Get("Content-Type") != "image/png" {
 		b.t.Fatalf("%s %s may be cached", method, path)
 	}
 	for _, c := range res.Cookies() {

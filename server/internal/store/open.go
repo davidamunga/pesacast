@@ -25,7 +25,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite"
 
 	"github.com/davidamunga/pesacast/server/internal/secret"
@@ -229,18 +228,11 @@ func (s *Store) disconnect() {
 }
 
 func (s *Store) migrate(ctx context.Context) error {
-	dialect, folder := goose.DialectSQLite3, "migrations/sqlite"
-	if s.postgres {
-		dialect, folder = goose.DialectPostgres, "migrations/postgres"
-	} else {
+	if !s.postgres {
 		// SQLite's one writing connection is needed for this; the file lock stays.
 		s.disconnect()
 	}
-	files, err := fs.Sub(migrations, folder)
-	if err != nil {
-		return err
-	}
-	p, err := goose.NewProvider(dialect, s.writeDB, files, goose.WithDisableGlobalRegistry(true))
+	p, err := migrator(s.writeDB, s.postgres)
 	if err != nil {
 		return err
 	}
@@ -257,7 +249,7 @@ func (s *Store) migrate(ctx context.Context) error {
 			return errors.New("the running server is an older version. Restart it with this version first")
 		}
 	} else if pending {
-		if version > 0 && !s.postgres {
+		if version > 0 {
 			// If it cannot be made the update goes on: it only adds to the tables, and a server that does
 			// not start receives nothing. Settings shows the problem.
 			s.Backup(ctx, time.Now())
@@ -272,7 +264,10 @@ func (s *Store) migrate(ctx context.Context) error {
 	return nil
 }
 
-const keyCheck = "key_check"
+const (
+	keyCheck = "key_check"
+	moveThem = "To move your payments, see https://pesacast.com/docs/server-database#change-the-database. To start with nothing, move that away first"
+)
 
 // checkKey refuses a missing or wrong key. A new key is made only for a database that never had one.
 func (s *Store) checkKey(ctx context.Context, path string) error {
@@ -281,6 +276,20 @@ func (s *Store) checkKey(ctx context.Context, path string) error {
 	isNew := errors.Is(err, sql.ErrNoRows)
 	if err != nil && !isNew {
 		return err
+	}
+	if old := filepath.Join(s.dir, databaseFile); isNew && s.postgres {
+		// Somebody changed the database and left out the restore. Starting would look like losing it all.
+		if _, err := os.Stat(old); err == nil {
+			return fmt.Errorf("the Postgres database is empty, but this server has payments in %s. "+moveThem, old)
+		}
+	}
+	if isNew && !s.postgres {
+		// The same the other way round. A new server has no backups yet.
+		if all, err := s.Backups(); err != nil {
+			return err
+		} else if len(all) > 0 {
+			return fmt.Errorf("the SQLite database is empty, but this server has backups in %s. "+moveThem, filepath.Join(s.dir, backupsFolder))
+		}
 	}
 	s.key, err = secret.Load(path)
 	switch missing := errors.Is(err, fs.ErrNotExist); {
@@ -322,6 +331,30 @@ func (s *Store) SetPublicAddress(ctx context.Context, address string) error {
 	})
 }
 
+const updateCheck = "update_check"
+
+// ChecksForUpdates is whether the server looks for newer versions by itself. It does, until an owner
+// turns it off.
+func (s *Store) ChecksForUpdates(ctx context.Context) (bool, error) {
+	var value string
+	err := s.queryRow(ctx, `SELECT value FROM settings WHERE name = ?`, updateCheck).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return true, nil
+	}
+	return value != "off", err
+}
+
+func (s *Store) SetChecksForUpdates(ctx context.Context, on bool) error {
+	value := "off"
+	if on {
+		value = "on"
+	}
+	return s.write(ctx, func(t tx) error {
+		return t.exec(`INSERT INTO settings (name, value) VALUES (?, ?)
+			ON CONFLICT (name) DO UPDATE SET value = excluded.value`, updateCheck, value)
+	})
+}
+
 // Kind is sqlite or postgres.
 func (s *Store) Kind() string {
 	if s.postgres {
@@ -343,6 +376,12 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) release() error {
+	if s.postgres && s.conn != nil && !s.visiting {
+		// Postgres takes a moment to notice that we left, and whoever is next should not have to wait.
+		ctx, stop := context.WithTimeout(context.Background(), time.Second)
+		s.conn.ExecContext(ctx, `SELECT pg_advisory_unlock($1)`, int64(lockID))
+		stop()
+	}
 	s.disconnect()
 	var errs []error
 	if s.db != nil {

@@ -72,7 +72,7 @@ export function OneNumber({ business: { id: business } }: { business: Business }
                 <Fact name="M-PESA number">{n.phone}</Fact>
                 <Fact name="Last payment">
                   {n.latest ? (
-                    <Link to="/b/$business/payments/$payment" params={{ business, payment: n.latest.id }} className="text-green hover:underline">
+                    <Link to="/b/$business/payments/$payment" params={{ business, payment: n.latest.id }} className="text-accent hover:underline">
                       {n.latest.currency} {money(n.latest.amount)}, {dayName(n.latest.time) === "Today" ? time(n.latest.time) : dayName(n.latest.time)}
                     </Link>
                   ) : (

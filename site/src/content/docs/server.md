@@ -1,11 +1,11 @@
 ---
 title: Server
 search: Self-hosted server for M-PESA payments
-description: Set up your own PesaCast server on Linux in three steps. It gets M-PESA payments from all your phones and shows them in a browser.
-intro: Your own server gets the payments from all your phones and shows them in a browser. Three steps set it up.
+description: Set up your own PesaCast server with Docker in three steps. It gets M-PESA payments from all your phones and shows them in a browser.
+intro: Your own server gets the payments from all your phones and shows them in a browser. Someone who knows Linux sets it up in three steps.
 ---
 
-You need a **Linux server** that you rent or own, and a **domain name**.
+You need a **domain name**, and a **Linux server** that you rent or own, with [Docker](https://docs.docker.com/engine/install/) on it. Without a server, use the [desktop app](/docs/desktop).
 
 ## 1. Point a name at your server
 
@@ -15,48 +15,33 @@ Where you manage your domain, add an `A` record, like `pay.example.co.ke`, with 
 
 ## 2. Install it
 
-Paste this on your server:
-
-**Ubuntu or Debian:**
+Paste this on your server, with your own address in place of `pay.example.co.ke`:
 
 ```bash
-cd /etc/apt/sources.list.d
-curl -fsSLO https://pesacast.com/pesacast.sources
-apt update
-apt install -y pesacast-server
+mkdir -p ~/pesacast && cd ~/pesacast
+curl -fsSLO https://pesacast.com/compose.yaml
+echo "PESACAST_DOMAIN=pay.example.co.ke" > .env
+docker compose up -d --wait
+docker compose logs server
 ```
 
-**AlmaLinux, Rocky, Red Hat or Fedora:**
-
-```bash
-cd /etc/yum.repos.d
-curl -fsSLO https://pesacast.com/pesacast.repo
-dnf install -y pesacast-server
-```
-
-When that is done, start the setup, with your own address:
-
-```bash
-pesacast install pay.example.co.ke
-```
-
-It asks before it changes anything, and sets up `https` for you.
+This runs PesaCast, and gets the certificate for `https`.
 
 ## 3. Open the link
 
-At the end it prints a link. Open it and make your account. Then press **Add number**, and follow the page to [connect your phone](/docs/phone).
+The last command shows a link. Open it and make your account. Then press **Add number**, and follow the page to [connect your phone](/docs/phone).
 
 Send yourself a small payment. It shows on **Payments**. Payments to a till or paybill don't show yet.
 
 **That's it.** Next, [copy the backups](/docs/server-care#back-it-up) to another computer.
 
-## If it doesn't work
+**It didn't work?** [Find what you see](/docs/troubleshooting#the-server).
 
-Run `pesacast status`. It says what is wrong. Most often the name doesn't point to the server yet, or the company you rent from blocks ports 80 and 443. When you have corrected it, run `pesacast install` with your address again. There is [more help](/docs/troubleshooting#the-server).
+<a id="other-ways-to-install"></a><a id="beside-another-web-server"></a><a id="move-from-docker-compose"></a>
 
-## Something else?
+## If yours is different
 
-- <a id="beside-another-web-server"></a>**nginx or Caddy is on the server already:** the same steps work. For Apache and others, see [another web server](/docs/server-other#beside-another-web-server).
-- <a id="other-ways-to-install"></a>**You want Docker, or to check everything yourself:** see [other ways to install](/docs/server-other).
-- **It runs on a computer in the shop:** use [Cloudflare Tunnel](/docs/cloudflare-tunnel).
-- <a id="move-from-docker-compose"></a>**You have PesaCast with Docker Compose:** see [how to move](/docs/server-other#move-from-docker-compose).
+- [nginx or Apache is on the server](/docs/server-other)
+- [The computer is in the shop](/docs/cloudflare-tunnel), not rented
+- [You want the payments in your own Postgres](/docs/server-database)
+- [You have version 0.2](https://github.com/davidamunga/pesacast/blob/main/docs/server/from-0.2.md)
