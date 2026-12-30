@@ -12,6 +12,8 @@ The guide is on the website, in three steps: **[pesacast.com/docs/server](https:
 
 ## Update it
 
+On the server, as `root`:
+
 ```bash
-sudo pesacast update
+pesacast update
 ```

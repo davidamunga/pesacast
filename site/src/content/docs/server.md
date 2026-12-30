@@ -15,25 +15,35 @@ Where you manage your domain, add an `A` record, like `pay.example.co.ke`, with 
 
 ## 2. Install it
 
-Run this on the server, with your own name in the last line.
+Sign in to your server as `root`:
+
+```bash
+ssh root@pay.example.co.ke
+```
+
+If it only lets you in under another name, run `sudo -i` once you are in. Then paste this:
 
 **Ubuntu or Debian:**
 
 ```bash
 cd /etc/apt/sources.list.d
-sudo curl -fsSLO https://pesacast.com/pesacast.sources
-sudo apt update
-sudo apt install pesacast-server
-sudo pesacast install pay.example.co.ke
+curl -fsSLO https://pesacast.com/pesacast.sources
+apt update
+apt install -y pesacast-server
 ```
 
 **AlmaLinux, Rocky, Red Hat or Fedora:**
 
 ```bash
 cd /etc/yum.repos.d
-sudo curl -fsSLO https://pesacast.com/pesacast.repo
-sudo dnf install pesacast-server
-sudo pesacast install pay.example.co.ke
+curl -fsSLO https://pesacast.com/pesacast.repo
+dnf install -y pesacast-server
+```
+
+When that is done, start the setup, with your own address:
+
+```bash
+pesacast install pay.example.co.ke
 ```
 
 It asks before it changes anything, and sets up `https` for you.
@@ -48,7 +58,7 @@ Send yourself a small payment. It shows on **Payments**. Payments to a till or p
 
 ## If it doesn't work
 
-Run `sudo pesacast status`. It says what is wrong. Most often the name doesn't point to the server yet, or the company you rent from blocks ports 80 and 443. When you have corrected it, run the last line again. There is [more help](/docs/troubleshooting#the-server).
+Run `pesacast status`. It says what is wrong. Most often the name doesn't point to the server yet, or the company you rent from blocks ports 80 and 443. When you have corrected it, run `pesacast install` with your address again. There is [more help](/docs/troubleshooting#the-server).
 
 ## Something else?
 

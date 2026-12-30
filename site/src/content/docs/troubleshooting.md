@@ -41,13 +41,13 @@ On Android 13 and newer, open the app's info screen, tap the three dots, and cho
 
 | You see | Do this |
 |---|---|
-| The page doesn't open, on a rented server | Run `sudo pesacast status`. Most often the domain doesn't point to this server yet, or the company you rent from blocks port 80 or 443. With Docker by hand: `docker compose logs caddy` |
+| The page doesn't open, on a rented server | Run `pesacast status`. Most often the domain doesn't point to this server yet, or the company you rent from blocks port 80 or 443. With Docker by hand: `docker compose logs caddy` |
 | The page doesn't open, through a tunnel | Run `docker compose logs cloudflared`. If it asks for a tunnel, `TUNNEL_TOKEN` is missing. |
 | Error 1033 from Cloudflare | `cloudflared` is not running or not connected. |
 | Error 502 | The server is off, or the **Service URL** is not `http://server:8080`. |
 | The phone was refused, with 403 | Something in front of the server blocks it. Turn off Bot Fight Mode and login pages. The phone keeps its payments; press **Try again now** there. |
-| The setup link has expired | `sudo pesacast setup-link`. With Docker by hand: `docker compose exec server pesacast-server setup-link` |
-| You forgot the owner's password | `sudo pesacast reset-owner`. With Docker by hand: `docker compose exec server pesacast-server reset-owner` |
+| The setup link has expired | `pesacast setup-link`. With Docker by hand: `docker compose exec server pesacast-server setup-link` |
+| You forgot the owner's password | `pesacast reset-owner`. With Docker by hand: `docker compose exec server pesacast-server reset-owner` |
 | Payments stopped | Open **Numbers** to see when each phone was last heard from. Then open PesaCast on that phone. |
 
 ## Your webhook is paused

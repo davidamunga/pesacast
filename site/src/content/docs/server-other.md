@@ -5,6 +5,8 @@ description: Install the PesaCast server with Docker, with a script or by hand, 
 intro: Most people don't need this page. The three steps on the Server page are enough.
 ---
 
+Run the commands for the server signed in as `root`.
+
 | You want | Do this |
 |---|---|
 | Docker | [The script](#with-the-script) with `--docker` |
@@ -64,11 +66,11 @@ This is the strongest check. It takes a few more steps, on your own computer. Fi
    scp $FILE root@pay.example.co.ke:
    ```
 
-3. **On the server**, install it. On AlmaLinux and the others, the first line is `sudo dnf install ./pesacast-server-*.rpm`:
+3. **On the server**, install it. On AlmaLinux and the others, the first line is `dnf install ./pesacast-server-*.rpm`:
 
    ```bash
-   sudo apt install ./pesacast-server_*.deb
-   sudo pesacast install pay.example.co.ke
+   apt install ./pesacast-server_*.deb
+   pesacast install pay.example.co.ke
    ```
 
 Then [open the link](/docs/server#3-open-the-link) that it prints. To install another version, change the first line.
@@ -84,7 +86,7 @@ VERSION=0.2.0
 SOURCE=https://github.com/davidamunga/pesacast/releases/download
 curl -fLO $SOURCE/pesacast-server@$VERSION/install.sh
 less install.sh
-sudo sh install.sh pay.example.co.ke
+sh install.sh pay.example.co.ke
 ```
 
 `less` shows the script before you run it. Press **q** to leave it. The script checks its other downloads against the release's list of checksums. That finds a damaged file, but it doesn't prove where it was built. To have that proof for the script too, download it on your own computer and run `gh attestation verify install.sh -R davidamunga/pesacast`.
@@ -112,18 +114,18 @@ This runs nothing of ours as root except the server's own service. PesaCast gets
 2. On the server, put them in place, and make a user that only runs PesaCast:
 
    ```bash
-   sudo install -m 755 pesacast-server-linux-amd64 \
+   install -m 755 pesacast-server-linux-amd64 \
      /usr/local/bin/pesacast-server
-   sudo install -m 644 pesacast.service /etc/systemd/system/
-   sudo useradd --system --user-group --no-create-home \
+   install -m 644 pesacast.service /etc/systemd/system/
+   useradd --system --user-group --no-create-home \
      --home-dir /var/lib/pesacast --shell /usr/sbin/nologin pesacast
    ```
 
 3. Write the settings, with your own address:
 
    ```bash
-   sudo mkdir -p /etc/pesacast
-   sudo tee /etc/pesacast/pesacast.env <<'END'
+   mkdir -p /etc/pesacast
+   tee /etc/pesacast/pesacast.env <<'END'
    PESACAST_PUBLIC_URL=https://pay.example.co.ke
    PESACAST_HTTPS=true
    PESACAST_DATA_DIR=/var/lib/pesacast
@@ -133,19 +135,19 @@ This runs nothing of ours as root except the server's own service. PesaCast gets
 4. Start it. The last line shows the setup link:
 
    ```bash
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now pesacast
-   sudo journalctl -u pesacast -n 20 -o cat
+   systemctl daemon-reload
+   systemctl enable --now pesacast
+   journalctl -u pesacast -n 20 -o cat
    ```
 
-To update, put the new program in place as in step 2 and run `sudo systemctl restart pesacast`. The server backs itself up first if its database changes.
+To update, put the new program in place as in step 2 and run `systemctl restart pesacast`. The server backs itself up first if its database changes.
 
 ## Beside another web server
 
 For Apache, HAProxy, a tunnel or anything else, let PesaCast listen on the server only:
 
 ```bash
-sudo pesacast install pay.example.co.ke --proxy none
+pesacast install pay.example.co.ke --proxy none
 ```
 
 It says which port it uses, most often 8080. Then send your address there. Whatever you use must:
@@ -214,7 +216,7 @@ Phones keep their payments while you do this. In the folder with your `compose.y
 
    ```bash
    ls backups
-   sudo pesacast restore ./backups/pesacast-DATE.db --key ./secret.key
+   pesacast restore ./backups/pesacast-DATE.db --key ./secret.key
    ```
 
 The old data stays in Docker, in the volume `pesacast_data`. Delete it when you have seen your payments in the new one. To stay with Docker, use [the script](#with-the-script) with `--docker` in step 2 and skip step 3: it goes on with that volume.
