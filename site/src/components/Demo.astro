@@ -1,7 +1,7 @@
 ---
-import logo from "../assets/logo.png";
 import { coming, earlier } from "../payments";
 import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
 const first = coming[0];
 const rows = [{ ...first, amount: `+${first.amount}` }, ...earlier];
 // data-show names a field of the payment. The script fills it in again for each new payment.
@@ -26,7 +26,7 @@ const rows = [{ ...first, amount: `+${first.amount}` }, ...earlier];
     </div>
     <div class="panel">
       <div class="toast" data-arrive>
-        <img src={logo.src} alt="" width="40" height="40">
+        <Logo size={40} />
         <div><p>KES <span data-show="amount">{first.amount}</span> received</p><p data-show="name">{first.name}</p></div>
       </div>
       <ul class="list" data-list>

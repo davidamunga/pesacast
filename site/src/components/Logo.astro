@@ -1,0 +1,9 @@
+---
+import { getImage } from "astro:assets";
+import logo from "../assets/logo.png";
+interface Props { size: number; alt?: string }
+const { size, alt = "" } = Astro.props;
+// One small file for every place: the largest is 44 pixels, and sharp phones show three for each.
+const { src } = await getImage({ src: logo, width: 132, format: "webp" });
+---
+<img src={src} alt={alt} width={size} height={size}>
