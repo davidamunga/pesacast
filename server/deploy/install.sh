@@ -537,6 +537,7 @@ package_file() { # version
 
 # Not with apt or dnf: everything it needs is there already, and going back must work without internet.
 put_package() { # version. The package restarts the server, with after_package
+  export PESACAST_UPDATING=yes # which leaves the waiting to us
   if is_deb; then
     dpkg -i "$WORK/$(package_file "$1")"
   else
@@ -575,11 +576,25 @@ after_package() {
   fi
   load
   remove_own_files
+  before=$(setting "$CONF" VERSION)
+  [ "$before" = "$VERSION" ] || set_setting "$CONF" PREVIOUS "$before"
   set_setting "$CONF" VERSION "$VERSION"
   [ -d /run/systemd/system ] || return 0
   write_unit
   start
-  say "PesaCast $VERSION starts. See: sudo pesacast status"
+  [ -z "${PESACAST_UPDATING:-}" ] || return 0
+  # apt and dnf cannot be used from here, so going back is one command for the owner.
+  if wait_until_healthy; then
+    ok "PesaCast $VERSION runs"
+  else
+    warn "PesaCast $VERSION does not start, so no payments arrive. Phones keep them for now."
+    how_to_go_back >&2
+  fi
+}
+
+how_to_go_back() {
+  before=$(setting "$CONF" PREVIOUS)
+  [ "$PACKAGED" = no ] || [ -z "$before" ] || say "      To go back to the version before: sudo pesacast update $before"
 }
 
 fetch_program() {
@@ -921,7 +936,7 @@ show_status() {
   problem() { bad=1; warn "$@"; }
   version=$(setting "$CONF" VERSION)
   say "${BOLD}PesaCast $version at https://$ADDRESS${PLAIN} ($MODE, $PROXY)"
-  if server health >/dev/null 2>&1; then ok "The server and its database answer"; else problem "The server does not answer. See: sudo pesacast logs"; fi
+  if server health >/dev/null 2>&1; then ok "The server and its database answer"; else problem "The server does not answer. See: sudo pesacast logs"; how_to_go_back; fi
   if [ "$PROXY" != none ]; then
     if reaches_https; then
       ends=$(curl -sv -m 20 -o /dev/null --resolve "$ADDRESS:443:127.0.0.1" "https://$ADDRESS/healthz" 2>&1 | sed -n 's/^\* *expire date: //p')
@@ -984,9 +999,12 @@ update() {
 back_up_first() {
   if uses_postgres; then
     warn "The database is Postgres, so no backup is made here."
-  else
-    server backup >/dev/null || die "Could not make a backup first, so nothing was changed."
+  elif server backup >/dev/null 2>&1; then
     ok "Made a backup"
+  elif server health >/dev/null 2>&1; then
+    die "Could not make a backup first, so nothing was changed. See: sudo pesacast logs"
+  else
+    warn "The version that is here now does not run, so it could not make a backup."
   fi
 }
 

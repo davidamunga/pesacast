@@ -190,6 +190,13 @@ by_apt_or_dnf() {
   sudo pesacast status | grep "PesaCast 9.2.0 at" || fail "it was not updated"
   [ "$(readlink -f "/proc/$(pgrep -x pesacast-server)/exe")" = /usr/bin/pesacast-server ] || fail "the old program still runs"
 
+  step "a newer package that does not start, and the way back"
+  adds_package 9.3.0
+  pesacast status >/tmp/said 2>&1 && fail "status sees no problem"
+  grep -q "sudo pesacast update 9.2.0" /tmp/said || fail "it does not say how to go back: $(cat /tmp/said)"
+  pesacast update 9.2.0 --yes
+  page "$ADDRESS" && [ "$(numbers)" = 1 ] || fail "it does not work after going back"
+
   step "removing the package keeps the payments"
   removes_package
   if pgrep -x pesacast-server; then fail "it still runs"; fi
