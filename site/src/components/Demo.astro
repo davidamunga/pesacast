@@ -10,10 +10,10 @@ const rows = [{ ...first, amount: `+${first.amount}` }, ...earlier];
   <div class="demo-message">
     <div class="sms">
       <p class="sms-from"><Icon name="chat" />A message from MPESA, on the phone</p>
-      <p class="sms-text"><mark data-show="code">{first.code}</mark> Confirmed. You have received <mark>Ksh<span data-show="amount">{first.amount}</span>.00</mark> from <mark data-show="name">{first.name}</mark> on <mark>29/12/26 at <span data-show="time">{first.time}</span></mark>. New <span class="nb">M-PESA</span> balance is Ksh<span data-show="balance">{first.balance}</span>.00.</p>
+      <p class="sms-text" data-arrive><mark data-show="code">{first.code}</mark> Confirmed. You have received <mark>Ksh<span data-show="amount">{first.amount}</span>.00</mark> from <mark data-show="name">{first.name}</mark> on <mark>29/12/26 at <span data-show="time">{first.time}</span></mark>. New <span class="nb">M-PESA</span> balance is Ksh<span data-show="balance">{first.balance}</span>.00.</p>
     </div>
     <div class="demo-next">
-      <button class="needs-js" type="button" data-next>Send another payment</button>
+      <button class="needs-js" type="button" data-next>Show another payment</button>
       <span>Simplified, with invented names.</span>
     </div>
   </div>
@@ -61,7 +61,7 @@ X-PesaCast-Signature: v1=5257…
 "currency": <b>"KES"</b>,
 "from": <b>"<span data-show="name">{first.name}</span>"</b>,
 "ref": <b>"<span data-show="code">{first.code}</span>"</b></pre>
-      <p class="panel-how">From the phone, the desktop app or your server.</p>
+      <p class="panel-how"><a href="/docs/from-the-phone">Straight from the phone</a>, or from <a href="/docs/webhook">your server</a>.</p>
     </div>
   </div>
 </div>

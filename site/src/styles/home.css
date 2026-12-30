@@ -43,6 +43,8 @@ strong, .strong { font-weight: 600; }
 .panel .sample { flex: 1; }
 .sample b { font-weight: 600; color: #fff; }
 .arrive { animation: arrive 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+/* The message comes first, then what it turns into. */
+.demo-out .arrive { animation-delay: 0.18s; animation-fill-mode: backwards; }
 @keyframes arrive { from { opacity: 0.2; transform: translateY(-14px); } }
 
 /* Sections */
@@ -83,11 +85,9 @@ strong, .strong { font-weight: 600; }
 
 @media (max-width: 900px) {
   .demo { flex-direction: column; }
-  .demo-message { display: contents; }
-  .sms { padding: 20px 20px 18px; }
+  .demo-message { flex: none; gap: 16px; padding: 20px; }
   .sms-text { font-size: 17px; }
-  .demo-out { order: 1; }
-  .demo-next { order: 2; margin: 0; padding: 16px 20px 20px; }
+  .demo-out { flex: none; }
 }
 @media (max-width: 640px) {
   .demo .tab-list button { padding: 0 4px; font-size: 14px; }
@@ -102,5 +102,10 @@ strong, .strong { font-weight: 600; }
   .compare thead td { display: none; }
   .compare thead th { font-size: 18px; }
   .compare tbody th { grid-column: 1 / -1; font-size: 15px; }
+}
+/* Three equal tabs, with their names on two lines, instead of one tab on a row of its own. */
+@media (max-width: 380px) {
+  .demo .tab-list { flex-wrap: nowrap; }
+  .demo .tab-list button { flex: 1 1 0; min-width: 0; min-height: 48px; line-height: 1.2; white-space: normal; }
 }
 @media (max-width: 350px) { .panel { min-height: 505px; } }
