@@ -180,6 +180,15 @@ test.describe("the docs", () => {
   })
 })
 
+test("the phone guide downloads the app itself, not a list of files", async ({ page, request }) => {
+  await page.goto("/docs/phone")
+  const button = page.getByRole("link", { name: "Download for Android" })
+  await expect(button).toBeInViewport()
+  const file = /\/releases\/download\/pesacast@(\d+\.\d+\.\d+)\/pesacast-\1\.apk$/
+  await expect(button).toHaveAttribute("href", file)
+  expect(await (await request.get("/docs/phone.md")).text()).toMatch(/\[Download for Android[^\]]*\]\(https:[^)]+\.apk\)/)
+})
+
 test("only a phone offers to email the page to a computer", async ({ page, viewport }) => {
   await page.goto("/")
   await expect(page.getByText("Email this page to your computer")).toBeVisible({ visible: viewport!.width < 768 })

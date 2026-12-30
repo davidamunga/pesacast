@@ -8,7 +8,7 @@ const page = z.object({
   search: z.string().max(49),
   description: z.string().max(200),
   intro: z.string(),
-  /** Buttons under the intro, each with its words and address. */
+  /** Buttons under the intro, each with its words and address. The address `apk` is the current Android app. */
   buttons: z.array(z.tuple([z.string(), z.string()])).optional(),
 });
 

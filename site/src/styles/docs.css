@@ -1,6 +1,7 @@
 .docs { background: var(--card); border-top: 1px solid var(--line); }
 .docs > .wrap { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: clamp(28px, 4vw, 56px); }
 .docs main { flex: 999 1 480px; min-width: 0; max-width: 720px; padding: 40px 0 88px; }
+.docs main > .row { margin-bottom: 28px; }
 .side { flex: 0 0 226px; padding: 24px 0 12px; }
 .find { position: relative; margin-bottom: 12px; color: var(--muted); }
 .find .icon { position: absolute; left: 14px; top: 13px; pointer-events: none; }

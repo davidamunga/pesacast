@@ -1,6 +1,6 @@
 ---
 import { render } from "astro:content";
-import { address, menu, plain, type Doc } from "../docs";
+import { address, buttons, menu, plain, type Doc } from "../docs";
 import { article, trail } from "../facts";
 import Base from "../layouts/Base.astro";
 import "../styles/prose.css";
@@ -36,6 +36,9 @@ const near = [["Previous", all[at - 1]], ["Next", all[at + 1]]] as const;
       <p class="sr" role="status" data-said></p>
       <h1>{title}</h1>
       <p class="intro">{intro.replaceAll("'", "’")}</p>
+      {doc.data.buttons && (
+        <div class="row">{buttons(doc).map(([words, href], i) => <a class:list={["btn", { soft: i > 0 }]} href={href}>{words}</a>)}</div>
+      )}
       <div class="toc-small">
         <details><summary>On this page</summary><nav aria-label="On this page">{parts.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}</nav></details>
         <button class="copy-page needs-js" type="button" data-copy-page><Icon name="copy" size={16} /><span>Copy page for AI</span></button>
