@@ -79,9 +79,64 @@ PesaCast runs as a Linux service under a user of its own, which can write only i
 
 | Way | Good when |
 |---|---|
+| [With apt or dnf](#with-apt-or-dnf) | You want updates to come with those of your other software |
 | [With the script](#with-the-script) | You want the fewest steps, or Docker, or your Linux has no `.deb` or `.rpm` packages |
 | [By hand](#by-hand) | You want to run every step yourself |
 | [With Docker by hand](#with-docker-by-hand) | You use Cloudflare Tunnel, or your proxy runs in a container |
+
+### With apt or dnf
+
+Add PesaCast's package repository to your server once. Then `apt` or `dnf` installs PesaCast, and updates it together with your other software.
+
+**What you trust here:** the repository is at [Cloudsmith](https://cloudsmith.com), which signs the packages with its own key. That takes the place of GitHub's proof above. The key's fingerprint is:
+
+```text
+736F E5AE 8FDA F0D6 0528  2650 FC7B 7A11 C918 36DD
+```
+
+**On Ubuntu and Debian:**
+
+1. Get the key, and look at its fingerprint. **Go on only if it is the one above.** If `gpg` is missing, run `sudo apt install gpg` first.
+
+   ```bash
+   REPO=https://dl.cloudsmith.io/public/davidamunga/pesacast-server
+   curl -fsSLo pesacast.asc $REPO/gpg.FC7B7A11C91836DD.key
+   gpg --show-keys --with-fingerprint pesacast.asc
+   ```
+
+2. Add the repository, and install. The word `debian` is right for Ubuntu too:
+
+   ```bash
+   sudo install -D -m 644 pesacast.asc /etc/apt/keyrings/pesacast.asc
+   sudo tee /etc/apt/sources.list.d/pesacast.sources <<END
+   Types: deb
+   URIs: $REPO/deb/debian
+   Suites: any-version
+   Components: main
+   Signed-By: /etc/apt/keyrings/pesacast.asc
+   END
+   sudo apt update
+   sudo apt install pesacast-server
+   sudo pesacast install pay.example.co.ke
+   ```
+
+**On AlmaLinux, Rocky, Red Hat and Fedora,** `dnf` shows the fingerprint itself, and can ask twice. **Answer yes only if it is the one above:**
+
+```bash
+REPO=https://dl.cloudsmith.io/public/davidamunga/pesacast-server
+sudo tee /etc/yum.repos.d/pesacast.repo <<END
+[pesacast]
+name=PesaCast
+baseurl=$REPO/rpm/any-distro/any-version/\$basearch
+gpgkey=$REPO/gpg.FC7B7A11C91836DD.key
+gpgcheck=1
+repo_gpgcheck=1
+END
+sudo dnf install pesacast-server
+sudo pesacast install pay.example.co.ke
+```
+
+Package hosting is graciously provided by [Cloudsmith](https://cloudsmith.com), free for open source.
 
 ### With the script
 
@@ -221,13 +276,15 @@ What was there before is moved aside, not deleted. [What else changes](https://g
 
 ## Update it
 
-The server never updates by itself. [What changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md) says if a version needs anything special.
+The server doesn't look for updates itself. [What changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md) says if a version needs anything special.
 
 ```bash
 sudo pesacast update
 ```
 
 It makes a backup, checks the download against the release's checksums, and goes back if the new version doesn't start. To check the proof as well, download the new package as in [Install it](#install-it), and install it over the old one with `apt` or `dnf`. That way it doesn't go back by itself: if the new version doesn't start, `sudo pesacast status` shows the command that goes back.
+
+**If you added the repository** for [apt or dnf](#with-apt-or-dnf), `sudo apt upgrade` or `sudo dnf upgrade` also updates PesaCast, with the rest of the server. This doesn't go back by itself either.
 
 Phones keep their payments during the few seconds that it is off, and send them after it.
 

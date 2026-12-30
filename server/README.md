@@ -126,7 +126,7 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
 
 ## Publish the packages on Cloudsmith
 
-*Release server* puts the `.deb` and `.rpm` files on GitHub. It also puts them on [Cloudsmith](https://cloudsmith.com), for apt and dnf, once this is done. See [ADR-0028](../docs/adr/0028-server-installer.md).
+*Release server* puts the `.deb` and `.rpm` files on GitHub. It also puts them on [Cloudsmith](https://cloudsmith.com), for [apt and dnf](../docs/server/setup.md#with-apt-or-dnf). This is how that was set up. See [ADR-0028](../docs/adr/0028-server-installer.md).
 
 1. Make an account. The workspace is `davidamunga`.
 2. Under **Repositories**, make one named `pesacast-server`. In the same form, turn on **Broadcast**, choose **Open source** and the MIT license, and give the address of this repository.
@@ -148,6 +148,6 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
    | `CLOUDSMITH_REPOSITORY` | `pesacast-server` |
    | `CLOUDSMITH_SERVICE` | the service's slug, as Cloudsmith shows it |
 
-6. Run *Release server*. Then add the repository to the guide, with the commands and the key's fingerprint that Cloudsmith shows under **Set Me Up**, and credit Cloudsmith for the free hosting, as [its rules](https://docs.cloudsmith.com/resources/open-source-hosting-policy) ask.
+6. Run *Release server*. The repository's address and the key's fingerprint are in both copies of the guide: `docs/server/setup.md` and `site/src/content/docs/server.md`. If Cloudsmith makes a new key, change both, and say so in the changelog, because every server that uses the repository has to get it.
 
-**Do not put its address in the guide before the account is yours.** Someone else could register the name and give people their own package.
+The guide credits Cloudsmith for the free hosting, as [its rules](https://docs.cloudsmith.com/resources/open-source-hosting-policy) ask. **Never give up the account or its name while the guide uses it.** Someone else could register the name and offer their own package there.
