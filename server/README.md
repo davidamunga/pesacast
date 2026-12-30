@@ -126,7 +126,7 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
 
 ## Publish the packages on Cloudsmith
 
-*Release server* puts the `.deb` and `.rpm` files on GitHub. It also puts them on [Cloudsmith](https://cloudsmith.com), for [apt and dnf](../docs/server/setup.md#with-apt-or-dnf). This is how that was set up. See [ADR-0028](../docs/adr/0028-server-installer.md).
+*Release server* puts the `.deb` and `.rpm` files on GitHub. It also puts them on [Cloudsmith](https://cloudsmith.com), for [apt and dnf](../docs/server/setup.md#install-it). This is how that was set up. See [ADR-0028](../docs/adr/0028-server-installer.md).
 
 1. Make an account. The workspace is `davidamunga`.
 2. Under **Repositories**, make one named `pesacast-server`. In the same form, turn on **Broadcast**, choose **Open source** and the MIT license, and give the address of this repository.

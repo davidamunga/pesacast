@@ -1,6 +1,6 @@
 # ADR-0028: Install the server from a package or with one script, as a Linux service with HTTPS of its own
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-0030](0030-apt-and-dnf-first.md) replaces the part about which way comes first in the guide
 - **Date:** 2026-12-30
 
 ## Context
