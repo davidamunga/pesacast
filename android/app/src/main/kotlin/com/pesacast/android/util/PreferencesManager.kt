@@ -64,6 +64,11 @@ class PreferencesManager(
         get() = prefs.getBoolean(KEY_SOUND, false)
         set(value) = prefs.edit { putBoolean(KEY_SOUND, value) }
 
+    /** What the user calls their till, since its messages do not say. Only shown on this phone. */
+    var tillName: String?
+        get() = prefs.getString(KEY_TILL_NAME, null)
+        set(value) = prefs.edit { putString(KEY_TILL_NAME, value?.trim()?.ifEmpty { null }) }
+
     var look: Look
         get() = Look.of(prefs.getString(KEY_LOOK, null))
         set(value) = prefs.edit { putString(KEY_LOOK, value.id) }
@@ -120,6 +125,7 @@ class PreferencesManager(
         private const val KEY_SETUP_OPENED = "setup_opened"
         private const val KEY_PHONE_ONLY = "phone_only"
         private const val KEY_SOUND = "payment_sound"
+        private const val KEY_TILL_NAME = "till_name"
         private const val KEY_LOOK = "look"
         private const val KEY_WIFI_TOKEN_RESET = "wifi_token_reset_notice"
         private const val KEY_DESKTOP_LAST = "desktop_last_connected"

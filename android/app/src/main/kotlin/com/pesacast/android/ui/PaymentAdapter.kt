@@ -12,7 +12,6 @@ import com.pesacast.android.R
 import com.pesacast.android.databinding.ItemArrivalBinding
 import com.pesacast.android.databinding.ItemDayBinding
 import com.pesacast.android.databinding.ItemPaymentBinding
-import com.pesacast.android.payments.Money
 import com.pesacast.android.payments.Payment
 import com.pesacast.android.payments.PaymentRow
 
@@ -51,14 +50,14 @@ class PaymentAdapter(private val showDay: Boolean = false, private val onOpen: (
         val context = b.root.context
         b.amount.text = PaymentText.amountWithCurrency(context, p)
         b.party.text = p.txn.from
-        b.detail.text = context.getString(R.string.arrival_detail, p.txn.ref)
+        b.detail.text = context.getString(if (p.txn.isTill) R.string.arrival_detail_till else R.string.arrival_detail, p.txn.ref)
         b.card.setOnClickListener { onOpen(p) }
     }
 
     private fun bindDay(b: ItemDayBinding, row: PaymentRow.Day) {
         val context = b.root.context
         b.day.text = PaymentText.day(context, row.date)
-        b.total.text = context.getString(R.string.total_received, Money.format(row.receivedCents))
+        b.total.text = PaymentText.received(context, row.received)
         b.note.visibility = if (row.note == null) View.GONE else View.VISIBLE
         b.note.text = row.note?.let { PaymentText.note(context, it) }
     }
@@ -71,9 +70,9 @@ class PaymentAdapter(private val showDay: Boolean = false, private val onOpen: (
 
         val time = if (showDay) PaymentText.dayAndTime(context, p.occurredAt) else PaymentText.time(p.occurredAt)
         val problem = PaymentText.problem(context, p)
-        // Money in is the normal case and already has a plus sign, so only the other kinds are named.
-        val second = problem ?: if (p.txn.isReceived) null else PaymentText.direction(context, p)
-        b.detail.text = if (second == null) time else context.getString(R.string.detail_joined, time, second)
+        // Also with a problem, or a settlement would look like a payment.
+        b.detail.text = listOfNotNull(PaymentText.kind(context, p), problem)
+            .fold(time) { line, more -> context.getString(R.string.detail_joined, line, more) }
         b.detail.setTextColor(ContextCompat.getColor(context, if (problem != null) R.color.warning else R.color.text_muted))
         b.root.setOnClickListener { onOpen(p) }
     }

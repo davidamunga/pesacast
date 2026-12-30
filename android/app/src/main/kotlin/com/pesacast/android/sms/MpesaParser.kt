@@ -18,12 +18,17 @@ private const val TAG = "MpesaParser"
  * - Sent money (to person)
  * - Buy Goods / Till payment
  * - Paybill payment
- * - Cash withdrawal from agent
+ * - Cash withdrawal from agent, and cash deposited there
  * - Airtime purchase
+ * - The person's own payment that was reversed
+ * - Till: a customer's payment, a settlement in and out, money taken out (ADR-0036)
+ *
+ * Every format comes from real messages. One that was never seen is not guessed: see [mayBePayment].
  */
 object MpesaParser {
 
-    private const val AMOUNT = """([\d,]+\.\d{2})"""
+    private const val AMOUNT = """\s*([\d,]+\.\d{2})"""
+    private const val COST   = """(?:[.\s]*Transaction cost,\s*Ksh$AMOUNT)?"""
     private const val REF    = """([A-Z0-9]{10,12})"""
     private const val DATE   = """(\d{1,2}/\d{1,2}/\d{2,4})"""
     private const val TIME_  = """(\d{1,2}:\d{2} [AP]M)"""
@@ -65,15 +70,17 @@ object MpesaParser {
 
     // ── Pattern 5: Withdrawal from agent ──
     // "RKA12345XY Confirmed on 1/1/24 at 10:55 AM. Withdraw Ksh1,000.00 from 12345 - AGENT NAME.New M-PESA balance is Ksh..."
+    // "RKA12345XY Confirmed.on 1/1/24 at 10:55 AMWithdraw Ksh1,000.00 from 12345 - AGENT NAME New M-PESA balance is Ksh..."
     private val WITHDRAW = Regex(
-        """$REF Confirmed on $DATE at $TIME_\. Withdraw Ksh$AMOUNT from \d+ - (.+?)$SEP$BAL""",
+        """$REF Confirmed[.\s]+on $DATE at $TIME_[.\s]*Withdraw Ksh$AMOUNT from \d+ - (.+?)$SEP$BAL$COST""",
         RegexOption.IGNORE_CASE
     )
 
     // ── Pattern 6: Airtime ──
     // "RKA12345XY Confirmed.Ksh50.00 of airtime for 0712345678 on 1/1/24 at 10:55 AM  New M-PESA balance is Ksh..."
+    // "RKA12345XY confirmed.You bought Ksh50.00 of airtime for 0712345678 on 1/1/24 at 10:55 AM.New  balance is Ksh..."
     private val AIRTIME = Regex(
-        """$REF ${CONFIRMED}Ksh$AMOUNT of airtime for (\d+) on $DATE at $TIME_$SEP$BAL""",
+        """$REF $CONFIRMED(?:You bought )?Ksh$AMOUNT of airtime(?: for (\d+))? on $DATE at $TIME_${SEP}New\s+(?:M-PESA )?balance is Ksh$AMOUNT$COST""",
         RegexOption.IGNORE_CASE
     )
 
@@ -92,8 +99,93 @@ object MpesaParser {
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
     )
 
+    // ── Pattern 9: Sent, without a number ──
+    // "RKA12345XY Confirmed. Ksh500.00 sent to SOME BUSINESS on 1/1/24 at 10:55 AM. New M-PESA balance is Ksh..."
+    private val SENT_BIZ = Regex("""$REF ${CONFIRMED}Ksh$AMOUNT sent to (.+?) on $DATE at $TIME_$SEP$BAL$COST""", RegexOption.IGNORE_CASE)
+
+    // ── Pattern 10: Cash deposited at an agent ──
+    // "RKA12345XY Confirmed. On 1/1/24 at 10:55 AM Give Ksh500.00 cash to AGENT NAME New M-PESA balance is Ksh..."
+    private val DEPOSIT = Regex("""$REF ${CONFIRMED}On $DATE at $TIME_[.\s]*Give Ksh$AMOUNT cash to (.+?)$SEP$BAL""", RegexOption.IGNORE_CASE)
+
+    // ── Pattern 11: One's own payment came back. Two wordings ──
+    // "RKA12345XY confirmed. Reversal of transaction RKA00000XY has been successfully reversed  on 1/1/24  at 10:55 AM and Ksh500.00 is credited to your M-PESA account. New M-PESA account balance is Ksh..."
+    // "RKA12345XY confirmed. Your original transaction RKA00000XY in KES of 500 has been reversed successfully on 1/1/24 at 10:55 AM  and Ksh500.00 has been credited to your M-PESA account. Your new M-PESA account balance is Ksh..."
+    private val REVERSED = Regex(
+        """$REF $CONFIRMED(?:Reversal of|Your original) transaction $REF .*?reversed(?: successfully)?\s+on $DATE\s+at $TIME_\s+and Ksh$AMOUNT (?:is|has been) credited to your M-PESA account\. (?:Your )?New M-PESA account balance is Ksh$AMOUNT""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    // ── Till. Its balance is "New Account balance" or "New Merchant Account balance" ──
+    private const val TILL_BAL = """New (?:Merchant )?Account balance is Ksh$AMOUNT"""
+
+    // "RKA12345XY Confirmed.on 1/1/24 at 10:55 AMKsh500.00 received from 254712345678 JOHN DOE. New Account balance is Ksh1,400.00. Transaction cost, Ksh0.00."
+    // "RKA12345XY Confirmed on 1/1/24 at 10:55 AM Ksh500.00 received from 123456-KCB BANK:254712345678 - JOHN DOE. New Account balance is Ksh1,400.00."
+    private val TILL_RECEIVED = Regex(
+        """$REF Confirmed[.\s]+on $DATE at $TIME_\s*Ksh$AMOUNT received from (.+?)$SEP$TILL_BAL$COST""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    // "RKA12345XY Confirmed.on 1/1/24 at 10:55 AMKsh1,400.00 received as settlement from    SHOP NAME - 123456. New Merchant Account balance is Ksh1,400.00."
+    private val SETTLED_IN = Regex(
+        """$REF Confirmed[.\s]+on $DATE at $TIME_\s*Ksh$AMOUNT received as settlement from (.+?)$SEP$TILL_BAL""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    // "RKA12345XY Confirmed. Ksh1,400.00 has been settled to Head office on 1/1/24 at 10:55 AM New Merchant Account balance is Ksh0.00"
+    private val SETTLED_OUT = Regex(
+        """$REF ${CONFIRMED}Ksh$AMOUNT has been settled to (.+?) on $DATE at $TIME_$SEP$TILL_BAL""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    // "RKA12345XY Confirmed. Ksh500.00 sent to JOHN DOE 0712345678 on 1/1/24 at 10:55 AM. . New Merchant Account Balance is Ksh900.00. Transaction cost, Ksh0.00."
+    private val TILL_WITHDRAWN = Regex(
+        """$REF ${CONFIRMED}Ksh$AMOUNT sent to (.+?) \d+ on $DATE at $TIME_$SEP$TILL_BAL$COST""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    // "RKA12345XY Confirmed.  Ksh500.00   transferred to SHOP NAME for account 123 on 1/1/24 at 10:55 AM. Merchant Account Balance is Ksh900.00."
+    // "RKA12345XY Confirmed.  Ksh500.00   transferred to SHOP NAME 1/1/24 at 10:55 AM. Merchant Account Balance is Ksh900.00."
+    private val TILL_PAID = Regex(
+        """$REF ${CONFIRMED}Ksh$AMOUNT\s+transferred to (.+?)(?: for account .+?)?(?: on)? $DATE at $TIME_${SEP}Merchant Account balance is Ksh$AMOUNT$COST""",
+        RegexOption.IGNORE_CASE,
+    )
+
     fun parse(smsBody: String): MpesaTransaction? {
         val body = smsBody.trim()
+        return parseTill(body) ?: parseMpesa(body)
+    }
+
+    private fun parseTill(body: String): MpesaTransaction? {
+        TILL_RECEIVED.find(body)?.groupValues?.let { g ->
+            return till(g[1], "received", g[4], tillParty(g[5]), g[2], g[3], g[6], g[7])
+        }
+        SETTLED_IN.find(body)?.groupValues?.let { g ->
+            return till(g[1], MpesaTransaction.SETTLEMENT_IN, g[4], g[5].trim(), g[2], g[3], g[6])
+        }
+        SETTLED_OUT.find(body)?.groupValues?.let { g ->
+            return till(g[1], MpesaTransaction.SETTLEMENT_OUT, g[2], g[3].trim(), g[4], g[5], g[6])
+        }
+        TILL_WITHDRAWN.find(body)?.groupValues?.let { g ->
+            return till(g[1], "withdrawn", g[2], g[3].trim(), g[4], g[5], g[6], g[7])
+        }
+        TILL_PAID.find(body)?.groupValues?.let { g ->
+            return till(g[1], "paid", g[2], g[3].trim(), g[4], g[5], g[6], g[7])
+        }
+        return null
+    }
+
+    private fun till(ref: String, direction: String, amount: String, party: String, date: String, time: String, balance: String, cost: String = "") =
+        build(ref, direction, amount, party, date, time, balance, cost.ifEmpty { null })?.copy(account = MpesaTransaction.TILL)
+
+    private val LONG_NUMBER = Regex("""(?<!\d)\+?\d{9,12}(?!\d)""")
+
+    /** The name without the customer's number, which stays on this phone. A bank puts it in the middle. */
+    private fun tillParty(raw: String): String {
+        val name = raw.replace(LONG_NUMBER, " ").replace(Regex(""":\s*-\s*"""), ": ").replace(Regex("""\s+"""), " ")
+        return name.trim(' ', ':', '-', '.').ifEmpty { "Till customer" }
+    }
+
+    private fun parseMpesa(body: String): MpesaTransaction? {
 
         RECEIVED.find(body)?.groupValues?.let { g ->
             return build(g[1], "received", g[2], g[3].trim(), g[4], g[5], g[6])
@@ -115,16 +207,29 @@ object MpesaParser {
         }
 
         WITHDRAW.find(body)?.groupValues?.let { g ->
-            // Groups: ref, date, time, amount, party, balance
-            return build(g[1], "withdrawn", g[4], g[5].trim(), g[2], g[3], g[6])
+            // Groups: ref, date, time, amount, party, balance, [transaction_cost]
+            return build(g[1], "withdrawn", g[4], g[5].trim(), g[2], g[3], g[6], g[7].ifEmpty { null })
         }
 
         AIRTIME.find(body)?.groupValues?.let { g ->
-            return build(g[1], "airtime", g[2], "Airtime ${g[3]}", g[4], g[5], g[6])
+            return build(g[1], "airtime", g[2], "Airtime ${g[3]}".trim(), g[4], g[5], g[6], g[7].ifEmpty { null })
         }
 
         RECEIVED_BIZ.find(body)?.groupValues?.let { g ->
             return build(g[1], "received", g[2], g[3].trim(), g[4], g[5], g[6])
+        }
+
+        SENT_BIZ.find(body)?.groupValues?.let { g ->
+            return build(g[1], "sent", g[2], g[3].trim(), g[4], g[5], g[6], g[7].ifEmpty { null })
+        }
+
+        DEPOSIT.find(body)?.groupValues?.let { g ->
+            return build(g[1], MpesaTransaction.DEPOSITED, g[4], g[5].trim(), g[2], g[3], g[6])
+        }
+
+        REVERSED.find(body)?.groupValues?.let { g ->
+            // Groups: ref, the code of what was reversed, date, time, amount, balance
+            return build(g[1], MpesaTransaction.REVERSED, g[5], "Reversal of ${g[2]}", g[3], g[4], g[6])
         }
 
         FULIZA.find(body)?.groupValues?.let { g ->
@@ -152,10 +257,13 @@ object MpesaParser {
     )
 
     /** The other person's phone number, if the message has one. Kept on this phone only. */
-    fun phoneOf(smsBody: String): String? = PARTY_PHONE.find(smsBody)?.groupValues?.get(3)
+    fun phoneOf(smsBody: String): String? =
+        TILL_RECEIVED.find(smsBody.trim())?.let { LONG_NUMBER.find(it.groupValues[5])?.value }
+            ?: PARTY_PHONE.find(smsBody)?.groupValues?.get(3)
 
     private val MONEY = Regex("""Ksh\s*[\d,]*\d""", RegexOption.IGNORE_CASE)
     private val MOVED = Regex("""\b(?:received|sent|paid|withdrawn?|deposited|credited|transferred|reversed|reversal|give)\b""", RegexOption.IGNORE_CASE)
+    private val BALANCE_CHECK = Regex("""^\s*[A-Z0-9]{8,12}\s+Confirmed\.\s*Your account balance was""", RegexOption.IGNORE_CASE)
     private val CONFIRMED_REF = Regex("""^\s*[A-Z0-9]{8,12}\s+Confirmed""", RegexOption.IGNORE_CASE)
 
     /**
@@ -164,6 +272,7 @@ object MpesaParser {
      */
     fun mayBePayment(smsBody: String): Boolean {
         if (smsBody.trimStart().startsWith("Failed", ignoreCase = true)) return false
+        if (BALANCE_CHECK.containsMatchIn(smsBody)) return false
         return CONFIRMED_REF.containsMatchIn(smsBody) ||
             (MONEY.containsMatchIn(smsBody) && MOVED.containsMatchIn(smsBody))
     }

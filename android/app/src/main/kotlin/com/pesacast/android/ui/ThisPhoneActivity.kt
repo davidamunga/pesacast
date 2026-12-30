@@ -9,8 +9,10 @@ import android.provider.Settings
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.pesacast.android.R
+import com.pesacast.android.payments.PaymentStore
 import com.pesacast.android.databinding.ActivityThisPhoneBinding
 import com.pesacast.android.databinding.ItemCheckBinding
 import com.pesacast.android.payments.HomeSnapshot
@@ -56,6 +58,10 @@ class ThisPhoneActivity : AppCompatActivity() {
             prefs.paymentSound = it
             if (it) PaymentSound.play(this) // so the user knows what to listen for
         }
+        binding.tillBox.isVisible = PaymentStore.getInstance(this).state.value.payments.any { it.txn.isTill } || prefs.tillName != null
+        binding.tillName.isSaveEnabled = false
+        binding.tillName.setText(prefs.tillName)
+        binding.tillName.doAfterTextChanged { prefs.tillName = it?.toString() }
         binding.look.isSaveEnabled = false // the setting is the truth, as for the switch
         binding.look.check(
             when (prefs.look) {

@@ -64,7 +64,7 @@ data class Payment(
     val phone: String? = null,
     val deliveries: Map<Destination, Delivery> = emptyMap(),
 ) {
-    /** Same identity as the webhook idempotency key and the desktop's dedupe: `<ref>@<time>`. */
+    /** Same identity as the webhook idempotency key and the desktop's dedupe. */
     val key: String get() = keyOf(txn)
 
     /** When M-PESA says it happened; the arrival time if the message time cannot be read. */
@@ -76,7 +76,7 @@ data class Payment(
         }
 
     companion object {
-        fun keyOf(txn: MpesaTransaction) = "${txn.ref}@${txn.time}"
+        fun keyOf(txn: MpesaTransaction) = txn.identity
     }
 }
 

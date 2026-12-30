@@ -16,6 +16,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.pesacast.android.R
+import com.pesacast.android.model.MpesaTransaction
+import com.pesacast.android.util.PreferencesManager
 import com.pesacast.android.databinding.ActivityPaymentDetailBinding
 import com.pesacast.android.databinding.ItemDeliveryBinding
 import com.pesacast.android.databinding.ItemDetailFieldBinding
@@ -66,7 +68,11 @@ class PaymentDetailActivity : AppCompatActivity() {
             when (p.txn.direction) {
                 "received" -> R.string.detail_title_received
                 "sent" -> R.string.detail_title_sent
-                "withdrawn" -> R.string.detail_title_withdrawn
+                "withdrawn" -> if (p.txn.isTill) R.string.direction_withdrawn_till else R.string.detail_title_withdrawn
+                MpesaTransaction.DEPOSITED -> R.string.direction_deposited
+                MpesaTransaction.REVERSED -> R.string.detail_title_reversed
+                MpesaTransaction.SETTLEMENT_IN -> R.string.direction_settlement_in
+                MpesaTransaction.SETTLEMENT_OUT -> R.string.direction_settlement_out
                 "airtime" -> R.string.detail_title_airtime
                 "fuliza" -> R.string.direction_fuliza
                 else -> R.string.detail_title_paid
@@ -76,11 +82,19 @@ class PaymentDetailActivity : AppCompatActivity() {
         binding.amount.setTextColor(ContextCompat.getColor(this, if (p.txn.isReceived) R.color.brand else R.color.text_primary))
         binding.party.text = p.txn.from
         // Only money that seems to have come in can trick someone into handing over goods.
+        if (p.txn.isTill) {
+            binding.cautionText.setText(R.string.detail_caution_till)
+            binding.btnBalance.setText(R.string.detail_show_till_balance)
+        }
         binding.caution.visibility = if (p.txn.isReceived) View.VISIBLE else View.GONE
 
         field(R.string.detail_code, p.txn.ref) { copyCode(p.txn.ref) }
         field(R.string.detail_date, PaymentText.fullDate(p.occurredAt))
         p.phone?.let { field(R.string.detail_phone, it) }
+        if (p.txn.isTill) {
+            val till = getString(R.string.account_till)
+            field(R.string.filter_account, PreferencesManager(this).tillName?.let { getString(R.string.detail_joined, till, it) } ?: till)
+        }
         p.txn.transactionCost?.let { field(R.string.detail_fee, getString(R.string.detail_kes, Money.format(it))) }
 
         // Hidden until asked for: staff may be using this phone.

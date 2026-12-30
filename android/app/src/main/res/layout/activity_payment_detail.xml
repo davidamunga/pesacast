@@ -69,6 +69,7 @@
                     app:srcCompat="@drawable/ic_alert"
                     app:tint="@color/warning" />
                 <TextView
+                    android:id="@+id/cautionText"
                     style="@style/Text.Detail"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

@@ -6,14 +6,17 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.view.children
 import com.pesacast.android.R
+import com.pesacast.android.model.MpesaTransaction
 import com.pesacast.android.payments.DeliveryState
 import com.pesacast.android.payments.Destination
 import com.pesacast.android.payments.MPESA_ZONE
 import com.pesacast.android.payments.Money
 import com.pesacast.android.payments.Payment
 import com.pesacast.android.payments.PaymentRows
+import com.pesacast.android.payments.Received
 import com.pesacast.android.payments.TotalNote
 import java.time.Instant
 import java.time.LocalDate
@@ -49,10 +52,10 @@ object PaymentText {
     fun fullDate(at: Instant): String = "${DAY_YEAR.format(PaymentRows.dateOf(at))}, ${time(at)}"
 
     fun amount(context: Context, p: Payment): String =
-        context.getString(if (p.txn.isReceived) R.string.amount_in else R.string.amount_out, Money.format(p.txn.amount))
+        context.getString(if (p.txn.isIn) R.string.amount_in else R.string.amount_out, Money.format(p.txn.amount))
 
     fun amountWithCurrency(context: Context, p: Payment): String =
-        context.getString(if (p.txn.isReceived) R.string.amount_in_kes else R.string.amount_out_kes, Money.format(p.txn.amount))
+        context.getString(if (p.txn.isIn) R.string.amount_in_kes else R.string.amount_out_kes, Money.format(p.txn.amount))
 
     /** What still stands between this payment and its destinations, or null if nothing does. */
     fun problem(context: Context, p: Payment): String? {
@@ -65,11 +68,34 @@ object PaymentText {
         }?.let(context::getString)
     }
 
+    /** One total, or one for each account if both got money. */
+    fun received(context: Context, r: Received): String = when {
+        r.tillCents == 0L -> context.getString(R.string.total_received, Money.format(r.mpesaCents))
+        r.mpesaCents == 0L -> context.getString(R.string.total_received, Money.format(r.tillCents))
+        else -> context.getString(R.string.total_both, Money.format(r.tillCents), Money.format(r.mpesaCents))
+    }
+
+    /** How many were found, and what they add up to. */
+    fun found(context: Context, count: String, r: Received): String =
+        if (r.tillCents == 0L || r.mpesaCents == 0L) context.getString(R.string.detail_joined, count, received(context, r))
+        else context.getString(R.string.search_total_both, count, Money.format(r.tillCents), Money.format(r.mpesaCents))
+
+    /** What the row says after the time. Money in to M-PESA is the usual case and has a plus sign. */
+    fun kind(context: Context, p: Payment): String? = when {
+        !p.txn.isReceived -> direction(context, p)
+        p.txn.isTill -> context.getString(R.string.account_till)
+        else -> null
+    }
+
     fun direction(context: Context, p: Payment): String = when (p.txn.direction) {
+        MpesaTransaction.DEPOSITED -> context.getString(R.string.direction_deposited)
+        MpesaTransaction.REVERSED -> context.getString(R.string.direction_reversed)
+        MpesaTransaction.SETTLEMENT_IN -> context.getString(R.string.direction_settlement_in)
+        MpesaTransaction.SETTLEMENT_OUT -> context.getString(R.string.direction_settlement_out)
         "received" -> context.getString(R.string.direction_received)
         "sent" -> context.getString(R.string.direction_sent)
-        "paid" -> context.getString(R.string.direction_paid)
-        "withdrawn" -> context.getString(R.string.direction_withdrawn)
+        "paid" -> context.getString(if (p.txn.isTill) R.string.direction_paid_till else R.string.direction_paid)
+        "withdrawn" -> context.getString(if (p.txn.isTill) R.string.direction_withdrawn_till else R.string.direction_withdrawn)
         "airtime" -> context.getString(R.string.direction_airtime)
         "fuliza" -> context.getString(R.string.direction_fuliza)
         else -> p.txn.direction
@@ -97,5 +123,6 @@ fun LinearLayout.stackIfLargeText() {
     gravity = Gravity.START
     children.forEach { child: View ->
         child.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+        (child as? TextView)?.gravity = Gravity.START
     }
 }
