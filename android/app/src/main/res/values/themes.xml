@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.PesaCast" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.PesaCast" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Brand green primary — no purple -->
         <item name="colorPrimary">@color/brand</item>
-        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorOnPrimary">@color/on_brand</item>
         <item name="colorPrimaryContainer">@color/brand_tint</item>
         <item name="colorOnPrimaryContainer">@color/text_primary</item>
 
         <!-- Secondary and tertiary inherit green to eliminate purple tints -->
         <item name="colorSecondary">@color/brand</item>
-        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorOnSecondary">@color/on_brand</item>
         <item name="colorSecondaryContainer">@color/brand_tint</item>
         <item name="colorOnSecondaryContainer">@color/text_primary</item>
         <item name="colorTertiary">@color/brand</item>
-        <item name="colorOnTertiary">@android:color/white</item>
+        <item name="colorOnTertiary">@color/on_brand</item>
         <item name="colorTertiaryContainer">@color/brand_tint</item>
         <item name="colorOnTertiaryContainer">@color/text_primary</item>
 
-        <!-- Light surfaces matching the website -->
+        <!-- Surfaces matching the website, light or dark -->
         <item name="android:colorBackground">@color/surface</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorSurfaceVariant">@color/surface</item>
@@ -31,9 +31,9 @@
         <item name="colorError">@color/problem</item>
 
         <item name="android:statusBarColor">@color/surface</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
         <item name="android:navigationBarColor">@color/surface</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/light_bars</item>
 
         <!-- Inter font family -->
         <item name="android:fontFamily">@font/inter</item>
@@ -81,6 +81,17 @@
     <style name="Button.Danger" parent="Button.Secondary">
         <item name="android:textColor">@color/problem</item>
         <item name="strokeColor">@color/problem</item>
+    </style>
+    <!-- One of a few choices in a row. The chosen one is filled. -->
+    <style name="Button.Segment" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="cornerRadius">8dp</item>
     </style>
     <style name="Button.Link" parent="Widget.Material3.Button.TextButton">
         <item name="android:minHeight">48dp</item>

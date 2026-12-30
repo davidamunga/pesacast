@@ -4,6 +4,8 @@ import com.pesacast.android.model.MpesaTransaction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class HomeStatusTest {
     private val now = 1_800_000_000_000L
@@ -104,5 +106,17 @@ class HomeStatusTest {
     fun `turning a destination off is not reported as a failed delivery`() {
         val off = Delivery(DeliveryState.NotSent, now, NotSentReason.TurnedOff)
         assertEquals(HomeKind.Working, kind(fine, state(payment("A", Destination.Server to off))))
+    }
+
+    @Test
+    fun `payments today are those received on that day where the shop is`() {
+        val nairobi = ZoneId.of("Africa/Nairobi")
+        val before = payment("A") // 10:55 on 29 December
+        val afterMidnight = payment("B").let { it.copy(txn = it.txn.copy(time = "2026-12-30T00:05:00+03:00")) }
+        val sentOut = afterMidnight.copy(txn = afterMidnight.txn.copy(direction = "sent", ref = "C"))
+        val all = state(before, afterMidnight, sentOut)
+        assertEquals(1, all.receivedOn(LocalDate.of(2026, 12, 30), nairobi))
+        assertEquals(2, all.receivedOn(LocalDate.of(2026, 12, 29), ZoneId.of("UTC")))
+        assertEquals(0, all.receivedOn(LocalDate.of(2026, 12, 31), nairobi))
     }
 }

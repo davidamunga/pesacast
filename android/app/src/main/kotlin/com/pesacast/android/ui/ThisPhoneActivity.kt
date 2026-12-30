@@ -50,6 +50,23 @@ class ThisPhoneActivity : AppCompatActivity() {
             prefs.paymentSound = it
             if (it) PaymentSound.play(this) // so the user knows what to listen for
         }
+        binding.look.isSaveEnabled = false // the setting is the truth, as for the switch
+        binding.look.check(
+            when (prefs.look) {
+                Look.Auto -> R.id.lookAuto
+                Look.Light -> R.id.lookLight
+                Look.Dark -> R.id.lookDark
+            },
+        )
+        binding.look.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            prefs.look = when (id) {
+                R.id.lookLight -> Look.Light
+                R.id.lookDark -> Look.Dark
+                else -> Look.Auto
+            }
+            prefs.look.apply(this)
+        }
         binding.version.text = getString(R.string.this_phone_version, packageManager.getPackageInfo(packageName, 0).versionName)
         home = HomeWatcher(this, ::show)
     }

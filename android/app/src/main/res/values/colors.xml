@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Same palette as the website (site/assets/style.css). Light, because the app is read on a
-         shop counter in daylight. All text colours reach 4.5:1 on the surfaces they are used on. -->
+    <!-- Same palette as the website (site/assets/style.css). The dark
+         set is in values-night. All text colours reach 4.5:1 on the surfaces they are used on. -->
     <color name="surface">#FFFFFF</color>
     <color name="border">#DADFDB</color>
     <color name="control_border">#8A918D</color>
@@ -9,6 +9,7 @@
     <color name="text_muted">#535A56</color>
 
     <color name="brand">#007332</color>
+    <color name="on_brand">#FFFFFF</color>
     <color name="brand_tint">#E1F5E5</color>
     <color name="problem">#A51F1E</color>
     <color name="problem_tint">#FFF0EE</color>

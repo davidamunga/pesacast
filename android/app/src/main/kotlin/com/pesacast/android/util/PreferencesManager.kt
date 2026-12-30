@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.pesacast.android.payments.SmsAccessLog
+import com.pesacast.android.ui.Look
 import com.pesacast.android.webhook.KeystoreSecretCipher
 import com.pesacast.android.webhook.SecretCipher
 
@@ -63,6 +64,10 @@ class PreferencesManager(
         get() = prefs.getBoolean(KEY_SOUND, false)
         set(value) = prefs.edit { putBoolean(KEY_SOUND, value) }
 
+    var look: Look
+        get() = Look.of(prefs.getString(KEY_LOOK, null))
+        set(value) = prefs.edit { putString(KEY_LOOK, value.id) }
+
     // Payments (ADR-0016)
     /** When a desktop was last connected; a desktop unused for a while is not reported as missing. */
     var desktopLastConnectedAt: Long
@@ -115,6 +120,7 @@ class PreferencesManager(
         private const val KEY_SETUP_OPENED = "setup_opened"
         private const val KEY_PHONE_ONLY = "phone_only"
         private const val KEY_SOUND = "payment_sound"
+        private const val KEY_LOOK = "look"
         private const val KEY_WIFI_TOKEN_RESET = "wifi_token_reset_notice"
         private const val KEY_DESKTOP_LAST = "desktop_last_connected"
         private const val KEY_WIFI_PORT    = "wifi_port"
