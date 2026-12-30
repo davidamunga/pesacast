@@ -10,6 +10,7 @@ import { Integrations } from "./pages/integrations"
 import { AddKey, RemoveKey } from "./pages/integrations/keys"
 import { AddWebhook, EditWebhook, RemoveWebhook, ReplaceSecret } from "./pages/integrations/change"
 import { OneWebhook } from "./pages/integrations/webhook"
+import { Look } from "./pages/look"
 import { Numbers } from "./pages/numbers"
 import { AddNumber, ConnectPhone, EditNumber, RemoveNumber } from "./pages/numbers/change"
 import { OneNumber } from "./pages/numbers/one"
@@ -21,6 +22,9 @@ import { CantSignIn, Reset, SignIn } from "./pages/sign-in"
 import { CannotReach, NeedsHttps, NotFound, Waiting } from "./pages/states"
 import { businesses, queries, session } from "./session"
 import "./style.css"
+import { showTheme } from "./theme"
+
+showTheme()
 
 const start = { setup: "/setup", signed_out: "/sign-in", signed_in: "/" } as const
 
@@ -88,6 +92,7 @@ const router = createRouter({
     page("/b/$business/integrations/webhooks/$webhook/remove", () => <Inside>{(h) => <RemoveWebhook business={h.business} />}</Inside>),
     page("/b/$business/integrations/keys/new", () => <Inside>{(h) => <AddKey business={h.business} />}</Inside>),
     page("/b/$business/integrations/keys/$key/remove", () => <Inside>{(h) => <RemoveKey business={h.business} />}</Inside>),
+    page("/b/$business/look", () => <Inside>{(h) => <Look key={h.business.id} business={h.business} />}</Inside>),
     page("/b/$business/rename", () => <Inside about="all">{(h) => <RenameBusiness business={h.business} />}</Inside>),
     page("/businesses", () => <Inside about="all">{(h) => <Businesses all={h.all} />}</Inside>),
     page("/businesses/new", () => <Inside about="all">{() => <AddBusiness />}</Inside>),

@@ -126,8 +126,6 @@ func (a *admin) changeAddress(w http.ResponseWriter, r *http.Request, p store.Pe
 func (a *admin) backUp(_ http.ResponseWriter, r *http.Request) (any, error) {
 	b, err := a.Store.Backup(r.Context(), a.Now())
 	switch {
-	case errors.Is(err, store.ErrPostgres):
-		return nil, errNoSuch
 	case errors.Is(err, store.ErrNoSpace):
 		return nil, &refusal{Status: http.StatusServiceUnavailable, Code: "failed", Message: "The server does not have enough free space for a backup."}
 	case err != nil:

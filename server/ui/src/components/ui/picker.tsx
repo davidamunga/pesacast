@@ -22,7 +22,7 @@ export function Picker({ label, look = "box", items, value, onPick }: { label: s
         {items.map((item) => (
           <SelectItem key={item.value} value={item.value} className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[9px] px-3 text-[15px] data-highlighted:bg-fill">
             <span className="min-w-0 wrap-anywhere">{item.label}</span>
-            <SelectItemIndicator className="text-green">
+            <SelectItemIndicator className="text-accent">
               <Check />
             </SelectItemIndicator>
           </SelectItem>

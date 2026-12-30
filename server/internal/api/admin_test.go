@@ -98,7 +98,7 @@ func (b *browser) send(method, path string, form any) (*http.Response, map[strin
 	w := httptest.NewRecorder()
 	b.handler.ServeHTTP(w, r)
 	res := w.Result()
-	if res.Header.Get("Cache-Control") != "no-store" {
+	if res.Header.Get("Cache-Control") != "no-store" && res.Header.Get("Content-Type") != "image/png" {
 		b.t.Fatalf("%s %s may be cached", method, path)
 	}
 	for _, c := range res.Cookies() {

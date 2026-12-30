@@ -29,7 +29,7 @@ function Secret({ at, secret, replaced }: { at: { business: string; webhook: str
       <Once values={[["Signing secret", secret]]} />
       <p className="px-1 text-muted">
         Put it in your software, which checks with it that payments really come from here.{" "}
-        <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-green underline underline-offset-2">
+        <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">
           How to check it
         </a>
       </p>

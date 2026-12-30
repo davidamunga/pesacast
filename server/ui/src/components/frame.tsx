@@ -1,6 +1,8 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router"
 import { cloneElement, useEffect, type ReactElement, type ReactNode } from "react"
 import type { Business, Person } from "../api"
+import { address } from "../api"
+import { useAccent } from "../color"
 import logo from "../logo.png"
 import { Back, Check, Gear, Money, Phone, Plug, Warning } from "./icons"
 import { Title } from "./page"
@@ -15,12 +17,13 @@ export function Frame({ person, business, all, children }: { person: Person; bus
   useEffect(() => {
     if (business) localStorage.setItem(remembered, business.id)
   }, [business])
+  useAccent(business?.color)
   return (
     <div className="mx-auto grid max-w-[600px] grid-cols-[minmax(0,1fr)] gap-5 px-4 pt-4 pb-14 sm:gap-6 sm:px-0 sm:pt-8">
       <header className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <div className="flex min-h-11 items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-2.5">
-            <img src={logo} alt="" width={40} height={40} />
+            <Logo of={business} size={40} />
             {business ? (
               <div className="min-w-0 leading-snug">
                 <p className="text-[13px] text-muted">PesaCast</p>
@@ -49,6 +52,12 @@ export function Frame({ person, business, all, children }: { person: Person; bus
   )
 }
 
+/** The logo of a business, or PesaCast's own. */
+export function Logo({ of, size }: { of?: Business; size: number }) {
+  const src = of?.logo ? address("/api/businesses/{business}/logo", { in: { business: of.id }, query: { v: of.logo } }) : logo
+  return <img src={src} alt="" width={size} height={size} className="flex-none rounded-lg object-contain" style={{ width: size, height: size }} />
+}
+
 const everything = "all"
 
 // Without it, the router marks the links to every page above this one as the current page.
@@ -56,12 +65,12 @@ const exactly = { exact: true }
 
 function Menu({ business, owner }: { business: string; owner: boolean }) {
   // Which part of a business the address is about. Settings are around all of them, and your account is about none.
-  const part = useLocation({ select: ({ pathname }) => (pathname.startsWith("/b/") ? (pathname.split("/")[3] ?? "payments") : pathname.startsWith("/settings") ? "settings" : "") })
+  const part = useLocation({ select: ({ pathname }) => (pathname.startsWith("/b/") ? (pathname.split("/")[3] ?? "payments").replace("look", "settings") : pathname.startsWith("/settings") ? "settings" : "") })
   const tab = (name: string) => ({
     activeOptions: exactly,
     "aria-current": part === name ? ("page" as const) : undefined,
     className:
-      "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] px-1 text-sm font-medium max-[359px]:text-xs sm:px-2 text-muted hover:text-ink aria-[current]:bg-tab aria-[current]:text-ink aria-[current]:shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.06)] aria-[current]:[&>span]:text-green",
+      "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] px-1 text-sm font-medium max-[359px]:text-xs sm:px-2 text-muted hover:text-ink aria-[current]:bg-tab aria-[current]:text-ink aria-[current]:shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.06)] aria-[current]:[&>span]:text-accent",
   })
   return (
     <nav aria-label="Menu" className="flex gap-1 rounded-[14px] bg-track p-1">

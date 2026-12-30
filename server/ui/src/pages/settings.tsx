@@ -4,12 +4,14 @@ import { useState, type ReactNode } from "react"
 import { address, ask, type Backup, type Settings as All } from "../api"
 import { Act } from "../components/act"
 import { Form } from "../components/form"
-import { Heading, Line, Lines, Panel, Part, Said, Up, Warn } from "../components/frame"
-import { Globe, Save } from "../components/icons"
+import { Heading, Line, Lines, Logo, Panel, Part, Said, Up, Warn } from "../components/frame"
+import { Globe, Save, Shop } from "../components/icons"
 import { Command } from "../components/page"
 import { Button, ButtonLink } from "../components/ui/button"
+import { Segments } from "../components/ui/segments"
 import { fileSize, lastContact } from "../format"
-import { queries, settings } from "../session"
+import { businesses, queries, settings } from "../session"
+import { chooseTheme, theme } from "../theme"
 import { Trouble } from "./states"
 
 // Not in the page's address: the server would look for a file with that name.
@@ -24,7 +26,8 @@ export function Settings() {
       <Heading title="Settings" text="For this server and every business on it." />
       {now.data ? (
         <>
-          {now.data.database === "sqlite" ? <Backups all={now.data} /> : <ProviderBackups />}
+          <Appearance />
+          <Backups all={now.data} />
           <Key />
           <Address all={now.data} />
           <p className="px-1 text-[13px] text-muted">
@@ -37,6 +40,51 @@ export function Settings() {
         <div role="status" aria-label="Loading settings" className="wait bone h-[136px] rounded-2xl" />
       )}
     </main>
+  )
+}
+
+const themes = [
+  ["auto", "Automatic"],
+  ["light", "Light"],
+  ["dark", "Dark"],
+] as const
+
+function Appearance() {
+  const [now, setNow] = useState(theme)
+  const all = useQuery(businesses)
+  return (
+    <Part title="Appearance">
+      <Panel>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
+          <div>
+            <p className="font-medium">Theme</p>
+            <p className="text-[13px] text-muted">In this browser. Automatic follows your device.</p>
+          </div>
+          <Segments
+            label="Theme"
+            items={themes}
+            value={now}
+            onPick={(next) => {
+              chooseTheme(next)
+              setNow(next)
+            }}
+          />
+        </div>
+      </Panel>
+      <Lines label="Logos and colors">
+        {all.data?.map((b) => (
+          <li key={b.id}>
+            <Line icon={b.logo ? <Logo of={b} size={40} /> : <Shop />} title={b.name} text="Logo and color">
+              <ButtonLink size="small">
+                <Link to="/b/$business/look" params={{ business: b.id }}>
+                  Change<span className="sr-only"> the logo and color of {b.name}</span>
+                </Link>
+              </ButtonLink>
+            </Line>
+          </li>
+        ))}
+      </Lines>
+    </Part>
   )
 }
 
@@ -101,12 +149,6 @@ const when = (b: Backup) => {
   return at.charAt(0).toUpperCase() + at.slice(1)
 }
 
-const ProviderBackups = () => (
-  <Part title="Backups">
-    <Warn>PesaCast does not back up a Postgres database. Use pg_dump, or your provider’s backups.</Warn>
-  </Part>
-)
-
 function Key() {
   return (
     <Part title="The key to your backups">
@@ -116,12 +158,12 @@ function Key() {
             Phones work with a restored backup only if you also have the server’s key file, <code className="font-mono text-[13px]">secret.key</code>. Copy it once, and keep it apart from the backups. It is not inside them.
           </p>
           <Command>docker compose cp server:/data/secret.key .</Command>
-          <p className="text-[13px] text-muted">Without Docker, it is in the server’s data folder. If you lose it you keep your payments, but every phone has to be connected again.</p>
+          <p className="text-[13px] text-muted">If you lose it you keep your payments, but every phone has to be connected again.</p>
         </div>
       </Panel>
       <Text>
         A backup is put back on the server itself.{" "}
-        <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-green underline underline-offset-2">
+        <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">
           How to restore a backup
         </a>
       </Text>

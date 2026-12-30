@@ -37,7 +37,7 @@ export function AddKey({ business: { id: business } }: { business: Business }) {
             <Command>{`curl -H "Authorization: Bearer ${token}" ${known.data?.address || window.location.origin}/v1/payments`}</Command>
             <p className="px-1 text-[13px] text-muted">
               The{" "}
-              <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-green underline underline-offset-2">
+              <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">
                 guide for developers
               </a>{" "}
               shows what else you can ask.

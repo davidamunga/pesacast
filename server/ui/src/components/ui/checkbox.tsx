@@ -12,7 +12,7 @@ export function CheckRow({ label, hint, checked, onChange }: { label: string; hi
         checked={checked}
         onCheckedChange={(next) => onChange(next === true)}
         aria-describedby={hint && `${id}-hint`}
-        className="mt-px grid size-[22px] flex-none cursor-pointer place-items-center rounded-md border border-edge bg-card text-white after:absolute after:inset-0 data-checked:border-transparent data-checked:bg-[#00802e]"
+        className="mt-px grid size-[22px] flex-none cursor-pointer place-items-center rounded-md border border-edge bg-card text-white after:absolute after:inset-0 data-checked:border-transparent data-checked:bg-(--button-top)"
       >
         <CheckboxIndicator>
           <Check size={16} />

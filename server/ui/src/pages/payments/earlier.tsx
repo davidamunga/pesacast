@@ -19,7 +19,7 @@ const directions = [
   ["in", "In"],
   ["out", "Out"],
 ] as const
-const link = "inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md font-medium text-green hover:underline"
+const link = "inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md font-medium text-accent hover:underline"
 
 /** Everything but the latest, newest first, with a heading for each day. */
 export function Earlier({ business, latest, numbers, several }: { business: string; latest?: Payment; numbers: components["schemas"]["Number"][]; several: boolean }) {

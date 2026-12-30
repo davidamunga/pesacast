@@ -321,6 +321,46 @@ export interface paths {
         patch: operations["renameBusiness"];
         trace?: never;
     };
+    "/api/businesses/{business}/color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change the color of a business in the admin */
+        post: operations["changeColor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        /** The logo of a business */
+        get: operations["getLogo"];
+        put?: never;
+        /** Change the logo of a business */
+        post: operations["changeLogo"];
+        /** Go back to a business without a logo */
+        delete: operations["removeLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/businesses/{business}/numbers": {
         parameters: {
             query?: never;
@@ -794,6 +834,10 @@ export interface components {
         Business: {
             id: string;
             name: string;
+            /** @description Like #007a2c. Empty for PesaCast's own. */
+            color: string;
+            /** @description The version of its logo. Empty if it has none. */
+            logo: string;
             /** @description How many it has. */
             numbers: number;
             /** @description What came in today, in cents. */
@@ -897,10 +941,7 @@ export interface components {
         };
         Settings: {
             version: string;
-            /**
-             * @description PesaCast makes backups only with sqlite.
-             * @enum {unknown}
-             */
+            /** @enum {unknown} */
             database: "sqlite" | "postgres";
             /** @description Where phones reach the server. Empty if it was not told. */
             address: string;
@@ -1061,7 +1102,7 @@ export interface components {
              * @description What to correct.
              * @enum {unknown}
              */
-            field?: "name" | "email" | "password" | "current" | "phone" | "address" | "url" | "numbers";
+            field?: "name" | "email" | "password" | "current" | "phone" | "address" | "url" | "numbers" | "color" | "logo";
         };
     };
     responses: {
@@ -1482,7 +1523,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The file, an SQLite database. */
+            /** @description The file, an SQLite database. It is one with Postgres too. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1684,6 +1725,122 @@ export interface operations {
             403: components["responses"]["Refused"];
             404: components["responses"]["Refused"];
             422: components["responses"]["Invalid"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    changeColor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Like #007a2c. Empty for PesaCast's own. */
+                    color: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    getLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. It can be kept, if its address holds the version from `/api/businesses`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    changeLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description A PNG of at most 512 pixels on a side. */
+                    png: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    removeLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. It is fine if there was none. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
             503: components["responses"]["Refused"];
         };
     };

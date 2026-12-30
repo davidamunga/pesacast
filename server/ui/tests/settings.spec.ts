@@ -51,7 +51,7 @@ test("makes and downloads a backup", async ({ page, server }) => {
   await title(page, "This backup is gone")
 })
 
-test("shows earlier backups, a failed one, and Postgres", async ({ page, server }) => {
+test("shows earlier backups, and a failed one", async ({ page, server }) => {
   const at = (day: number) => ({ name: `pesacast-2026-12-${day}-0300.db`, at: `2026-12-${day}T03:00:00+03:00`, size: 2_400_000 })
   const settings = { version: "1.0.0", database: "sqlite", address: "https://pay.example.co.ke", address_fixed: true, backups: [28, 27, 26, 25, 24, 23, 22].map(at), backup_problem: "no_space" }
   await page.route("**/api/settings", (route) => route.fulfill({ json: settings }))
@@ -65,12 +65,6 @@ test("shows earlier backups, a failed one, and Postgres", async ({ page, server 
   await expect(backups).toHaveCount(7)
   await expect(backups.last()).toContainText("2.4 MB")
   await look(page, "settings-problem")
-
-  Object.assign(settings, { database: "postgres", backups: [], backup_problem: undefined })
-  await page.reload()
-  await expect(page.getByText("PesaCast does not back up a Postgres database.")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Back up now" })).toHaveCount(0)
-  await look(page, "settings-postgres")
 })
 
 test("sets the address that phones use", async ({ page, server }) => {
@@ -97,4 +91,66 @@ test("sets the address that phones use", async ({ page, server }) => {
   await field(page, "M-PESA number or till").fill("0712 345 678")
   await press(page, "Continue")
   await expect(page.getByText(/^https:\/\/pay\.example\.co\.ke\/in\/num_/)).toBeVisible()
+})
+
+test("changes the theme of this browser", async ({ page, server }) => {
+  await open(page, server.url)
+  const isDark = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(11, 11, 13)")
+  const device = await isDark()
+  const themes = page.getByRole("radiogroup", { name: "Theme" }).or(page.getByRole("group", { name: "Theme" }))
+  for (const [name, dark] of [["Light", false], ["Dark", true]] as const) {
+    await themes.getByText(name, { exact: true }).click()
+    await expect.poll(isDark).toBe(dark)
+    await page.reload()
+    await title(page, "Settings")
+    expect(await isDark()).toBe(dark)
+    await look(page, `settings-${name.toLowerCase()}`)
+  }
+  await themes.getByText("Automatic", { exact: true }).click()
+  await expect.poll(isDark).toBe(device)
+})
+
+test("gives a business its own logo and color", async ({ page, server }) => {
+  await open(page, server.url)
+  const logo = page.getByRole("banner").getByRole("img", { includeHidden: true }).or(page.getByRole("banner").locator("img"))
+  const accent = () => page.evaluate(() => document.documentElement.style.getPropertyValue("--button-top"))
+  await page.getByRole("link", { name: "Change the logo and color of Baraka Hardware" }).click()
+  await title(page, "Logo and color of Baraka Hardware")
+
+  const file = page.locator("input[type=file]")
+  await file.setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not a picture") })
+  await expect(page.getByRole("alert").filter({ hasText: "This picture can’t be used." })).toBeVisible()
+  await file.setInputFiles("ui/src/logo.png")
+  await expect(page.getByText("Logo saved.")).toBeVisible()
+  await expect(logo.first()).toHaveAttribute("src", /\/api\/businesses\/.+\/logo\?v=logo_/)
+  await expect.poll(() => logo.first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(192)
+
+  // Every color must be readable, also a bad choice. look checks that.
+  await page.getByText("Purple", { exact: true }).locator("xpath=..").click()
+  await press(page, "Save color")
+  await expect(page.getByText("Color saved.")).toBeVisible()
+  expect(await accent()).toBe("#7e22ce")
+  await look(page, "look-purple")
+  await field(page, "Another color").fill("#ffff66")
+  await press(page, "Save color")
+  await expect.poll(accent).not.toBe("#7e22ce")
+  await look(page, "look-yellow")
+  await page.reload()
+  await title(page, "Logo and color of Baraka Hardware")
+  expect(await accent()).not.toBe("")
+
+  await page.getByRole("main").getByRole("link", { name: "Settings" }).click()
+  await look(page, "settings-look")
+  // A page about all of them has PesaCast's own.
+  await page.goto(`${server.url}/businesses`)
+  await title(page, "Businesses")
+  expect(await accent()).toBe("")
+
+  await page.goBack()
+  await page.getByRole("link", { name: "Change the logo and color of Baraka Hardware" }).click()
+  await press(page, "Remove")
+  await expect(page.getByText("Logo removed.")).toBeVisible()
+  await page.getByText("PesaCast green", { exact: true }).locator("xpath=..").click()
+  await press(page, "Save color")
+  await expect.poll(accent).toBe("")
 })

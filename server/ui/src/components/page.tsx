@@ -51,11 +51,6 @@ export function Command({ children }: { children: string }) {
 
 export function OnServer({ children }: { children: string }) {
   return (
-    <>
-      <Command>{`pesacast-server ${children}`}</Command>
-      <p className="text-[13px] text-muted">
-        With Docker, put <code className="font-mono">docker compose exec server</code> in front.
-      </p>
-    </>
+    <Command>{`docker compose exec server pesacast-server ${children}`}</Command>
   )
 }

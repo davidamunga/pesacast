@@ -77,7 +77,7 @@ export function GetApp() {
   return (
     <p className="px-1 text-muted">
       No PesaCast on that phone yet?{" "}
-      <a href="https://pesacast.com/docs/phone" target="_blank" rel="noreferrer" className="font-medium text-green underline underline-offset-2">
+      <a href="https://pesacast.com/docs/phone" target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">
         Get the Android app
       </a>{" "}
       first.
