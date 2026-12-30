@@ -58,6 +58,9 @@ Settings come from the environment:
   PESACAST_TRUSTED_PROXIES  Proxies on other computers that may say where a request came from
   PESACAST_ALLOW_PRIVATE_WEBHOOKS
                             true to let webhooks go to this computer and its network
+  PESACAST_HTTPS            true to serve the public address on ports 443 and 80, with a
+                            certificate from Let's Encrypt. Not with a proxy in front
+  PESACAST_ACME_DIRECTORY   Another place to get the certificate, for tests
 `
 
 // Docker gives a container 10 seconds to stop before it kills it.
@@ -152,6 +155,13 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    64 << 10,
 	}
+	var public *secure
+	if cfg.HTTPS {
+		if public, err = openHTTPS(cfg, handler, log); err != nil {
+			ln.Close()
+			return err
+		}
+	}
 	log.Info("started", "version", version, "listen", ln.Addr().String(), "database", database(cfg))
 	if err := offerSetup(ctx, db, cfg, stdout); err != nil {
 		log.Error("could not make a setup link", "error", err)
@@ -165,8 +175,14 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 	defer work.Wait() // before the database closes
 	defer stopWork()
 
-	failed := make(chan error, 1)
+	servers := []*http.Server{srv}
+	failed := make(chan error, 3) // one for each, so that none waits to say it stopped
 	go func() { failed <- srv.Serve(ln) }()
+	if public != nil {
+		servers = append(servers, public.https, public.http)
+		go func() { failed <- public.https.ServeTLS(public.onHTTPS, "", "") }()
+		go func() { failed <- public.http.Serve(public.onHTTP) }()
+	}
 	select {
 	case err := <-failed:
 		return err
@@ -176,12 +192,14 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 	log.Info("stopping")
 	bye, cancel := context.WithTimeout(context.Background(), stopWithin)
 	defer cancel()
-	if err := srv.Shutdown(bye); err != nil {
-		srv.Close()
-		if !errors.Is(err, context.DeadlineExceeded) {
-			return err
+	for _, s := range servers {
+		if err := s.Shutdown(bye); err != nil {
+			s.Close()
+			if !errors.Is(err, context.DeadlineExceeded) {
+				return err
+			}
+			log.Warn("some requests did not finish in time")
 		}
-		log.Warn("some requests did not finish in time")
 	}
 	log.Info("stopped")
 	return nil

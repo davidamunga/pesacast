@@ -5,7 +5,8 @@ const phone: ViewportSize = { width: 390, height: 844 }
 
 // A name that is not this computer's own, so that plain HTTP counts as unsafe.
 const chromium = { browserName: "chromium" as const, launchOptions: { args: ["--host-resolver-rules=MAP pesacast.example 127.0.0.1"] } }
-const firefox = { browserName: "firefox" as const, launchOptions: { firefoxUserPrefs: { "network.dns.localDomains": "pesacast.example" } } }
+// Firefox suggests what earlier tests typed. While that list opens, it can take the next press of the mouse.
+const firefox = { browserName: "firefox" as const, launchOptions: { firefoxUserPrefs: { "network.dns.localDomains": "pesacast.example", "browser.formfill.enable": false } } }
 
 // These engines start slowly.
 const slower = 45_000

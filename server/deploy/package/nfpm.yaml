@@ -1,0 +1,34 @@
+# The .deb and .rpm packages. Made by package.sh, which sets the variables.
+name: pesacast-server
+arch: ${ARCH}
+version: ${VERSION}
+release: "1"
+section: net
+maintainer: PesaCast <https://github.com/davidamunga/pesacast>
+vendor: PesaCast
+homepage: https://pesacast.com
+license: MIT
+description: |-
+  PesaCast server, which gets M-PESA payments from your phones
+  It keeps them, shows them in a browser and passes them on to your software.
+  After installing it, run: sudo pesacast install pay.example.co.ke
+contents:
+  - src: ${PROGRAM}
+    dst: /usr/bin/pesacast-server
+    expand: true
+    file_info: { mode: 0755 }
+  - src: ${SCRIPT}
+    dst: /usr/bin/pesacast
+    expand: true
+    file_info: { mode: 0755 }
+  - src: ../LICENSE
+    dst: /usr/share/doc/pesacast-server/copyright
+    file_info: { mode: 0644 }
+scripts:
+  postinstall: deploy/package/postinstall.sh
+  preremove: deploy/package/preremove.sh
+overrides:
+  deb:
+    depends: [ca-certificates, curl, iproute2]
+  rpm:
+    depends: [ca-certificates, /usr/bin/curl, iproute]

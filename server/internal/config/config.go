@@ -19,9 +19,11 @@ const prefix = "PESACAST_"
 
 // Every setting the server knows, so a misspelled one can be pointed out.
 var known = []string{
+	"PESACAST_ACME_DIRECTORY",
 	"PESACAST_ALLOW_PRIVATE_WEBHOOKS",
 	"PESACAST_DATABASE_URL",
 	"PESACAST_DATA_DIR",
+	"PESACAST_HTTPS",
 	"PESACAST_LISTEN",
 	"PESACAST_PUBLIC_URL",
 	"PESACAST_SECRET_KEY_FILE",
@@ -44,6 +46,10 @@ type Config struct {
 	TrustedProxies []netip.Prefix
 	// AllowPrivateWebhooks lets webhooks go to this computer and its network, and there without HTTPS.
 	AllowPrivateWebhooks bool
+	// HTTPS also serves PublicURL on ports 443 and 80, with a certificate the server gets by itself.
+	HTTPS bool
+	// ACMEDirectory is where it gets the certificate, or empty for Let's Encrypt.
+	ACMEDirectory string
 }
 
 // Load reads settings from environ (the form of os.Environ). The second result names settings that
@@ -102,6 +108,17 @@ func Load(environ []string) (Config, []string, error) {
 			return Config{}, unknown, errors.New("PESACAST_ALLOW_PRIVATE_WEBHOOKS must be true or false")
 		}
 	}
+	if v := env["PESACAST_HTTPS"]; v != "" {
+		if c.HTTPS, err = strconv.ParseBool(v); err != nil {
+			return Config{}, unknown, errors.New("PESACAST_HTTPS must be true or false")
+		}
+	}
+	if c.HTTPS && !canHaveCertificate(c.PublicURL) {
+		return Config{}, unknown, errors.New("PESACAST_HTTPS needs PESACAST_PUBLIC_URL with a domain name and no port, like https://pay.example.co.ke")
+	}
+	if c.ACMEDirectory = env["PESACAST_ACME_DIRECTORY"]; c.ACMEDirectory != "" && !strings.HasPrefix(c.ACMEDirectory, "https://") {
+		return Config{}, unknown, errors.New("PESACAST_ACME_DIRECTORY must start with https://")
+	}
 	return c, unknown, nil
 }
 
@@ -116,6 +133,15 @@ func PublicURL(v string) (string, error) {
 		return "", errors.New("must look like https://pay.example.co.ke")
 	}
 	return v, nil
+}
+
+func canHaveCertificate(publicURL string) bool {
+	u, err := url.Parse(publicURL)
+	if err != nil || u.Port() != "" || !strings.Contains(u.Hostname(), ".") {
+		return false
+	}
+	_, notIP := netip.ParseAddr(u.Hostname())
+	return notIP != nil
 }
 
 func checkListen(v string) error {

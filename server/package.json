@@ -11,6 +11,7 @@
     "build": "pnpm build:ui && go build -trimpath -ldflags \"-X main.version=$npm_package_version\" -o bin/pesacast-server ./cmd/pesacast-server",
     "test": "go test -race ./...",
     "test:postgres": "sh ./test-postgres.sh",
+    "test:install": "bash ./test-install.sh",
     "test:ui": "playwright test -c ui",
     "lint": "sh ./lint.sh",
     "lint:ui": "eslint ui && tsc -p ui && pnpm types --check",
