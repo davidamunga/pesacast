@@ -3,14 +3,20 @@ use tauri::AppHandle;
 use crate::model::MpesaTransaction;
 
 pub fn show_notification(app: &AppHandle, txn: &MpesaTransaction) {
+    let till = txn.account.as_deref() == Some("till");
     let title = match txn.direction.as_str() {
-        "received" => format!("M-PESA Received {} {:.2}", txn.currency, txn.amount),
-        "sent" => format!("M-PESA Sent {} {:.2}", txn.currency, txn.amount),
-        "paid" => format!("M-PESA Payment {} {:.2}", txn.currency, txn.amount),
-        "withdrawn" => format!("M-PESA Withdrawal {} {:.2}", txn.currency, txn.amount),
+        "received" if till => format!("Till received {} {:.2}", txn.currency, txn.amount),
+        "withdrawn" if till => format!("Withdrawn from till {} {:.2}", txn.currency, txn.amount),
+        "paid" if till => format!("Paid from till {} {:.2}", txn.currency, txn.amount),
+        "deposited" => format!("Cash deposited {} {:.2}", txn.currency, txn.amount),
+        "reversed" => format!("Payment reversed {} {:.2}", txn.currency, txn.amount),
+        "received" => format!("M-PESA received {} {:.2}", txn.currency, txn.amount),
+        "sent" => format!("M-PESA sent {} {:.2}", txn.currency, txn.amount),
+        "paid" => format!("M-PESA paid {} {:.2}", txn.currency, txn.amount),
+        "withdrawn" => format!("M-PESA withdrawn {} {:.2}", txn.currency, txn.amount),
         "airtime" => format!("Airtime {} {:.2}", txn.currency, txn.amount),
-        "fuliza" => format!("Fuliza Repayment {} {:.2}", txn.currency, txn.amount),
-        _ => format!("M-PESA Transaction {} {:.2}", txn.currency, txn.amount),
+        "fuliza" => format!("Fuliza repayment {} {:.2}", txn.currency, txn.amount),
+        _ => format!("M-PESA transaction {} {:.2}", txn.currency, txn.amount),
     };
 
     let body = if let Some(cost) = txn.transaction_cost {

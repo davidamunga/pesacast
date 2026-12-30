@@ -41,9 +41,15 @@ export function buildWebhookBody(
   };
 }
 
-/** `<ref>@<time>`, identical to the phone's key so a receiver can de-duplicate across both. */
-export function idempotencyKey(txn: Pick<MpesaTransaction, "ref" | "time">): string {
-  return `${txn.ref}@${txn.time}`;
+/**
+ * `<ref>@<time>`, and for a till also `@<direction>`, because two of its messages can share the rest.
+ * Identical to the phone's key so a receiver can de-duplicate across both (ADR-0036).
+ */
+export function idempotencyKey(
+  txn: Pick<MpesaTransaction, "ref" | "time" | "direction" | "account">,
+): string {
+  const key = `${txn.ref}@${txn.time}`;
+  return txn.account === "till" ? `${key}@${txn.direction}` : key;
 }
 
 /**

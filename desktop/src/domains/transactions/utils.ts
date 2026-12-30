@@ -1,3 +1,5 @@
+import type { MpesaTransaction } from "./types";
+
 export function formatAmount(currency: string, amount: number) {
   return `${currency} ${amount.toLocaleString("en-US", {
     minimumFractionDigits: 2,
@@ -18,14 +20,41 @@ export function formatTime(iso: string) {
   }
 }
 
-export function directionLabel(d: string) {
+type Kind = Pick<MpesaTransaction, "direction" | "account">;
+
+/** Whether the balance went up. Only "received" is money from a customer or another person. */
+export function isMoneyIn(txn: Kind) {
+  return ["received", "deposited", "reversed", "settlement_in"].includes(txn.direction);
+}
+
+/** Green for money received, plain for the owner's own money that went somewhere else. */
+export function tone(txn: Kind): "success" | "warning" | "error" | "secondary" {
+  if (txn.direction === "received") return "success";
+  if (txn.direction === "fuliza") return "warning";
+  const own = txn.direction === "settlement_out" || (txn.direction === "withdrawn" && txn.account === "till");
+  return isMoneyIn(txn) || own ? "secondary" : "error";
+}
+
+export const accountLabel = ({ account }: Pick<Kind, "account">) => (account === "till" ? "Till" : "M-PESA");
+
+/** The same words as in the phone app, on the server and in notifications.rs. */
+export function directionLabel({ direction: d, account }: Kind) {
+  if (account === "till") {
+    if (d === "received") return "Till received";
+    if (d === "withdrawn") return "Withdrawn from till";
+    if (d === "paid") return "Paid from till";
+  }
   switch (d) {
+    case "deposited": return "Cash deposited";
+    case "reversed":  return "Payment reversed";
+    case "settlement_in":  return "Settlement in";
+    case "settlement_out": return "Settled to head office";
     case "received":  return "Received";
     case "sent":      return "Sent";
     case "paid":      return "Paid";
     case "withdrawn": return "Withdrawn";
     case "airtime":   return "Airtime";
-    case "fuliza":    return "Fuliza Repayment";
+    case "fuliza":    return "Fuliza repayment";
     default:          return d;
   }
 }

@@ -109,6 +109,12 @@ describe("webhook headers", () => {
     expect(headers["Content-Type"]).toBe("application/json");
   });
 
+  it("tells the two messages of a till settlement apart", () => {
+    const key = (direction: string) => idempotencyKey({ ...txn, account: "till", direction });
+    expect(key("settlement_in")).toBe("ABC123XYZ@2026-10-24T10:00:00+03:00@settlement_in");
+    expect(key("settlement_out")).not.toBe(key("settlement_in"));
+  });
+
   it("sends no idempotency key for a batch, and no authorization without a token", () => {
     const batch = buildWebhookHeaders("  ", "dev-1", [txn, { ...txn, ref: "B" }]);
     expect(batch).not.toHaveProperty("Idempotency-Key");

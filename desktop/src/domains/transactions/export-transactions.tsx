@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/popover";
 import { MpesaTransaction } from "./types";
 import dayjs from "dayjs";
-import { directionLabel } from "./utils";
+import { accountLabel, directionLabel } from "./utils";
 
 interface ExportTransactionsProps {
   transactions: MpesaTransaction[];
@@ -28,12 +28,13 @@ function formatExportTime(iso: string) {
 function buildWorksheet(transactions: MpesaTransaction[]) {
   const rows = transactions.map((txn) => ({
     Time: formatExportTime(txn.time),
-    Direction: directionLabel(txn.direction),
+    Direction: directionLabel(txn),
     From: txn.from,
     Reference: txn.ref,
     Amount: txn.amount,
     Balance: txn.balance,
     "Transaction Cost": txn.transaction_cost ?? "",
+    Account: accountLabel(txn),
   }));
 
   return XLSX.utils.json_to_sheet(rows);
