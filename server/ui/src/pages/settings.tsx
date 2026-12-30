@@ -5,9 +5,10 @@ import { address, ask, type Backup, type Settings as All } from "../api"
 import { Act } from "../components/act"
 import { Form } from "../components/form"
 import { Heading, Line, Lines, Logo, Panel, Part, Said, Up, Warn } from "../components/frame"
-import { Globe, Save, Shop } from "../components/icons"
+import { Again, Globe, Save, Shop } from "../components/icons"
 import { Command } from "../components/page"
 import { Button, ButtonLink } from "../components/ui/button"
+import { CheckRow } from "../components/ui/checkbox"
 import { Segments } from "../components/ui/segments"
 import { fileSize, lastContact } from "../format"
 import { businesses, queries, settings } from "../session"
@@ -16,7 +17,8 @@ import { Trouble } from "./states"
 
 // Not in the page's address: the server would look for a file with that name.
 const ending = /\.db$/
-const guide = "https://github.com/davidamunga/pesacast/tree/main/server#back-up-and-restore"
+const guide = "https://pesacast.com/docs/server-care#put-a-backup-back"
+const howToUpdate = "https://pesacast.com/docs/server-care#update-it"
 
 export function Settings() {
   const now = useQuery(settings)
@@ -26,13 +28,22 @@ export function Settings() {
       <Heading title="Settings" text="For this server and every business on it." />
       {now.data ? (
         <>
+          {now.data.updates.newer && (
+            <Panel>
+              <Line icon={<Again />} title={`PesaCast ${now.data.updates.latest} is out`} text={`This server has ${now.data.version}`}>
+                <ButtonLink size="small">
+                  <a href={howToUpdate} target="_blank" rel="noreferrer">
+                    How to update
+                  </a>
+                </ButtonLink>
+              </Line>
+            </Panel>
+          )}
           <Appearance />
           <Backups all={now.data} />
           <Key />
           <Address all={now.data} />
-          <p className="px-1 text-[13px] text-muted">
-            PesaCast {now.data.version} with {now.data.database === "sqlite" ? "SQLite" : "Postgres"}
-          </p>
+          <Updates all={now.data} />
         </>
       ) : now.error ? (
         <Trouble error={now.error} again={() => void now.refetch()} />
@@ -191,6 +202,69 @@ function Address({ all }: { all: All }) {
           )}
         </Line>
       </Panel>
+    </Part>
+  )
+}
+
+function Updates({ all: { version, database, updates } }: { all: All }) {
+  const { latest, newer, checked_at, failed } = updates
+  const reload = () => queries.invalidateQueries(settings)
+  const [problem, setProblem] = useState("")
+  // Shown before the server answered, so that the mark follows the finger.
+  const [automatic, setAutomatic] = useState(updates.automatic)
+  return (
+    <Part title="Updates">
+      <Panel>
+        <Line
+          icon={<Again />}
+          title={`PesaCast ${version}`}
+          text={
+            <span role="status">
+              {failed ? "GitHub did not answer. " : newer ? `Version ${latest} is out. ` : latest && latest === version ? "This is the newest version. " : latest ? `The newest release is ${latest}. ` : ""}
+              {checked_at ? `Checked ${lastContact(checked_at)}` : "Not checked yet"}
+            </span>
+          }
+        >
+          <Button
+            size="small"
+            look="plain"
+            pendingAnnouncement="Checking"
+            onClick={async () => {
+              setProblem("")
+              await ask("post", "/api/settings/updates/check").catch(() => setProblem("Your server did not answer. Try again."))
+              await reload()
+            }}
+          >
+            Check now
+          </Button>
+        </Line>
+        <div className="border-t border-line px-4 py-2">
+          <CheckRow
+            label="Check automatically"
+            hint="Asks GitHub every 6 hours. It never updates by itself."
+            checked={automatic}
+            onChange={(next) => {
+              setProblem("")
+              setAutomatic(next)
+              ask("post", "/api/settings/updates", { automatic: next })
+                .catch(() => {
+                  setAutomatic(!next)
+                  setProblem("That could not be saved. Try again.")
+                })
+                .finally(reload)
+            }}
+          />
+          <p role="alert" className="text-sm text-bad empty:hidden">
+            {problem}
+          </p>
+        </div>
+      </Panel>
+      <Text>
+        The payments are in {database === "sqlite" ? "SQLite" : "Postgres"}.{" "}
+        <a href={howToUpdate} target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">
+          How to update
+        </a>
+      </Text>
     </Part>
   )
 }

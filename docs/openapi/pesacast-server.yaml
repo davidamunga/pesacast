@@ -251,11 +251,46 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/SlowDown" }
         "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/updates:
+    post:
+      operationId: changeUpdates
+      summary: Turn the check for newer versions on or off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [automatic]
+              additionalProperties: false
+              properties:
+                automatic: { type: boolean }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/updates/check:
+    post:
+      operationId: checkUpdates
+      summary: Look for a newer version now
+      description: Asks GitHub, unless it did in the last 10 seconds. Installs nothing.
+      responses:
+        "200":
+          description: What it found. `failed` if GitHub did not answer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Updates" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
   /api/backups:
     post:
       operationId: makeBackup
       summary: Make a backup now
-      description: It replaces one from the same day. Not with Postgres.
+      description: It replaces one from the same day.
       responses:
         "200":
           description: The backup.
@@ -1240,7 +1275,7 @@ components:
         this: { type: boolean, description: Whether it is the browser that asks. }
     Settings:
       type: object
-      required: [version, database, address, address_fixed, backups]
+      required: [version, database, address, address_fixed, backups, updates]
       additionalProperties: false
       properties:
         version: { type: string }
@@ -1249,6 +1284,17 @@ components:
         address_fixed: { type: boolean, description: Set in the server's environment, so it cannot be changed here. }
         backups: { type: array, description: Newest first., items: { $ref: "#/components/schemas/Backup" } }
         backup_problem: { enum: [no_space, failed], description: Why the last try failed. }
+        updates: { $ref: "#/components/schemas/Updates" }
+    Updates:
+      type: object
+      required: [automatic, newer, failed]
+      additionalProperties: false
+      properties:
+        automatic: { type: boolean, description: Whether the server looks by itself every 6 hours. }
+        latest: { type: string, description: The newest release. Missing until a check succeeded. }
+        newer: { type: boolean, description: Whether it is newer than the version that runs. }
+        checked_at: { type: string, format: date-time }
+        failed: { type: boolean, description: The last check did, so latest may be old. }
     Backup:
       type: object
       required: [name, at, size]
@@ -1385,4 +1431,4 @@ components:
             [after_too_high, already_set_up, bad_request, busy, confirm, failed, fixed, invalid, link_ended, no_key, no_secret,
              not_allowed, not_found, other_site, signed_out, slow_down, wrong_password]
         message: { type: string, description: Can be shown as it is. }
-        field: { enum: [name, email, password, current, phone, address, url, numbers, color, logo], description: What to correct. }
+        field: { enum: [name, email, password, current, phone, address, url, numbers, color, logo, automatic], description: What to correct. }

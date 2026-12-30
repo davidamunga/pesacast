@@ -11,7 +11,7 @@ The self-hosted server: receives payments from phones, stores them and passes th
 
 ## Run it with Docker
 
-Follow the [setup guide](https://pesacast.com/docs/server). It runs the server, Postgres, and Caddy for HTTPS. To build the image from this repository instead:
+Follow the [setup guide](https://pesacast.com/docs/server). It runs the server, and Caddy for HTTPS. To build the image from this repository instead:
 
 ```bash
 cd server/deploy
@@ -80,7 +80,7 @@ Each link works once, within 24 hours, and a new one replaces the last. See [ADR
 | `PESACAST_LISTEN` | `127.0.0.1:8080`, or `:8080` in Docker | It speaks plain HTTP. Put a proxy that adds HTTPS in front |
 | `PESACAST_PUBLIC_URL` | The one entered in **Settings** | Where phones reach it, like `https://pay.example.co.ke`. The Compose file sets it from `PESACAST_DOMAIN` |
 | `PESACAST_DATA_DIR` | `data`, or `/data` in Docker | Database, key and lock. A local disk, not a network share |
-| `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…`. `compose.yaml` sets it to its own Postgres |
+| `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…` |
 | `PESACAST_SECRET_KEY_FILE` | `secret.key` in the data folder | Made at first start |
 | `PESACAST_TRUSTED_PROXIES` | | Addresses or ranges of proxies that are not on this computer, like `172.16.0.0/12`. Set in the Compose file |
 | `PESACAST_HTTPS` | `false` | `true` also serves the public address on ports 443 and 80, with a certificate from Let's Encrypt that it renews. Not with a proxy in front, and not with the Compose file, which has Caddy |
@@ -95,7 +95,7 @@ Messages are kept as they came for 30 days, to look into problems. Payments are 
 pnpm --filter pesacast-server dev             # run it on 127.0.0.1:8080, data in server/data/
 pnpm --filter pesacast-server test            # SQLite only
 pnpm --filter pesacast-server test:postgres   # SQLite and a temporary Postgres; needs initdb
-pnpm --filter pesacast-server test:docker     # the setup guide in Docker, with Postgres and Caddy
+pnpm --filter pesacast-server test:docker     # the setup guide in Docker, with SQLite, Postgres and Caddy
 pnpm --filter pesacast-server lint
 pnpm --filter pesacast-server build           # server/bin/pesacast-server, with the pages in it
 
@@ -118,7 +118,8 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
 | `internal/auth/` | Passwords, and slowing down guesses. See [ADR-0021](../docs/adr/0021-server-sign-in.md) |
 | `internal/secret/` | Encrypts what must be read back |
 | `internal/config/` | Settings from the environment |
+| `internal/updates/` | Asks GitHub for a newer version. See [ADR-0033](../docs/adr/0033-server-checks-for-updates.md) |
 | `internal/logs/` | The only way to write a log line |
 | `internal/api/` | Where every request enters, the admin's `/api`, and `/v1` for other people's scripts. Described in [pesacast-server.yaml](../docs/openapi/pesacast-server.yaml) |
 | `ui/` | The admin's pages: React, built into the binary by `ui.go`. Only `src/components/ui/` may use ui-sdk, which is beta |
-| `deploy/` | Dockerfile, and the Compose files that people install with: `compose.yaml` with Postgres, `compose.small.yaml` without it, and `compose.tunnel.yaml` and `compose.proxy.yaml` to put on top |
+| `deploy/` | Dockerfile, and the Compose files that people install with: `compose.yaml`, and `compose.tunnel.yaml` and `compose.proxy.yaml` to put on top |

@@ -331,6 +331,30 @@ func (s *Store) SetPublicAddress(ctx context.Context, address string) error {
 	})
 }
 
+const updateCheck = "update_check"
+
+// ChecksForUpdates is whether the server looks for newer versions by itself. It does, until an owner
+// turns it off.
+func (s *Store) ChecksForUpdates(ctx context.Context) (bool, error) {
+	var value string
+	err := s.queryRow(ctx, `SELECT value FROM settings WHERE name = ?`, updateCheck).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return true, nil
+	}
+	return value != "off", err
+}
+
+func (s *Store) SetChecksForUpdates(ctx context.Context, on bool) error {
+	value := "off"
+	if on {
+		value = "on"
+	}
+	return s.write(ctx, func(t tx) error {
+		return t.exec(`INSERT INTO settings (name, value) VALUES (?, ?)
+			ON CONFLICT (name) DO UPDATE SET value = excluded.value`, updateCheck, value)
+	})
+}
+
 // Kind is sqlite or postgres.
 func (s *Store) Kind() string {
 	if s.postgres {

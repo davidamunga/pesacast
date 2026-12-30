@@ -166,6 +166,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn the check for newer versions on or off */
+        post: operations["changeUpdates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/updates/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look for a newer version now
+         * @description Asks GitHub, unless it did in the last 10 seconds. Installs nothing.
+         */
+        post: operations["checkUpdates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backups": {
         parameters: {
             query?: never;
@@ -177,7 +214,7 @@ export interface paths {
         put?: never;
         /**
          * Make a backup now
-         * @description It replaces one from the same day. Not with Postgres.
+         * @description It replaces one from the same day.
          */
         post: operations["makeBackup"];
         delete?: never;
@@ -954,6 +991,19 @@ export interface components {
              * @enum {unknown}
              */
             backup_problem?: "no_space" | "failed";
+            updates: components["schemas"]["Updates"];
+        };
+        Updates: {
+            /** @description Whether the server looks by itself every 6 hours. */
+            automatic: boolean;
+            /** @description The newest release. Missing until a check succeeded. */
+            latest?: string;
+            /** @description Whether it is newer than the version that runs. */
+            newer: boolean;
+            /** Format: date-time */
+            checked_at?: string;
+            /** @description The last check did */
+            failed: boolean;
         };
         Backup: {
             name: string;
@@ -1102,7 +1152,7 @@ export interface components {
              * @description What to correct.
              * @enum {unknown}
              */
-            field?: "name" | "email" | "password" | "current" | "phone" | "address" | "url" | "numbers" | "color" | "logo";
+            field?: "name" | "email" | "password" | "current" | "phone" | "address" | "url" | "numbers" | "color" | "logo" | "automatic";
         };
     };
     responses: {
@@ -1485,6 +1535,58 @@ export interface operations {
             };
             422: components["responses"]["Invalid"];
             429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    changeUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    automatic: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    checkUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What it found. `failed` if GitHub did not answer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Updates"];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
             503: components["responses"]["Refused"];
         };
     };

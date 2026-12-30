@@ -16,7 +16,7 @@ It can't send messages, and it can't see your contacts or files. It never writes
 - **To the desktop app over Wi-Fi.** Encrypted, with new keys for every connection. Only a computer with your pairing token can join. The token itself is never sent.
 - **To the desktop app over Bluetooth.** Short range, but PesaCast adds no encryption of its own. Use Wi-Fi if others are close.
 - **To your server or software.** Only if you turn it on, only over `https`, and signed if you set a secret.
-- **To us.** Never. There is no PesaCast account, and the apps and the server don't count or track anything. The desktop app does ask GitHub if there is a newer version.
+- **To us.** Never. There is no PesaCast account, and the apps and the server don't count or track anything. The desktop app and the server do ask GitHub if there is a newer version. GitHub then sees the IP address, and nothing about your payments. On the server you can turn this off in **Settings**.
 
 ## What is kept on the phone
 

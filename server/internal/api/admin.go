@@ -64,11 +64,13 @@ func (a *admin) routes() map[string]handler {
 		"DELETE /api/account/devices":          a.self(a.signOutOthers),
 		"DELETE /api/account/devices/{device}": a.self(a.signOutDevice),
 
-		"POST /api/account/confirm":  a.self(a.confirmYou),
-		"GET /api/settings":          a.owner(a.settings),
-		"POST /api/settings/address": a.ownerSelf(a.changeAddress),
-		"POST /api/backups":          a.owner(a.backUp),
-		"GET /api/backups/{backup}":  a.ownerSelf(a.download),
+		"POST /api/account/confirm":        a.self(a.confirmYou),
+		"GET /api/settings":                a.owner(a.settings),
+		"POST /api/settings/address":       a.ownerSelf(a.changeAddress),
+		"POST /api/settings/updates":       a.owner(a.changeUpdates),
+		"POST /api/settings/updates/check": a.owner(a.checkUpdates),
+		"POST /api/backups":                a.owner(a.backUp),
+		"GET /api/backups/{backup}":        a.ownerSelf(a.download),
 
 		"PATCH /api/businesses/{business}":                         a.of(a.renameBusiness),
 		"POST /api/businesses/{business}/color":                    a.of(a.changeColor),

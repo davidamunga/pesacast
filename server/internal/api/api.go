@@ -16,6 +16,7 @@ import (
 	"github.com/davidamunga/pesacast/server/internal/auth"
 	"github.com/davidamunga/pesacast/server/internal/deliver"
 	"github.com/davidamunga/pesacast/server/internal/store"
+	"github.com/davidamunga/pesacast/server/internal/updates"
 )
 
 type Options struct {
@@ -25,6 +26,7 @@ type Options struct {
 	Deliver *deliver.Sender // tests webhooks
 	Pages   http.Handler    // the admin's pages
 	Version string
+	Updates *updates.Checker
 	// PublicURL is the server's own address from the environment, or empty.
 	PublicURL string
 	// Proxies are believed when they say where a request came from.

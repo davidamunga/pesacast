@@ -394,6 +394,21 @@ func TestABackupThatFailsLeavesTheOthers(t *testing.T) {
 	}
 }
 
+func TestChecksForUpdates(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		s := open(t, o)
+		if on, err := s.ChecksForUpdates(t.Context()); !on || err != nil {
+			t.Fatal(on, err)
+		}
+		for _, want := range []bool{false, true} {
+			must(t, s.SetChecksForUpdates(t.Context(), want))
+			if on, err := s.ChecksForUpdates(t.Context()); on != want || err != nil {
+				t.Fatal(on, err)
+			}
+		}
+	})
+}
+
 func TestPublicAddress(t *testing.T) {
 	onEach(t, func(t *testing.T, o Options) {
 		s := open(t, o)

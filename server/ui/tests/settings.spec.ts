@@ -53,7 +53,7 @@ test("makes and downloads a backup", async ({ page, server }) => {
 
 test("shows earlier backups, and a failed one", async ({ page, server }) => {
   const at = (day: number) => ({ name: `pesacast-2026-12-${day}-0300.db`, at: `2026-12-${day}T03:00:00+03:00`, size: 2_400_000 })
-  const settings = { version: "1.0.0", database: "sqlite", address: "https://pay.example.co.ke", address_fixed: true, backups: [28, 27, 26, 25, 24, 23, 22].map(at), backup_problem: "no_space" }
+  const settings = { version: "1.0.0", database: "sqlite", address: "https://pay.example.co.ke", address_fixed: true, backups: [28, 27, 26, 25, 24, 23, 22].map(at), backup_problem: "no_space", updates: { automatic: true, latest: "1.1.0", newer: true, checked_at: `2026-12-28T03:00:00+03:00`, failed: false } }
   await page.route("**/api/settings", (route) => route.fulfill({ json: settings }))
   await open(page, server.url)
   const backups = page.getByRole("list", { name: "Backups" }).getByRole("listitem")
@@ -153,4 +153,38 @@ test("gives a business its own logo and color", async ({ page, server }) => {
   await page.getByText("PesaCast green", { exact: true }).locator("xpath=..").click()
   await press(page, "Save color")
   await expect.poll(accent).toBe("")
+})
+
+test("checks for updates, and can stop doing that", async ({ page, server }) => {
+  // The real check asks GitHub, which a test must not need.
+  const updates = { automatic: true, newer: false, failed: false } as Record<string, unknown>
+  await page.route("**/api/settings", async (route) => {
+    const answer = await route.fetch()
+    const all = await answer.json()
+    await route.fulfill({ json: { ...all, version: "0.3.0", updates: { ...updates, automatic: all.updates.automatic } } })
+  })
+  let next: Record<string, unknown> = { failed: true }
+  await page.route("**/api/settings/updates/check", (route) => {
+    Object.assign(updates, { checked_at: new Date().toISOString(), failed: false, ...next })
+    return route.fulfill({ json: updates })
+  })
+  await open(page, server.url)
+  await expect(page.getByText("Not checked yet")).toBeVisible()
+  await press(page, "Check now")
+  await expect(page.getByText(/^GitHub did not answer. Checked today/)).toBeVisible()
+  next = { latest: "0.3.0" }
+  await press(page, "Check now")
+  await expect(page.getByText(/^This is the newest version. Checked today/)).toBeVisible()
+  next = { latest: "0.4.0", newer: true }
+  await press(page, "Check now")
+  await expect(page.getByText("PesaCast 0.4.0 is out")).toBeVisible()
+  await look(page, "settings-update")
+
+  const box = page.getByRole("checkbox", { name: "Check automatically" })
+  await expect(box).toBeChecked()
+  const saved = page.waitForResponse("**/api/settings/updates")
+  await box.click()
+  expect((await saved).status()).toBe(204)
+  await page.reload()
+  await expect(box).not.toBeChecked()
 })
