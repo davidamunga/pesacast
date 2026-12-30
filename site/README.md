@@ -1,6 +1,6 @@
 # The PesaCast website and docs
 
-Built with [Astro](https://astro.build) as plain HTML files. No cookies, no tracking, and nothing loaded from other websites. The few scripts are our own small files, and every page can be read without them. Why it is built this way: [ADR-0026](../docs/adr/0026-website-with-astro.md). How it should look and sound: [.impeccable.md](../.impeccable.md).
+Built with [Astro](https://astro.build) as plain HTML files. No cookies, and nothing loaded from other websites, except the script with which Cloudflare counts visits ([ADR-0029](../docs/adr/0029-website-visit-counts.md)). The other few scripts are our own small files, and every page can be read without them. Why it is built this way: [ADR-0026](../docs/adr/0026-website-with-astro.md). How it should look and sound: [.impeccable.md](../.impeccable.md).
 
 | Where | What |
 |---|---|
@@ -73,7 +73,7 @@ In Cloudflare, for `pesacast.com`:
 3. **Rules, Templates, Redirect from WWW to root.** Keep it as it is, and deploy it.
 4. **SSL/TLS, Edge Certificates.** Turn on **Always Use HTTPS**.
 5. **Security, Settings.** Turn off **Email Address Obfuscation** and **Bot Fight Mode**. The first rewrites pages. The second can block the assistants that the docs are also written for.
-6. **Analytics & Logs, [Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics), Manage site** at `pesacast.com`. Choose **Disable**. Cloudflare can turn it on by itself, and then adds its script to every page. Our security policy stops the script, but the pages promise no tracking.
+6. **Observability, Analytics, [Web analytics](https://dash.cloudflare.com/?to=/:account/web-analytics), Manage site** at `pesacast.com`. Choose **Enable**. Cloudflare then adds its script to every page.
 7. **AI Crawl Control.** Allow Search, Agent and Training, unless you don't want the docs used for training. A block there also changes `robots.txt`.
 
 For the workflow:

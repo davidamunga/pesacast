@@ -62,10 +62,16 @@ def address(file):
 HEADERS = rules()
 
 
+# Cloudflare counts visits with this. It is the only thing that it may add: ADR-0029.
+COUNTER = re.compile(rb'<script type="module" src="https://static\.cloudflareinsights\.com/beacon\.min\.js/\w+"[^<>]*></script>\n?(?=</body>)')
+
+
+def as_built(file, body):
+    return COUNTER.sub(b"", body, count=1) if file.suffix == ".html" else body
+
+
 def changed(path, built, served):
     """What the host did to a page, and the setting that stops it, if we know it."""
-    if b"static.cloudflareinsights.com" in served and b"static.cloudflareinsights.com" not in built:
-        return f"{path}: Cloudflare adds the script of its Web Analytics. Turn that off: site/README.md, Set up once"
     if b"/cdn-cgi/" in served and b"/cdn-cgi/" not in built:
         return f"{path}: Cloudflare rewrites it, for Email Address Obfuscation or Bot Fight Mode. Turn those off: site/README.md, Set up once"
     return f"{path}: is not what was built. Does the host change pages?"
@@ -80,7 +86,7 @@ def check_file(file):
             return [f"{path}: answered {status}, not 404"]
     elif status != 200:
         return [f"{path}: answered {status}"]
-    problems = [] if body == file.read_bytes() else [changed(path, file.read_bytes(), body)]
+    problems = [] if as_built(file, body) == file.read_bytes() else [changed(path, file.read_bytes(), body)]
     for pattern, wanted in HEADERS:
         for name, value in wanted.items():
             if pattern.match(path) and headers.get(name) != value:

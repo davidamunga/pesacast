@@ -1,6 +1,6 @@
 # ADR-0026: Build the website and docs with Astro and allow our own scripts
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-0029](0029-website-visit-counts.md) replaces the part about analytics and scripts from others
 - **Date:** 2026-12-29
 
 ## Context

@@ -6,7 +6,7 @@ Checks the built site in site/dist, which is what gets published.
 - every page has lang, a title of its own that fits in search results, a description and exactly one h1;
 - internal links, anchors, images, fonts, scripts and stylesheets exist, also in the plain-text pages;
 - nothing is inline and nothing loads from other websites, because the Content-Security-Policy in
-  _headers forbids both;
+  _headers forbids both. Cloudflare adds the script that counts visits later: live.py checks that;
 - every page has structured data that names its own address, and a picture of its own for shared links;
 - the sitemap has every page, and nothing else;
 - no line of code in the docs is longer than 80 characters;
@@ -217,10 +217,11 @@ for f in css_files:
         fail(f.name, "uses @import")
 
 headers = (ROOT / "_headers").read_text(encoding="utf-8")
-for needle in ("default-src 'none'", "script-src 'self';", "style-src 'self';", "frame-ancestors 'none'"):
+for needle in ("default-src 'none'", "script-src 'self' https://static.cloudflareinsights.com;", "connect-src 'self';", "style-src 'self';", "frame-ancestors 'none'"):
     if needle not in headers:
         fail("_headers", f"missing {needle}")
-if "unsafe" in headers or "http" in headers:
+# Cloudflare counts visits with a script of its own, and nothing else may come from elsewhere: ADR-0029.
+if "unsafe" in headers or "http" in headers.replace("https://static.cloudflareinsights.com;", "", 1):
     fail("_headers", "allows inline content or another website")
 
 if "/docs/*.md\n  X-Robots-Tag: noindex" not in headers:

@@ -38,6 +38,31 @@ for (const path of pages) {
   })
 }
 
+test("Cloudflare can count visits, and no other website can run a script", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL })
+  const other = "https://example.com/other.js"
+  const counter = "https://static.cloudflareinsights.com/beacon.min.js/v1"
+  const asked: string[] = []
+  // Stands in for Cloudflare: its script, and the address on our own site that it reports to.
+  await page.route(/^https:/, (route) => route.fulfill({ contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body: `window.ran = (window.ran ?? "") + "${new URL(route.request().url()).host} "; fetch("/cdn-cgi/rum", { method: "POST" })` }))
+  await page.route("**/cdn-cgi/rum", (route) => {
+    asked.push(route.request().method())
+    return route.fulfill({ status: 204 })
+  })
+  await page.goto("/")
+  await page.evaluate(async (scripts) => {
+    for (const src of scripts) {
+      const script = Object.assign(document.createElement("script"), { type: "module", src, crossOrigin: "anonymous" })
+      const done = new Promise((r) => (script.onload = script.onerror = r))
+      document.body.append(script)
+      await done
+    }
+  }, [other, counter])
+  await expect.poll(() => asked).toEqual(["POST"])
+  expect(await page.evaluate(() => (window as unknown as { ran: string }).ran)).toBe("static.cloudflareinsights.com ")
+  await page.close()
+})
+
 test("a page that isn't there says so", async ({ request }) => {
   const answer = await request.get("/docs/nothing")
   expect(answer.status()).toBe(404)

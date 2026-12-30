@@ -1,6 +1,6 @@
 # ADR-0027: Host the website on Cloudflare and publish it by hand
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-0029](0029-website-visit-counts.md) replaces the part about analytics and scripts from others
 - **Date:** 2026-12-29
 
 ## Context

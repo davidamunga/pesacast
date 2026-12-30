@@ -1,7 +1,8 @@
-# Cloudflare and Netlify read this file. The pages load only our own files, and nothing inline: a
+# Cloudflare and Netlify read this file. The pages load only our own files, and nothing inline. The one
+# exception is the script with which Cloudflare counts visits (ADR-0029). A
 # change here has to go into vercel.json too, and check.py compares the two.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()

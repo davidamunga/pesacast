@@ -16,7 +16,7 @@ It can't send messages, and it can't see your contacts or files. It never writes
 - **To the desktop app over Wi-Fi.** Encrypted, with new keys for every connection. Only a computer with your pairing token can join. The token itself is never sent.
 - **To the desktop app over Bluetooth.** Short range, but PesaCast adds no encryption of its own. Use Wi-Fi if others are close.
 - **To your server or software.** Only if you turn it on, only over `https`, and signed if you set a secret.
-- **To us.** Never. There is no PesaCast account, and we don't count or track anything. The desktop app does ask GitHub if there is a newer version.
+- **To us.** Never. There is no PesaCast account, and the apps and the server don't count or track anything. The desktop app does ask GitHub if there is a newer version.
 
 ## What is kept on the phone
 
@@ -27,6 +27,12 @@ The payments, so that the app can show them. Payments that wait to be sent are k
 If you run one, it keeps every payment, and what the phones sent, as it came, for 30 days. It makes a backup every night on its own disk. Tokens and secrets are never stored as plain text.
 
 A company that you rent the server from could technically read it. If you use Cloudflare Tunnel, Cloudflare passes the payments on, and could technically read them too.
+
+## This website
+
+Cloudflare hosts it, and counts visits for us: which pages people open, from which country, with what kind of browser and device, and how fast the pages load. This sets no cookies, and Cloudflare says that it uses no personal data and doesn't follow people from one website to another.
+
+The script that counts is the only one here that isn't ours. If your browser blocks it, every page works the same.
 
 ## Installing it safely
 
