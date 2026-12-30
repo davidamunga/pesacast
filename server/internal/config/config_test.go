@@ -100,3 +100,23 @@ func TestPrivateWebhooksAreOffUnlessAsked(t *testing.T) {
 		t.Error("nonsense was accepted")
 	}
 }
+
+func TestHTTPSNeedsAName(t *testing.T) {
+	for address, ok := range map[string]bool{
+		"https://pay.example.co.ke": true, "": false, "https://pay.example.co.ke:8443": false,
+		"https://203.0.113.10": false, "https://[2001:db8::1]": false, "https://localhost": false,
+	} {
+		c, _, err := Load([]string{"PESACAST_HTTPS=true", "PESACAST_PUBLIC_URL=" + address})
+		if (err == nil) != ok || c.HTTPS != ok {
+			t.Errorf("%q: %v, %v", address, c.HTTPS, err)
+		}
+	}
+	if c, _, err := Load(nil); err != nil || c.HTTPS {
+		t.Error("HTTPS is not off by default", err)
+	}
+	for _, bad := range []string{"PESACAST_HTTPS=sure", "PESACAST_ACME_DIRECTORY=http://x"} {
+		if _, _, err := Load([]string{bad}); err == nil {
+			t.Error(bad, "was accepted")
+		}
+	}
+}
