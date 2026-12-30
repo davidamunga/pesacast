@@ -10,7 +10,7 @@
 set -eu
 umask 022
 
-VERSION=0.1.1
+VERSION=0.2.0
 RELEASES=https://github.com/davidamunga/pesacast/releases/download
 RELEASE_LIST='https://api.github.com/repos/davidamunga/pesacast/releases?per_page=100'
 GUIDE=https://pesacast.com/docs/server
