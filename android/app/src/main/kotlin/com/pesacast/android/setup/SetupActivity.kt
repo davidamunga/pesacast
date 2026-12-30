@@ -8,7 +8,6 @@ import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.pesacast.android.R
@@ -111,7 +110,7 @@ class SetupActivity : AppCompatActivity() {
             },
         )
         row.state.setTextColor(ContextCompat.getColor(this, if (step.done) R.color.brand else R.color.warning))
-        if (open) row.title.typeface = ResourcesCompat.getFont(this, R.font.inter_bold)
+        if (open) row.title.setTextAppearance(R.style.Text_Strong)
         row.expanded.isVisible = open
         if (open) fill(row, step.id, state)
         else if (!step.done) row.row.setOnClickListener {
