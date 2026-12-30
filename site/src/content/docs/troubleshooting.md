@@ -7,7 +7,7 @@ intro: Find what you see, and what to do about it.
 
 ## A payment didn't arrive
 
-1. **Was it sent to a till or paybill?** PesaCast can't read those messages yet.
+1. **Was it sent to a paybill?** PesaCast can't read those messages yet. Tills work from version 0.13 of the app.
 2. **Did the phone get the M-PESA message?** If not, see [the next part](#the-phone-gets-no-m-pesa-message).
 3. **Does it show in PesaCast on the phone?** If not, open **Destinations**, then **Check this phone**. It says if the app is stopped, or can't read messages.
 4. **Does the phone say it was sent?** If not, the destination on the phone says why.

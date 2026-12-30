@@ -49,7 +49,7 @@ flowchart LR
 | `src-tauri/src/ingest.rs` | Single pipeline: parse, dedupe, notify, emit, broadcast |
 | `src-tauri/src/ble.rs`, `wifi.rs` | Thin Tauri commands that call `ingest` |
 | `src-tauri/src/ws_server.rs` | Optional local broadcast server (off by default) |
-| `src-tauri/src/db.rs` | SQLite persistence, `PRIMARY KEY (ref, time)` |
+| `src-tauri/src/db.rs` | SQLite persistence, `PRIMARY KEY (ref, time, direction)` |
 | `src/domains/transactions` | Feed, export, webhook auto-push |
 
 ## Server (`server/`)
@@ -74,7 +74,7 @@ flowchart LR
 - **Phone → your webhooks (optional):** HTTPS only, no redirects, optional bearer token and HMAC signature, persisted retry queue on the phone. Off by default. Each server has its own credentials, and gets only its own. See [ADR-0013](adr/0013-phone-webhook-delivery.md).
 - **Phone or desktop → self-hosted server (optional):** each has its own token and signing secret. A sender that has signed once must always sign. HTTPS comes from the proxy in front. See [ADR-0020](adr/0020-server-trust-boundary.md).
 - **Browser → server's admin:** an owner signs in with email and password. Whoever can run commands on the server can become the owner. See [ADR-0021](adr/0021-server-sign-in.md).
-- **Server → people's webhooks (optional):** HTTPS, always signed, no redirects, and never to the server's own network unless a setting allows it. Money going out and balances only if the owner chose them.
+- **Server → people's webhooks (optional):** HTTPS, always signed, no redirects, and never to the server's own network unless a setting allows it. Money movements other than payments received, and balances, only if the owner chose them.
 - **People's scripts → server's `/v1`:** an API key that can only read, and only what the owner chose. Browsers are refused. See [ADR-0023](adr/0023-server-webhooks-and-api.md).
 - **Phone → GitHub:** once a day when the app is opened, only to hear of a newer version. The same request for everyone; can be turned off. See [ADR-0035](adr/0035-android-app-checks-for-updates.md).
 - **Desktop → local tools:** loopback only, browser origins refused. See [ADR-0006](adr/0006-local-broadcast-rejects-browser-origins.md).

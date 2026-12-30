@@ -10,9 +10,9 @@ For developers. Your PesaCast server can give M-PESA payments to a website, a ti
 
 Most systems use both: a webhook for speed, and the API once a day to be sure that nothing is missing.
 
-> **An SMS is not proof of payment.** A message can be faked, late or missing. Let a person check the M-PESA balance or statement before you hand over goods or credit an account. To do that automatically, take payments with Safaricom's Daraja API instead: it can't confirm the ones PesaCast reads. [More](../webhooks.md#sms-is-not-proof-of-payment).
+> **An SMS is not proof of payment.** A message can be faked, late or missing. Let a person check the M-PESA balance or statement before you hand over goods or credit an account. To do that automatically, take payments with Safaricom's Daraja API instead: PesaCast only reads messages. [More](../webhooks.md#sms-is-not-proof-of-payment).
 
-> **Not every message is read yet.** Payments to a phone's own M-PESA number are. The messages of business tills and paybills, with a "Utility balance", and reversals are not: such a payment does not arrive, and a payment that was reversed stays `received`. The phone app counts what it could not read.
+> **Not every message is read yet.** Payments to a phone's own M-PESA number and to a Buy Goods till are. Payments to a paybill are not, so they do not arrive. A customer's payment that was reversed stays `received`. The phone app counts what it could not read.
 
 1. [Try it without a phone](#try-it-without-a-phone)
 2. [Get payments by webhook](#get-payments-by-webhook)
@@ -50,7 +50,7 @@ A webhook to a program on your own computer has the address `http://host.docker.
 
 ## Get payments by webhook
 
-An owner opens **Integrations > Add webhook**, enters your address, and chooses which numbers it gets, and whether it also gets money going out and balances. By default it gets only money coming in, without balances. The page then shows a **signing secret**, once. Put it in your software, then press **Send a test and start**. Payments that arrive before that are kept for you.
+An owner opens **Integrations > Add webhook**, enters your address, and chooses which numbers it gets, and whether it also gets other money movements (sent, paid, withdrawn, deposited, reversed and settled) and balances. By default it gets only money coming in, without balances. The page then shows a **signing secret**, once. Put it in your software, then press **Send a test and start**. Payments that arrive before that are kept for you.
 
 The server sends one payment at a time:
 
@@ -77,6 +77,7 @@ X-PesaCast-Signature: v1=5257a869e7ec...
       "number": { "id": "num_...", "name": "Till A", "phone": "0712345678" },
       "type": "mpesa_txn",
       "direction": "received",
+      "account": "mpesa",
       "amount": 1500.00,
       "currency": "KES",
       "from": "JANE DOE",
@@ -87,7 +88,8 @@ X-PesaCast-Signature: v1=5257a869e7ec...
 }
 ```
 
-- `direction` is `received`, `sent`, `paid`, `withdrawn`, `airtime` or `fuliza`. **Always check it.** Only `received` is money for you.
+- `direction` is `received`, `sent`, `paid`, `withdrawn`, `airtime`, `fuliza`, `deposited`, `reversed`, `settlement_in` or `settlement_out`. **Always check it.** Only `received` is money for you. The last four are your own money that moved.
+- `account` is `till` or `mpesa`. Do not add the two up: money that you take out of your till arrives in your M-PESA as `received`. When you make a webhook or key, you can choose one of them.
 - `amount` is in shillings. `balance` and `transaction_cost` are there only when known and allowed.
 - `ref` is the M-PESA code that the customer sees too.
 - New fields can be added at any time. Ignore the ones you do not know.
@@ -324,7 +326,7 @@ An empty list means that no message has arrived yet, not that the customer did n
 
 **A second `received` payment with a `ref` you already have** is suspicious, for example with another time or amount: M-PESA uses a code once. Do not credit it by itself. Let a person look.
 
-If a phone also sends payments straight to you, its `Idempotency-Key` has no direction in it. The three fields are the same from both, so use those.
+If a phone also sends payments straight to you, its `Idempotency-Key` has a direction in it only for a till. The three fields are the same from both, so use those.
 
 **Missing:** each payment has a `seq` that is higher than the last one. Remember the `next` you got, and ask for what came after it. Start with `0`:
 

@@ -36,4 +36,4 @@ On all of them: allow background activity, allow auto-start, take PesaCast out o
 
 ## What doesn't work
 
-iPhones, and phones without Android. Other wallets, like Airtel Money. Payments to tills and paybills, for now.
+iPhones, and phones without Android. Other wallets, like Airtel Money. Payments to paybills, for now.

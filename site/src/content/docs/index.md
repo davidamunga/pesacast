@@ -19,8 +19,8 @@ Not sure which you need? [Choose your setup](/docs/choose).
 
 ## What it can't do
 
-- **Tills and paybills.** It can't read those messages yet, with a "Utility balance". It works with payments sent to a phone number.
-- **Reversals.** It doesn't read those messages yet. A payment that was reversed still shows as received.
+- **Paybills.** It can't read those messages yet. It works with payments sent to a phone number or a till.
+- **Reversed payments.** If M-PESA takes back what a customer paid, it still shows as received.
 - **Other wallets and banks.** It only understands M-PESA in Kenya.
 - **iPhones.** They don't let apps read messages.
 - **Move money.** It can't send money or messages, and it never asks for your PIN.

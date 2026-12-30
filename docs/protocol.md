@@ -9,7 +9,7 @@ One transaction per message. Field names are fixed.
 | Field | Type | Notes |
 |---|---|---|
 | `type` | string | Always `"mpesa_txn"` from Android today |
-| `direction` | string | `received` \| `sent` \| `paid` \| `withdrawn` \| `airtime` \| `fuliza`; new values may be added |
+| `direction` | string | `received` \| `sent` \| `paid` \| `withdrawn` \| `airtime` \| `fuliza` \| `deposited` \| `reversed` \| `settlement_in` \| `settlement_out`; new values may be added |
 | `amount` | number | |
 | `currency` | string | `"KES"` |
 | `from` | string | Sender name or merchant |
@@ -17,8 +17,9 @@ One transaction per message. Field names are fixed.
 | `time` | string | ISO-8601 instant |
 | `balance` | number | Balance after the transaction |
 | `transaction_cost` | number, optional | Omitted when absent |
+| `account` | string, optional | `till`, or `mpesa`, which is also what it means when absent ([ADR-0036](adr/0036-till-messages.md)). The apps leave it out for `mpesa`; the server always sends it |
 
-Identity of a transaction is `(ref, time)`. Unknown extra fields are ignored by the Rust side; keep it that way so newer phones work with older desktops.
+Identity of a transaction is `(ref, time)`. If `account` is `till` it is `(ref, time, direction)`, because the two messages of a settlement share the first two. Unknown extra fields are ignored by the Rust side; keep it that way so newer phones work with older desktops.
 
 Defined in: `android/.../model/MpesaTransaction.kt`, `desktop/src-tauri/src/model.rs`, `desktop/src/domains/transactions/types.ts`.
 
@@ -102,7 +103,7 @@ Body: the envelope below. The desktop app's push uses the same envelope with `"s
 
 - `schema_version` is incremented only for incompatible changes; adding optional fields does not change it. Receivers must ignore unknown fields.
 - `device_id` is a random identifier created once per install (a UUID; not a secret, and not derived from the device or the user). Use it to tell phones or desktops apart. It changes if the app is reinstalled or its storage is cleared.
-- `Idempotency-Key` is `<ref>@<time>` and is the same whether the phone or the desktop sent the transaction, so a receiver that de-duplicates on it (or on `ref` plus `time`) stores a transaction once even if both apps push to it. The desktop sends the key only for a single-transaction push.
+- `Idempotency-Key` is `<ref>@<time>`, or `<ref>@<time>@<direction>` if `account` is `till`, and is the same whether the phone or the desktop sent the transaction, so a receiver that de-duplicates on it (or on `ref` plus `time`) stores a transaction once even if both apps push to it. The desktop sends the key only for a single-transaction push.
 
 The "Save & send test" button sends the same envelope with `"test": true`, an empty `transactions` array and `"count": 0`. Receivers must not record it as a transaction. Receivers must ignore unknown fields.
 

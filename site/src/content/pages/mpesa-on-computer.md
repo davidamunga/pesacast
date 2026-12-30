@@ -28,7 +28,7 @@ It works without internet, and your payments go straight from the phone to the c
 
 ## When it won't work
 
-- **Customers pay to a till or paybill.** PesaCast can't read those messages yet. It works with payments sent to a phone number.
+- **Customers pay to a paybill.** PesaCast can't read those messages yet. It works with payments sent to a phone number or a till.
 - **You have an iPhone.** It doesn't let apps read messages.
 - **You have several phones, or want to look from home.** Use [a PesaCast server](/docs/choose) instead.
 
@@ -40,7 +40,7 @@ No. PesaCast can only show payments. To send money, use M-PESA on your phone.
 
 ### Is a message proof that I was paid?
 
-No. A message can be faked or late, and a payment that was reversed still shows as received. For large amounts, check your M-PESA balance before you hand over the goods.
+No. A message can be faked or late, and a payment that was reversed still shows as received. For large amounts, check your M-PESA or till balance before you hand over the goods.
 
 ### What does it cost?
 

@@ -7,7 +7,7 @@ intro: Your PesaCast server sends each payment to your software as it arrives. I
 
 > **A message isn't proof of payment.** It can be faked, late or missing. Let a person check your M-PESA balance or statement before you release goods or credit an account. To do that automatically, [take payments with Daraja](/docs/daraja) instead.
 >
-> **Not every message is read.** Payments to a till or paybill don't arrive. A payment that was reversed still says `received`.
+> **Not every message is read.** Payments to a phone number and to a till are. Payments to a paybill don't arrive. A customer's payment that was reversed still says `received`.
 
 ## What you need
 
@@ -19,7 +19,7 @@ No server? The phone can [send payments straight to your address](/docs/from-the
 
 ## Add the webhook
 
-On your PesaCast server, open **Integrations** and press **Add webhook**. Enter your address and choose which numbers it gets. By default it gets only money coming in, without balances.
+On your PesaCast server, open **Integrations** and press **Add webhook**. Enter your address and choose which numbers it gets, and if it is for your till, your M-PESA or both. By default it gets only money coming in, without balances.
 
 The page shows a **signing secret** once. Put it in your software, then press **Send a test and start**. Payments that arrive before that are kept for you.
 
@@ -50,6 +50,7 @@ X-PesaCast-Signature: v1=5257a869e7ec...
       },
       "type": "mpesa_txn",
       "direction": "received",
+      "account": "mpesa",
       "amount": 1500.00,
       "currency": "KES",
       "from": "JANE DOE",
@@ -60,7 +61,11 @@ X-PesaCast-Signature: v1=5257a869e7ec...
 }
 ```
 
-`direction` can be `received`, `sent`, `paid`, `withdrawn`, `airtime` or `fuliza`. Always check it: only `received` is money for you. New fields can be added at any time, so ignore the ones you don't know.
+`direction` can be `received`, `sent`, `paid`, `withdrawn`, `airtime`, `fuliza`, `deposited`, `reversed`, `settlement_in` or `settlement_out`. Always check it: only `received` is money for you.
+
+`account` is `till` or `mpesa`. Don't add the two up: money that you take out of your till arrives in your M-PESA as `received`.
+
+New fields can be added at any time, so ignore the ones you don't know.
 
 ## Receive it
 

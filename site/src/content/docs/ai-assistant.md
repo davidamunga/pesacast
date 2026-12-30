@@ -15,7 +15,7 @@ Read https://pesacast.com/llms.txt first and follow the webhook guide exactly. D
 - Check the signature on the raw body, and refuse old timestamps.
 - Save the payment and match it to its order in one database transaction, so a repeat never counts twice.
 - Count only payments with "direction": "received", and check the amount.
-- An M-PESA message is not proof of payment. Make a person approve each order. Daraja can't confirm these payments, because they go to a phone number and not to a paybill or till.
+- An M-PESA message is not proof of payment. Make a person approve each order. Daraja can't confirm payments to a phone number.
 - Keep the signing secret in an environment variable. Never print it.
 
 First look at my project and tell me which files you will change. Then write a test that sends the same payment twice.
@@ -36,7 +36,7 @@ A payment did not arrive in PesaCast. Help me find out why.
 
 Read https://pesacast.com/llms.txt first. Ask me one question at a time. Start with these two:
 
-- Was it sent to a phone number, or to a till or paybill? Tills and paybills don't work yet.
+- Was it sent to a phone number, a till or a paybill? Paybills don't work yet.
 - Does the payment show in the PesaCast app on the phone?
 
 Never ask me for a token, a password or a full M-PESA message.
