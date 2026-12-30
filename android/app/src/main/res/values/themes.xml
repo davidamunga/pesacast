@@ -54,6 +54,10 @@
         <item name="android:textSize">16sp</item>
         <item name="android:textColor">@color/text_primary</item>
     </style>
+    <style name="Text.Strong" parent="Text.Body">
+        <item name="fontFamily">@font/inter_bold</item>
+        <item name="android:textStyle">bold</item>
+    </style>
     <style name="Text.Detail" parent="">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/text_muted</item>
