@@ -1,5 +1,5 @@
 ---
-import logo from "../assets/logo.png";
+import Logo from "./Logo.astro";
 import { ISSUES, RELEASES, REPO } from "../links";
 interface Props { wide?: boolean }
 const columns: [string, [string, string][]][] = [
@@ -11,7 +11,7 @@ const columns: [string, [string, string][]][] = [
 <footer class="site-footer">
   <div class:list={["wrap", { wide: Astro.props.wide }]}>
     <div class="about">
-      <img src={logo.src} alt="PesaCast" width="44" height="44">
+      <Logo size={44} alt="PesaCast" />
       <p>Free software under the MIT licence by <a href="https://davidamunga.com">David Amunga</a>. Not made by, or connected to, Safaricom. <span class="nb">M-PESA</span> is a trademark of Safaricom PLC.</p>
       <p>No cookies and no tracking on this site.</p>
     </div>

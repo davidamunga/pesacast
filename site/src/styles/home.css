@@ -43,6 +43,8 @@ strong, .strong { font-weight: 600; }
 .panel .sample { flex: 1; }
 .sample b { font-weight: 600; color: #fff; }
 .arrive { animation: arrive 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+/* The message comes first, then what it turns into. */
+.demo-out .arrive { animation-delay: 0.18s; animation-fill-mode: backwards; }
 @keyframes arrive { from { opacity: 0.2; transform: translateY(-14px); } }
 
 /* Sections */
@@ -52,7 +54,7 @@ strong, .strong { font-weight: 600; }
 .lead { margin-top: 16px; max-width: 60ch; font-size: 18px; color: var(--muted); }
 .steps { display: flex; flex-wrap: wrap; gap: 32px 48px; margin: clamp(28px, 4vw, 48px) 0 36px; }
 .steps li { flex: 1 1 260px; min-width: 0; display: flex; gap: 16px; }
-.steps li > span { flex: none; font-size: 40px; line-height: 1; font-weight: 650; letter-spacing: -0.03em; color: #8a8a94; }
+.steps li > span { flex: none; width: 26px; font-size: 40px; line-height: 1; font-weight: 650; letter-spacing: -0.03em; color: #8a8a94; }
 .steps h3 { margin: 4px 0 6px; }
 .steps p, .nots p { font-size: 16px; color: var(--muted); }
 .tap.phone-only { display: none; }
@@ -64,17 +66,22 @@ strong, .strong { font-weight: 600; }
 .compare tbody th { font-weight: 500; color: var(--muted); }
 .compare tbody tr:last-child > * { border-bottom: 0; }
 .compare thead th { padding-top: 0; font-size: 21px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
-
 .split { display: flex; flex-wrap: wrap; gap: 40px 72px; }
 .split > :first-child { flex: 1 1 340px; min-width: 0; display: grid; align-content: start; gap: 18px; font-size: 18px; }
 .split > :last-child { flex: 1.35 1 420px; min-width: 0; }
 .split p { color: var(--muted); }
+.split p strong { color: var(--ink); }
+.split .lead { margin: 0; }
+.split .tap { justify-self: start; }
+.says { display: grid; gap: 18px; font-size: 18px; }
 .split .small { font-size: 16px; }
 .dark .split p { color: var(--on-slate); }
 .dark .split .strong { color: #f4f4f6; }
 .shot { align-self: center; }
-.shot img { width: 100%; height: auto; border-radius: 20px; }
+.shot img { width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: 16px; }
 .api { display: grid; align-content: start; gap: 12px; font-size: 16px; }
+.dark .split p a { color: #7ee2a0; }
+.dark .split p a:hover { color: #fff; }
 .api .sample { background: #26262c; padding: 22px; }
 
 .nots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 32px 64px; margin-top: clamp(28px, 4vw, 44px); }
@@ -83,15 +90,13 @@ strong, .strong { font-weight: 600; }
 
 @media (max-width: 900px) {
   .demo { flex-direction: column; }
-  .demo-message { display: contents; }
-  .sms { padding: 20px 20px 18px; }
+  .demo-message { flex: none; gap: 16px; padding: 20px; }
   .sms-text { font-size: 17px; }
-  .demo-out { order: 1; }
-  .demo-next { order: 2; margin: 0; padding: 16px 20px 20px; }
+  .demo-out { flex: none; }
 }
 @media (max-width: 640px) {
   .demo .tab-list button { padding: 0 4px; font-size: 14px; }
-  .demo .tab-list .icon, .api { display: none; }
+  .demo .tab-list .icon, .api .sample { display: none; }
   .panel { min-height: 412px; }
   .tap.phone-only { display: inline-flex; }
   /* Both headings stay in view; each row's name goes above its two answers. */
@@ -102,5 +107,10 @@ strong, .strong { font-weight: 600; }
   .compare thead td { display: none; }
   .compare thead th { font-size: 18px; }
   .compare tbody th { grid-column: 1 / -1; font-size: 15px; }
+}
+/* Three equal tabs, with their names on two lines, instead of one tab on a row of its own. */
+@media (max-width: 380px) {
+  .demo .tab-list { flex-wrap: nowrap; }
+  .demo .tab-list button { flex: 1 1 0; min-width: 0; min-height: 48px; line-height: 1.2; white-space: normal; }
 }
 @media (max-width: 350px) { .panel { min-height: 505px; } }

@@ -26,6 +26,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter pesacast-site build
       - run: python3 site/check.py
+      # The version goes up before its release has files. Until then, the download button leads nowhere.
+      - name: Check that the Android download exists
+        run: curl -fsSIL -o /dev/null "$(grep -oE 'https://[^"]+[.]apk' site/dist/docs/phone.html | head -1)"
       - run: pnpm --filter pesacast-site exec playwright install --with-deps chromium
       - run: pnpm --filter pesacast-site test --project wide --project phone
       # Only this step can see the token.

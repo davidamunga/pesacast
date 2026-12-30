@@ -3,6 +3,8 @@ title: Phone
 search: Set up the phone that gets M-PESA messages
 description: Install PesaCast on Android 8 or newer, on the phone that gets your M-PESA messages. Finish the checklist and send a test payment.
 intro: Install the app on the Android phone that gets your M-PESA messages. It takes about fifteen minutes.
+buttons:
+  - ["Download for Android (about 6 MB)", "apk"]
 ---
 
 ## What you need
@@ -12,7 +14,7 @@ intro: Install the app on the Android phone that gets your M-PESA messages. It t
 
 ## Install it on the phone
 
-1. On the phone, open the [releases page](https://github.com/davidamunga/pesacast/releases/latest) and download the file that ends in `.apk`.
+1. On the phone, tap **Download for Android** at the top of this page. The same file is on the [releases page](https://github.com/davidamunga/pesacast/releases/latest). It ends in `.apk`.
 2. Open the file. Android asks if your browser may install apps. Allow it for this once.
 3. Play Protect may say that it doesn't know the app. Choose the option that lets you go on. Don't turn Play Protect off.
 

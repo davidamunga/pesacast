@@ -37,6 +37,6 @@ button.addEventListener("click", () => {
   now = again ? 0 : now + 1
   const p = coming[now]
   show(p)
-  button.textContent = now === coming.length - 1 ? "Start again" : "Send another payment"
+  button.textContent = now === coming.length - 1 ? "Start again" : "Show another payment"
   find("[data-said]").textContent = again ? "Started again" : `New payment: KES ${p.amount} from ${p.name}`
 })

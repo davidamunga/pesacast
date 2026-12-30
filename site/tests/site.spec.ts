@@ -74,6 +74,37 @@ test.describe("the demo", () => {
     await expect(demo.locator(".sms-text")).toContainText("Ksh3,200.00 from MARY ATIENO")
   })
 
+  test("shows the message, its button and the result together, in the order that Tab follows", async ({ page, viewport, browserName }) => {
+    await page.goto("/")
+    const next = page.locator("[data-next]")
+    const parts = [page.locator(".sms-text"), next, page.locator("[data-demo] .tab-list"), page.locator(".toast")]
+    const places = await Promise.all(parts.map(async (p) => (await p.boundingBox())!))
+    if (viewport!.width < 900) {
+      const tops = places.map((b) => b.y)
+      expect(tops).toEqual([...tops].sort((a, b) => a - b))
+      expect(places[3].y + places[3].height - places[0].y).toBeLessThan(480)
+    }
+    // Pressing it again and again must not need a second aim.
+    const before = await next.evaluate((e) => (e as HTMLElement).offsetTop)
+    for (let i = 0; i < 3; i++) {
+      await next.click()
+      expect(await next.evaluate((e) => (e as HTMLElement).offsetTop)).toBe(before)
+    }
+    if (browserName === "webkit") return // its Tab key leaves some controls out
+    await next.focus()
+    await page.keyboard.press("Tab")
+    await expect(page.getByRole("button", { name: "Shop computer" })).toBeFocused()
+  })
+
+  test("leads developers on to both ways of getting payments", async ({ page }) => {
+    await page.goto("/")
+    const demo = page.locator("[data-demo]")
+    await demo.getByRole("button", { name: "Your software" }).click()
+    await expect(demo.getByRole("link", { name: "Straight from the phone" })).toHaveAttribute("href", "/docs/from-the-phone")
+    await demo.getByRole("link", { name: "your server" }).click()
+    await expect(page.locator("h1")).toHaveText("Get payments by webhook")
+  })
+
   test("keeps its height, so nothing below it moves", async ({ page }) => {
     await page.goto("/")
     const heights = new Set<number>()
@@ -149,9 +180,20 @@ test.describe("the docs", () => {
   })
 })
 
-test("only a phone offers to email the page to a computer", async ({ page, viewport }) => {
+test("the phone guide downloads the app itself, not a list of files", async ({ page, request }) => {
+  await page.goto("/docs/phone")
+  const button = page.getByRole("link", { name: "Download for Android" })
+  await expect(button).toBeInViewport()
+  const file = /\/releases\/download\/pesacast@(\d+\.\d+\.\d+)\/pesacast-\1\.apk$/
+  await expect(button).toHaveAttribute("href", file)
+  expect(await (await request.get("/docs/phone.md")).text()).toMatch(/\[Download for Android[^\]]*\]\(https:[^)]+\.apk\)/)
+})
+
+test("only a phone offers to email the steps for the computer", async ({ page, viewport }) => {
   await page.goto("/")
-  await expect(page.getByText("Email this page to your computer")).toBeVisible({ visible: viewport!.width < 768 })
+  const link = page.getByText("Email the computer steps to yourself")
+  await expect(link).toBeVisible({ visible: viewport!.width < 768 })
+  expect(decodeURIComponent((await link.getAttribute("href"))!)).toContain("https://pesacast.com/docs/desktop")
 })
 
 test("the keyboard can skip the menu", async ({ page, browserName }) => {

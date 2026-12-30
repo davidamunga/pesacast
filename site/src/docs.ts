@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content";
+import { APK } from "./links";
 
 /** The docs menu, in reading order. Each name is a file in src/content/docs. */
 const groups: [string, string[]][] = [
@@ -26,6 +27,10 @@ export async function menu() {
   return found;
 }
 
+/** The buttons under the intro, with full addresses. */
+export const buttons = (doc: Doc) =>
+  (doc.data.buttons ?? []).map(([words, to]) => [words, to === "apk" ? APK : to] as const);
+
 /** The page as plain Markdown, for assistants: full links, no pictures, and no notes to our own build. */
 export function plain(doc: Doc, site: URL) {
   const body = doc
@@ -33,7 +38,8 @@ export function plain(doc: Doc, site: URL) {
     .replace(/^!\[.*\n+/gm, "")
     .replace(/\]\((\/docs\/[a-z-]+)(#[a-z0-9-]+)?\)/g, (_, path, part) => `](${new URL(path, site).href}.md${part ?? ""})`)
     .replace(/\]\((\/[^)]*)\)/g, (_, path) => `](${new URL(path, site).href})`);
-  return `# ${doc.data.title}\n\n${doc.data.intro}\n\n${body.trim()}\n`;
+  const links = buttons(doc).map(([words, to]) => `[${words}](${new URL(to, site).href})\n\n`).join("");
+  return `# ${doc.data.title}\n\n${doc.data.intro}\n\n${links}${body.trim()}\n`;
 }
 
 export const SPECS = [
