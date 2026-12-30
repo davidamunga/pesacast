@@ -39,6 +39,8 @@ console.log(`Synced version ${version} → desktop/src-tauri/Cargo.lock`);
 
 // Sync → the server's files and guides that people install it with. It has a version of its own.
 const server = JSON.parse(readFileSync(resolve(root, 'server/package.json'), 'utf8')).version;
+// Only like 0.3, which is an image that gets every fix of 0.3.
+const series = server.split('.').slice(0, 2).join('.');
 if (server !== '0.0.0') {
   for (const [path, name] of [
     ['server/deploy/.env.example', 'PESACAST_VERSION'],
@@ -48,7 +50,7 @@ if (server !== '0.0.0') {
     const text = readFileSync(file, 'utf8');
     const line = new RegExp(`^( *${name}=).*$`, 'gm'); // indented in the guides
     if (text.search(line) < 0) throw new Error(`Could not find ${name} in ${path}`);
-    writeFileSync(file, text.replace(line, `$1${server}`));
-    console.log(`Synced version ${server} → ${path}`);
+    writeFileSync(file, text.replace(line, `$1${series}`));
+    console.log(`Synced version ${series} → ${path}`);
   }
 }

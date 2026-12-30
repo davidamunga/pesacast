@@ -12,12 +12,14 @@ The database was SQLite unless someone set up Postgres. With Postgres the server
 ## Decision
 
 1. **Docker is the only way to install.** The packages, the script, the service file and the repository settings on our website are removed.
-2. **The guide sets up Postgres beside the server.** Someone with a Postgres of their own sets `PESACAST_DATABASE_URL` instead.
-3. **SQLite stays.** It is what the server uses without either, so a server that is set up already does not change by itself.
+2. **The guide offers Postgres and SQLite, Postgres first.** Postgres runs beside the server. Someone with a Postgres of their own sets `PESACAST_DATABASE_URL` instead.
+3. **SQLite stays a full choice,** for a small server. It is what the server uses without a Postgres, so a server that is set up already does not change by itself.
 4. **Postgres is backed up like SQLite,** every night and before an update. The backup is an SQLite file with the same tables, whatever the database is.
 5. **A backup can be restored into either database.** That is also how a server moves from SQLite to Postgres. In Postgres, what was there moves to a schema named `before_restore_…`.
-6. **With an empty Postgres and an SQLite file in its data folder, the server does not start.** It says how to move.
+6. **The server does not start on an empty database if its data folder shows an earlier one:** an SQLite file for Postgres, or backups for SQLite. It says how to move.
 7. **pesacast.com serves `compose.yaml`,** a copy of `server/deploy/compose.yaml` from when the website was published.
+8. **The guide names a version like 0.3,** an image that gets every fix of 0.3. Pulling again is then the whole update. A bigger version is still a choice.
+9. **The guide's commands can be pasted twice.** They keep a `.env` that is there, because a new password would lock the server out of its database.
 
 ## Alternatives considered
 

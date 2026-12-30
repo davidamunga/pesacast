@@ -16,10 +16,9 @@ If the shop's internet goes down, phones on mobile data can't reach the server. 
 
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Networking**, then **Tunnels**, and select **Create Tunnel**. Name it `pesacast`.
 2. Choose **Docker**. From the command it shows, copy only the long text that starts with `eyJ`. Don't run the command.
-3. Do [step 2](/docs/server#2-install-it) of the guide, but don't start it yet. Then open `.env` in a text editor, change one line and add one:
+3. Do [step 2](/docs/server#2-install-it) of the guide, but don't start it yet. Then open `.env` in a text editor. In `COMPOSE_PROFILES`, write `tunnel` in place of `domain`, and leave the rest of that line. Add your token below it:
 
    ```bash title=".env"
-   COMPOSE_PROFILES=tunnel,postgres
    TUNNEL_TOKEN=eyJ...
    ```
 

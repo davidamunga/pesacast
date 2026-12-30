@@ -264,7 +264,10 @@ func (s *Store) migrate(ctx context.Context) error {
 	return nil
 }
 
-const keyCheck = "key_check"
+const (
+	keyCheck = "key_check"
+	moveThem = "To move your payments, see https://pesacast.com/docs/server-other#change-the-database. To start with nothing, move that away first"
+)
 
 // checkKey refuses a missing or wrong key. A new key is made only for a database that never had one.
 func (s *Store) checkKey(ctx context.Context, path string) error {
@@ -275,10 +278,17 @@ func (s *Store) checkKey(ctx context.Context, path string) error {
 		return err
 	}
 	if old := filepath.Join(s.dir, databaseFile); isNew && s.postgres {
-		// Somebody changed to Postgres and left out the restore. Starting would look like losing it all.
+		// Somebody changed the database and left out the restore. Starting would look like losing it all.
 		if _, err := os.Stat(old); err == nil {
-			return fmt.Errorf("the Postgres database is empty, but this server has payments in %s. "+
-				"To move them, see https://pesacast.com/docs/server-other#move-from-sqlite-to-postgres. To start with nothing, move that file away", old)
+			return fmt.Errorf("the Postgres database is empty, but this server has payments in %s. "+moveThem, old)
+		}
+	}
+	if isNew && !s.postgres {
+		// The same the other way round. A new server has no backups yet.
+		if all, err := s.Backups(); err != nil {
+			return err
+		} else if len(all) > 0 {
+			return fmt.Errorf("the SQLite database is empty, but this server has backups in %s. "+moveThem, filepath.Join(s.dir, backupsFolder))
 		}
 	}
 	s.key, err = secret.Load(path)

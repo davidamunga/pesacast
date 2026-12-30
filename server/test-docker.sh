@@ -28,11 +28,16 @@ curl() {
   if [ "$*" = "-fsSLO https://pesacast.com/compose.yaml" ]; then cp "$HERE/deploy/compose.yaml" .; else command curl "$@"; fi
 }
 
+# On a Mac, sed -i wants a name for the old file.
+sed() { if [ "$1" = -i ]; then shift; command sed -i.old "$@"; else command sed "$@"; fi; }
+
 begin() { # a name for its containers
   name=$1
   export COMPOSE_PROJECT_NAME=pesacast-guide-$name-$$ COMPOSE_FILE=compose.yaml:$WORK/test.yaml
-  mkdir "$WORK/$name"
-  cd "$WORK/$name"
+  # The guide works in ~/pesacast. Docker keeps its own settings.
+  export DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker} HOME=$WORK/$name
+  mkdir -p "$HOME/pesacast"
+  cd "$HOME/pesacast"
   trap 'docker compose --profile "*" down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
 }
 server() { docker compose exec -T server pesacast-server "$@"; }
@@ -56,7 +61,11 @@ pays() { # reference
 
 following_the_guide() {
   begin guide
-  guide server 'cat > .env'; . "$WORK/block-$name" # it goes into a folder of its own
+  cd "$HOME"
+  guide server 'POSTGRES_PASSWORD='; . "$WORK/block-$name"
+  cp .env first; . "$WORK/block-$name"
+  cmp .env first || fail "pasting it twice changes the password"
+  [ ! -e pesacast ] && [ "$PWD" = "$HOME/pesacast" ] || fail "pasting it twice makes a folder in the folder"
   guide server 'up -d --wait'; . "$WORK/block-$name" >said
   grep -q "https://$ADDRESS/setup#" said || fail "the last command shows no link"
   code=$(grep -oE 'setup#[^ "]+' said | head -n 1 | cut -d'#' -f2)
@@ -80,7 +89,7 @@ following_the_guide() {
   docker compose up -d --wait >/dev/null 2>&1
   [ "$(sql 'select count(*) from payments')" = 2 ] || fail "starting again lost payments"
 
-  # What troubleshooting says after somebody ran step 2 twice, which makes another password.
+  # What troubleshooting says after somebody changed the password.
   sed -i.bak 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=another/' .env
   ! docker compose up -d --wait >/dev/null 2>&1 || fail "it starts with a wrong password"
   docker compose logs server 2>&1 | grep -q 'password authentication failed' || fail "it does not say that the password is wrong"
@@ -108,13 +117,42 @@ moving_to_postgres() {
   [ "$(docker compose ps --services | sort | tr '\n' ' ')" = "caddy server " ] || fail "an old .env starts something else"
   add_phone
   pays ONE
-  guide server-other 'stop caddy'; sed 's/exec server/exec -T server/' "$WORK/block-$name" >stop; . ./stop >said 2>&1
-  backup=$(grep -oE 'pesacast-[0-9-]+\.db' said | head -n 1)
-  guide server-other 'cat >> .env'; . "$WORK/block-$name"
-  ! docker compose up -d --wait >/dev/null 2>&1 || fail "it starts empty when the restore was forgotten"
-  docker compose stop >/dev/null 2>&1
-  guide server-other 'restore pesacast-DATE.db'; sed "s/pesacast-DATE.db/$backup/" "$WORK/block-$name" >go; . ./go >/dev/null 2>&1
+  changes_database '&,postgres'
   [ "$(sql 'select count(*) from payments')" = 1 ] || fail "the payments did not move"
+  pays TWO
+}
+
+changes_database() { # text in the commands that change .env
+  guide server-other 'run --rm server backup'; . "$WORK/block-$name" >said 2>&1
+  backup=$(grep -oE 'pesacast-[0-9-]+\.db' said | head -n 1)
+  guide server-other "$1"; . "$WORK/block-$name" 2>/dev/null
+  ! docker compose up -d --wait >/dev/null 2>&1 || fail "it starts empty when the restore was forgotten"
+  docker compose logs server 2>&1 | grep -q 'database is empty, but' || fail "it does not say that the restore was forgotten"
+  docker compose stop >/dev/null 2>&1
+  guide server-other 'restore pesacast-DATE.db'; sed "s/pesacast-DATE.db/$backup/" "$WORK/block-$name" >go; . ./go >said 2>&1 || fail "$(cat said)"
+}
+
+# The other choice in the guide, and then to SQLite from Postgres.
+choosing_sqlite() {
+  begin choice
+  guide server 'COMPOSE_PROFILES=domain\n'; . "$WORK/block-$name"
+  guide server 'up -d --wait'; . "$WORK/block-$name" >said
+  grep -q "https://$ADDRESS/setup#" said || fail "the last command shows no link"
+  [ "$(docker compose ps --services | sort | tr '\n' ' ')" = "caddy server " ] || fail "it starts something else than with SQLite"
+  add_phone
+  pays ONE
+  docker compose --profile '*' down -v >/dev/null 2>&1
+  rm .env
+  guide server 'POSTGRES_PASSWORD='; . "$WORK/block-$name"
+  docker compose up -d --wait >/dev/null 2>&1
+  add_phone
+  pays ONE
+  changes_database ',postgres$//'
+  [ "$(docker compose ps --services | sort | tr '\n' ' ')" = "caddy server " ] || fail "Postgres still runs after the move to SQLite"
+  server backup >/dev/null
+  docker compose cp server:/data/pesacast.db all.db >/dev/null 2>&1
+  docker compose cp server:/data/backups copies >/dev/null 2>&1
+  grep -aq 'TEST SENDER' all.db copies/*.db || fail "the payments did not move to SQLite"
   pays TWO
 }
 
@@ -177,7 +215,7 @@ services:
 E2
 echo "Building the server"
 docker build -q -t "$IMAGE" -f deploy/Dockerfile .. >/dev/null
-tests=${*:-following_the_guide moving_to_postgres own_postgres the_rest}
+tests=${*:-following_the_guide choosing_sqlite moving_to_postgres own_postgres the_rest}
 for t in $tests; do (set +e; (set -e; "$t") >"$WORK/$t.log" 2>&1; echo $? >"$WORK/$t.exit") & done
 wait
 failed=

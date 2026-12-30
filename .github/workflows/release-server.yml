@@ -36,8 +36,8 @@ jobs:
             echo "::error::$TAG is already released."
             exit 1
           fi
-          grep -qx "PESACAST_VERSION=$VERSION" server/deploy/.env.example
-          grep -qx "PESACAST_VERSION=$VERSION" site/src/content/docs/server.md
+          grep -qx "PESACAST_VERSION=${VERSION%.*}" server/deploy/.env.example
+          grep -qx "PESACAST_VERSION=${VERSION%.*}" site/src/content/docs/server.md
           {
             echo "version=$VERSION"
             echo "minor=${VERSION%.*}"

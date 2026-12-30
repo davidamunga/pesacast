@@ -408,25 +408,31 @@ func TestPublicAddress(t *testing.T) {
 	})
 }
 
-// Without this, whoever changes to Postgres and forgets the restore sees all payments gone.
-func TestEmptyPostgresBesideSQLitePayments(t *testing.T) {
-	onEach(t, func(t *testing.T, o Options) {
-		if o.DatabaseURL == "" {
-			t.Skip("only for Postgres")
-		}
-		s := open(t, Options{DataDir: o.DataDir, KeyFile: o.KeyFile})
+// Without this, whoever changes the database and forgets the restore sees all payments gone.
+func TestEmptyDatabaseBesideAnEarlierOne(t *testing.T) {
+	onEach(t, func(t *testing.T, one Options) {
+		s := open(t, one)
 		h := newShop(t, s)
 		record(t, s, h, pay("OLD"))
 		b, err := s.Backup(t.Context(), noon)
 		must(t, err)
 		must(t, s.Close())
-		if _, err := Open(t.Context(), o); err == nil || !strings.Contains(err.Error(), "Postgres database is empty") {
-			t.Fatal(err)
-		}
-		_, err = Restore(t.Context(), o, RestoreOptions{From: b.Name}, noon)
-		must(t, err)
-		if got := all(t, open(t, o), h.business); len(got) != 1 {
-			t.Fatal(got)
-		}
+
+		onEach(t, func(t *testing.T, other Options) {
+			if (one.DatabaseURL == "") == (other.DatabaseURL == "") {
+				t.Skip("the same database")
+			}
+			other.DataDir, other.KeyFile = one.DataDir, one.KeyFile
+			for range 2 { // Docker starts it again and again
+				if _, err := Open(t.Context(), other); err == nil || !strings.Contains(err.Error(), "database is empty, but") {
+					t.Fatal(err)
+				}
+			}
+			_, err := Restore(t.Context(), other, RestoreOptions{From: b.Name}, noon)
+			must(t, err)
+			if got := all(t, open(t, other), h.business); len(got) != 1 {
+				t.Fatal(got)
+			}
+		})
 	})
 }

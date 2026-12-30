@@ -2,10 +2,15 @@
 # What runs besides the server is chosen with COMPOSE_PROFILES in the .env file next to this one.
 name: pesacast
 
+# Docker's usual log files grow without end. These do not.
+x-logs: &logs
+  driver: local
+
 services:
   server:
     image: ghcr.io/davidamunga/pesacast-server:${PESACAST_VERSION:?Set PESACAST_VERSION in the .env file}
     restart: unless-stopped
+    logging: *logs
     environment:
       PESACAST_PUBLIC_URL: https://${PESACAST_DOMAIN:?Set PESACAST_DOMAIN in the .env file}
       # Your own Postgres, or the one below if it has a password, or else SQLite in the data folder.
@@ -27,6 +32,7 @@ services:
     profiles: [domain]
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *logs
     ports:
       - "80:80"
       - "443:443"
@@ -43,17 +49,19 @@ services:
     profiles: [tunnel]
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
+    logging: *logs
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
     depends_on:
       - server
 
-  # "postgres": the database. Leave it out if you have a Postgres somewhere else.
+  # "postgres": the database. Leave it out to use SQLite, or a Postgres somewhere else.
   postgres:
     profiles: [postgres]
     image: postgres:17-alpine
     restart: unless-stopped
+    logging: *logs
     environment:
       POSTGRES_USER: pesacast
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}

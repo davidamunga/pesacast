@@ -5,7 +5,7 @@ description: How to back up, restore, update, move and remove your own PesaCast 
 intro: Copy the backups, and update now and then. These are the commands for that.
 ---
 
-Run the commands in the folder with your `compose.yaml`. If you followed the guide, that is `cd pesacast`.
+Run the commands in the folder with your `compose.yaml`. If you followed the guide, that is `cd ~/pesacast`.
 
 ## Back it up
 
@@ -49,16 +49,22 @@ What was there before is moved aside, not deleted. [What else changes](https://g
 
 ## Update it
 
-The server doesn't look for updates itself. [What changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md) says if a version needs anything special. Set the new version in `.env`, then:
+This gets the latest fixes, for PesaCast and what runs beside it:
 
 ```bash
 docker compose pull
 docker compose up -d --wait
 ```
 
-If the update changes the database, the server makes a backup first. Phones keep their payments during the few seconds that it is off, and send them after it.
+Phones keep their payments during the few seconds that the server is off, and send them after it. If an update changes the database, the server makes a backup first.
 
-To go back, set the old version again and [restore](#put-a-backup-back) the backup from before the update.
+**For a bigger version,** like from 0.3 to 0.4, first read [what changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md). Then set `PESACAST_VERSION=0.4` in `.env`, get the new `compose.yaml`, and run the two commands above:
+
+```bash
+curl -fsSLO https://pesacast.com/compose.yaml
+```
+
+**To go back,** set the exact version that worked, like `PESACAST_VERSION=0.3.1`, and [restore](#put-a-backup-back) the backup from before the update. **Settings** shows which version runs, at the bottom.
 
 ## All commands
 

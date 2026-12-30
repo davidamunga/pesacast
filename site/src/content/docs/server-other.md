@@ -9,10 +9,9 @@ Each part changes something in [step 2](/docs/server#2-install-it). Run `docker 
 
 ## Your own Postgres
 
-Any Postgres works, also one that you rent. In `.env`, take `postgres` out of `COMPOSE_PROFILES`, remove `POSTGRES_PASSWORD`, and give the address:
+Any Postgres works, also one that you rent. In step 2, paste the **SQLite** block. Then add the address to `.env`:
 
 ```bash title=".env"
-COMPOSE_PROFILES=domain
 PESACAST_DATABASE_URL=postgres://user:password@host/pesacast?sslmode=require
 ```
 
@@ -20,12 +19,6 @@ PESACAST_DATABASE_URL=postgres://user:password@host/pesacast?sslmode=require
 - Through PgBouncer, use session mode. Transaction mode doesn't work.
 - If your password has a `$` in it, put the whole address in single quotes.
 - The server still makes its own backup every night. A restore puts it in that Postgres.
-
-## SQLite
-
-For a small computer, PesaCast also works without Postgres. Its database is then one file. Take `postgres` out of `COMPOSE_PROFILES`, and leave out `POSTGRES_PASSWORD` and `PESACAST_DATABASE_URL`.
-
-A server that was set up this way stays like this when you update. To change to Postgres, see [below](#move-from-sqlite-to-postgres).
 
 ## Beside another web server
 
@@ -91,7 +84,7 @@ Phones keep their payments while you do this. On the server:
 1. Stop PesaCast, so that no payment arrives after the backup. Then make the backup, copy the key, and take PesaCast off ports 80 and 443. Your old data stays in `/var/lib/pesacast`:
 
    ```bash
-   mkdir -p pesacast && cd pesacast
+   mkdir -p ~/pesacast && cd ~/pesacast
    systemctl stop pesacast
    pesacast backup - > old.db
    pesacast key > secret.key
@@ -110,35 +103,42 @@ Phones keep their payments while you do this. On the server:
    docker compose up -d --wait
    ```
 
-Sign in, and look at your payments. Webhooks are paused until you start them, and API keys have to be made again. If you had installed it with `--docker`, your `compose.yaml` and `.env` are in `/opt/pesacast`, and you only follow [the next part](#move-from-sqlite-to-postgres) there.
+Sign in, and look at your payments. Webhooks are paused until you start them, and API keys have to be made again. If you had installed it with `--docker`, your `compose.yaml` and `.env` are in `/opt/pesacast`, and you only follow [the next part](#change-the-database) there.
 
-## Move from SQLite to Postgres
+## Change the database
 
-In the folder with your `compose.yaml`:
+You can move from SQLite to Postgres, and back. This needs version 0.3 or newer, so [update first](/docs/server-care#update-it). In the folder with your `compose.yaml`:
 
-1. Stop what lets payments in, and make a backup. For a tunnel, stop `cloudflared` in place of `caddy`. The second command says the name of the backup:
+1. Stop the server and make a backup. The last command shows its name. Phones keep their payments until you are done:
 
    ```bash
-   docker compose stop caddy
-   docker compose exec server pesacast-server backup
    docker compose stop server
+   docker compose run --rm server backup
    ```
 
-2. Get the new `compose.yaml`, and add Postgres to `.env`. If you use a tunnel, write `tunnel,postgres`:
+2. Stop the rest, get the newest `compose.yaml`, and change `.env`:
 
-   ```bash
+   ```bash tab="To Postgres"
+   docker compose down
    curl -fsSLO https://pesacast.com/compose.yaml
-   cat >> .env <<END
-   COMPOSE_PROFILES=domain,postgres
-   POSTGRES_PASSWORD=$(openssl rand -hex 24)
-   END
+   sed -i 's/^COMPOSE_PROFILES=.*/&,postgres/' .env
+   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> .env
    ```
 
-3. Put that backup in Postgres, and start:
+   ```bash tab="To SQLite"
+   docker compose down
+   curl -fsSLO https://pesacast.com/compose.yaml
+   sed -i 's/,postgres$//; /^POSTGRES_PASSWORD=/d' .env
+   sed -i '/^PESACAST_DATABASE_URL=/d' .env
+   ```
+
+3. Put that backup in the new database, and start:
 
    ```bash
    docker compose run --rm server restore pesacast-DATE.db
    docker compose up -d --wait
    ```
 
-The old database file stays where it was. Webhooks are paused until you start them, and API keys have to be made again.
+The old database stays where it was. The server doesn't start on an empty one, in case you forget the restore. Webhooks are paused until you start them, and API keys have to be made again.
+
+**To move to your own Postgres,** follow **To SQLite** in the second step, and add its address to `.env` before the third.
