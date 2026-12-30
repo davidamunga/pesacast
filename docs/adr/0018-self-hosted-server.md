@@ -1,6 +1,6 @@
 # ADR-0018: Add a self-hosted server
 
-- **Status:** Accepted
+- **Status:** Accepted (the part about HTTPS amended by [ADR-0028](0028-server-installer.md))
 - **Date:** 2026-12-29
 
 ## Context

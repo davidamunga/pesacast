@@ -11,7 +11,7 @@ The self-hosted server: receives payments from phones, stores them and passes th
 
 ## Run it with Docker
 
-Follow the [setup guide](../docs/server/setup.md). It uses the published image. To build it from this repository instead:
+Follow the [setup guide](../docs/server/setup.md). Its installer sets PesaCast up as a Linux service or with Docker, and adds the `pesacast` command. The commands below are for Docker by hand. To build the image from this repository instead:
 
 ```bash
 cd server/deploy
@@ -84,6 +84,8 @@ Each link works once, within 24 hours, and a new one replaces the last. See [ADR
 | `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…` |
 | `PESACAST_SECRET_KEY_FILE` | `secret.key` in the data folder | Made at first start |
 | `PESACAST_TRUSTED_PROXIES` | | Addresses or ranges of proxies that are not on this computer, like `172.16.0.0/12`. Set in the Compose file |
+| `PESACAST_HTTPS` | `false` | `true` also serves the public address on ports 443 and 80, with a certificate from Let's Encrypt that it renews. Not with a proxy in front. The installer sets it |
+| `PESACAST_ACME_DIRECTORY` | Let's Encrypt | Another place to get that certificate, for tests |
 | `PESACAST_ALLOW_PRIVATE_WEBHOOKS` | `false` | `true` lets webhooks go to this computer and its network, like a till system in the shop |
 
 Messages are kept as they came for 30 days, to look into problems. Payments are kept.
@@ -94,6 +96,7 @@ Messages are kept as they came for 30 days, to look into problems. Payments are 
 pnpm --filter pesacast-server dev             # run it on 127.0.0.1:8080, data in server/data/
 pnpm --filter pesacast-server test            # SQLite only
 pnpm --filter pesacast-server test:postgres   # SQLite and a temporary Postgres; needs initdb
+pnpm --filter pesacast-server test:install    # the installer in Linux containers; needs Docker and build:ui
 pnpm --filter pesacast-server lint
 pnpm --filter pesacast-server build           # server/bin/pesacast-server, with the pages in it
 

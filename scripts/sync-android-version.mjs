@@ -37,14 +37,20 @@ if (!lockEntry.test(lock)) throw new Error('Could not find the pesacast entry in
 writeFileSync(lockPath, lock.replace(lockEntry, `$1${version}$2`));
 console.log(`Synced version ${version} → desktop/src-tauri/Cargo.lock`);
 
-// Sync → server/deploy/.env.example
-// The server has a version of its own. People who install it copy this file.
+// Sync → the server's files and guides that people install it with. It has a version of its own.
 const server = JSON.parse(readFileSync(resolve(root, 'server/package.json'), 'utf8')).version;
 if (server !== '0.0.0') {
-  const envPath = resolve(root, 'server/deploy/.env.example');
-  const env = readFileSync(envPath, 'utf8');
-  const line = /^PESACAST_VERSION=.*$/m;
-  if (!line.test(env)) throw new Error('Could not find PESACAST_VERSION in server/deploy/.env.example');
-  writeFileSync(envPath, env.replace(line, `PESACAST_VERSION=${server}`));
-  console.log(`Synced version ${server} → server/deploy/.env.example`);
+  for (const [path, name] of [
+    ['server/deploy/.env.example', 'PESACAST_VERSION'],
+    ['server/deploy/install.sh', 'VERSION'],
+    ['docs/server/setup.md', 'VERSION'],
+    ['site/src/content/docs/server.md', 'VERSION'],
+  ]) {
+    const file = resolve(root, path);
+    const text = readFileSync(file, 'utf8');
+    const line = new RegExp(`^( *${name}=).*$`, 'm'); // indented in the guides
+    if (!line.test(text)) throw new Error(`Could not find ${name} in ${path}`);
+    writeFileSync(file, text.replace(line, `$1${server}`));
+    console.log(`Synced version ${server} → ${path}`);
+  }
 }

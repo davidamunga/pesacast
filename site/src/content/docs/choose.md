@@ -11,7 +11,7 @@ intro: Every setup starts with the app on the phone. What differs is where the p
 |---|---|---|---|
 | Choose it for | One phone and one computer | Several phones, or payments from anywhere | A website or till system, with nothing in between |
 | Payments show | In a list, with a notification | On a web page you sign in to | Where you build it |
-| You need | A Mac or Windows computer | A domain name, Docker, and a computer that stays on or a rented server | An `https://` address and a developer |
+| You need | A Mac or Windows computer | A domain name, and a rented server or a computer that stays on | An `https://` address and a developer |
 | Without internet | Keeps working | The phone keeps payments, then sends them | The phone keeps payments, then sends them |
 | Set it up | [Desktop app](/docs/desktop) | [Server](/docs/server) | [Straight from the phone](/docs/from-the-phone) |
 

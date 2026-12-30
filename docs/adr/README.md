@@ -21,7 +21,7 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0015](0015-setup-checklist-and-provisioning.md) | Guide phone setup from inside the app, and provision it from outside | Accepted |
 | [0016](0016-payment-history-on-the-phone.md) | Keep a payment history on the phone, with the delivery result of each payment | Accepted |
 | [0017](0017-destinations-and-setup-screens.md) | Treat the desktop and the server as destinations, and open setup one step at a time | Accepted |
-| [0018](0018-self-hosted-server.md) | Add a self-hosted server | Accepted |
+| [0018](0018-self-hosted-server.md) | Add a self-hosted server | Accepted (HTTPS amended by 0028) |
 | [0019](0019-server-storage.md) | Store server data in SQLite or Postgres through one writer | Accepted |
 | [0020](0020-server-trust-boundary.md) | Decide what the server trusts, and answer so that no payment is lost | Accepted |
 | [0021](0021-server-sign-in.md) | Sign in to the server without email | Accepted |
@@ -29,3 +29,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0023](0023-server-webhooks-and-api.md) | Give other software payments by signed webhook and by a read-only API | Accepted |
 | [0026](0026-website-with-astro.md) | Build the website and docs with Astro and allow our own scripts | Accepted |
 | [0027](0027-website-on-cloudflare.md) | Host the website on Cloudflare and publish it by hand | Accepted |
+| [0028](0028-server-installer.md) | Install the server with one script, as a Linux service with HTTPS of its own | Accepted |
