@@ -37,6 +37,7 @@ jobs:
             exit 1
           fi
           grep -qx "PESACAST_VERSION=$VERSION" server/deploy/.env.example
+          grep -qx "VERSION=$VERSION" server/deploy/install.sh
           {
             echo "version=$VERSION"
             echo "minor=${VERSION%.*}"
@@ -71,6 +72,32 @@ jobs:
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
             org.opencontainers.image.licenses=MIT
 
+      # The same programs as in the image, for the installer.
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: server/deploy/Dockerfile
+          target: program
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ steps.version.outputs.version }}
+          outputs: type=local,dest=/tmp/programs
+
+      # The names that server/deploy/install.sh asks for.
+      - name: Collect the downloads
+        run: |
+          mkdir /tmp/release
+          for arch in amd64 arm64; do
+            install -m 755 "/tmp/programs/linux_$arch/pesacast-server" "/tmp/release/pesacast-server-linux-$arch"
+          done
+          /tmp/release/pesacast-server-linux-amd64 version | grep -F " ${{ steps.version.outputs.version }} "
+          cp server/deploy/install.sh server/deploy/compose.yaml /tmp/release/
+          cp server/deploy/.env.example /tmp/release/env.example
+          cd /tmp/release && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS .
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: /tmp/release/*
+
       - uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ env.IMAGE }}
@@ -92,4 +119,5 @@ jobs:
           name: PesaCast server ${{ steps.version.outputs.version }}
           body_path: /tmp/notes.md
           make_latest: "false"
-          files: server/deploy/compose.yaml
+          files: /tmp/release/*
+          fail_on_unmatched_files: true
