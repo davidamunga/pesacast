@@ -189,9 +189,11 @@ test("the phone guide downloads the app itself, not a list of files", async ({ p
   expect(await (await request.get("/docs/phone.md")).text()).toMatch(/\[Download for Android[^\]]*\]\(https:[^)]+\.apk\)/)
 })
 
-test("only a phone offers to email the page to a computer", async ({ page, viewport }) => {
+test("only a phone offers to email the steps for the computer", async ({ page, viewport }) => {
   await page.goto("/")
-  await expect(page.getByText("Email this page to your computer")).toBeVisible({ visible: viewport!.width < 768 })
+  const link = page.getByText("Email the computer steps to yourself")
+  await expect(link).toBeVisible({ visible: viewport!.width < 768 })
+  expect(decodeURIComponent((await link.getAttribute("href"))!)).toContain("https://pesacast.com/docs/desktop")
 })
 
 test("the keyboard can skip the menu", async ({ page, browserName }) => {

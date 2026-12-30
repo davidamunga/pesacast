@@ -1,5 +1,7 @@
 ---
 import { getImage, Image } from "astro:assets";
+import desktop from "../assets/desktop.png";
+import desktopPhone from "../assets/desktop-phone.png";
 import payments from "../assets/payments.png";
 import paymentsPhone from "../assets/payments-phone.png";
 import Demo from "../components/Demo.astro";
@@ -9,15 +11,16 @@ import { ISSUES } from "../links";
 import "../styles/home.css";
 
 const small = await getImage({ src: paymentsPhone, format: "webp" });
+const smallDesktop = await getImage({ src: desktopPhone, format: "webp" });
 const compare = [
   ["Choose it for", "One phone and one computer at the counter", "Several phones, or payments you want to see from anywhere"],
   ["When the internet is down", "Keeps working", "The phone keeps up to 500 payments for 7 days, then sends them"],
-  ["Getting the data out", "Excel, or a webhook", "A file, webhooks and an API"],
-  ["You need", "The phone, and a Mac or Windows computer", "The phone, a domain name, Docker, and a computer that stays on or a rented server"],
+  ["Getting the data out", "Excel, or your own software", "A file, or your own software"],
+  ["You need", "The phone, and a Mac or Windows computer", "The phone, a domain name, a computer that stays on or a rented server, and someone who can set it up"],
   ["Cost", "Free", "Free, but you pay for the domain and any rented server"],
 ];
 const description = "Put PesaCast on the Android phone that gets your M-PESA messages. Each payment then shows on the shop computer, in your browser or in your own software. Free and open source.";
-const mail = `mailto:?subject=${encodeURIComponent("Set up PesaCast")}&body=${encodeURIComponent(Astro.site!.origin)}`;
+const mail = `mailto:?subject=${encodeURIComponent("Get PesaCast on the computer")}&body=${encodeURIComponent(`Open this on the computer, to get the PesaCast desktop app and connect it to the phone: ${new URL("/docs/desktop", Astro.site)}`)}`;
 ---
 <Base
   title="PesaCast: free M-PESA payment alerts and webhooks"
@@ -38,15 +41,24 @@ const mail = `mailto:?subject=${encodeURIComponent("Set up PesaCast")}&body=${en
     </section>
 
     <section id="start" class="band"><div class="wrap section">
-      <h2>Working in about <br>fifteen minutes.</h2>
-      <p class="lead">PesaCast can’t send money or messages, and it never asks for your PIN. It is free, and you install it from a file, because it isn’t on Google Play. <a href="/docs/#why-it-isnt-on-google-play">Why not?</a></p>
+      <div class="split">
+        <div>
+          <h2>Working in about <br>fifteen minutes.</h2>
+          <p class="lead">PesaCast can’t send money or messages, and it never asks for your PIN. Android will ask you to let it read your messages. That lets it receive every SMS, but it keeps only the ones from MPESA. <a href="/security#what-it-can-see">What it can see</a></p>
+          <p class="lead">It is free, and you install it from a file, because it isn’t on Google Play. <a href="/docs/#why-it-isnt-on-google-play">Why not?</a></p>
+        </div>
+        <picture class="shot">
+          <source media="(max-width: 640px)" srcset={smallDesktop.src} width={desktopPhone.width} height={desktopPhone.height}>
+          <Image src={desktop} alt="The desktop app with a list of invented payments. The newest is KES 1,200 from Grace Achieng." loading="lazy" />
+        </picture>
+      </div>
       <ol class="steps">
-        <li><span aria-hidden="true">1</span><div><h3>Put it on the phone</h3><p>Android 8 or newer, not an iPhone, with the SIM that gets the <span class="nb">M-PESA</span> messages. A spare one that stays plugged in is best.</p></div></li>
-        <li><span aria-hidden="true">2</span><div><h3>Put it on the computer</h3><p>The desktop app is for Mac and Windows. <a href="/mpesa-on-computer">See how it looks</a>. Using your own server or software? Skip this step.</p></div></li>
+        <li><span aria-hidden="true">1</span><div><h3>Put it on the phone</h3><p>Android 8 or newer, not an iPhone, with the SIM that gets the <span class="nb">M-PESA</span> messages. A spare one that stays plugged in is best. Only the Nokia G21 has been tested so far. <a href="/phones">Check your phone</a>. The download is about 6 MB.</p></div></li>
+        <li><span aria-hidden="true">2</span><div><h3>Put it on the computer</h3><p>The desktop app is for Mac (about 20 MB) and Windows (about 6 MB). <a href="/mpesa-on-computer">See how it looks</a>. Using your own server or software? Skip this step.</p></div></li>
         <li><span aria-hidden="true">3</span><div><h3>Connect them and send a test</h3><p>The phone’s checklist shows which settings to change, and a test payment shows that it works.</p></div></li>
       </ol>
       <div class="row"><a class="btn" href="/docs/phone">Set up a phone</a><a class="btn soft" href="/docs/desktop">Get the desktop app</a></div>
-      <a class="tap phone-only" href={mail}>Email this page to your computer</a>
+      <a class="tap phone-only" href={mail}>Email the computer steps to yourself</a>
     </div></section>
 
     <section class="wrap section">
@@ -59,32 +71,41 @@ const mail = `mailto:?subject=${encodeURIComponent("Set up PesaCast")}&body=${en
           ))}
         </tbody>
       </table>
-      <a class="tap" href="/docs/server">Set up a server</a>
+      <div class="split">
+        <div>
+          <p>A server shows the payments of all your phones on a web page that you sign in to. <a href="/docs/server">Set up a server</a></p>
+          <p><strong>Only want payments in your own software?</strong> The phone can post each one straight to your <span class="nb">https address</span>, with no desktop app and no PesaCast server. <a href="/docs/from-the-phone">Straight from the phone</a></p>
+          <a class="tap" href="/docs/choose">Compare all three</a>
+        </div>
+        <picture class="shot">
+          <source media="(max-width: 640px)" srcset={small.src} width={paymentsPhone.width} height={paymentsPhone.height}>
+          <Image src={payments} width={1280} height={1033} fit="cover" position="top" alt="The Payments page of a PesaCast server: KES 1,200 from Grace Achieng, and KES 7,240 received today." loading="lazy" />
+        </picture>
+      </div>
     </section>
 
     <section class="band"><div class="wrap section split">
       <div>
         <h2>Your payments stay with you.</h2>
+      </div>
+      <div class="says">
         <p>There is no PesaCast account and no PesaCast cloud. With the desktop app, payments go from the phone straight to your computer.</p>
         <p>If you run a server, they are stored there. It makes a backup every night, and you can search and export everything.</p>
         <p class="small">A company that you rent a server from, or Cloudflare if you connect through it, could technically read them. <a href="/security">How it stays yours</a></p>
       </div>
-      <picture class="shot">
-        <source media="(max-width: 640px)" srcset={small.src} width={paymentsPhone.width} height={paymentsPhone.height}>
-        <Image src={payments} alt="The Payments page of a PesaCast server: KES 1,200 from Grace Achieng, and KES 7,240 received today." loading="lazy" />
-      </picture>
     </div></section>
 
     <section class="band dark"><div class="wrap section split">
       <div>
         <h2>Match each payment to its order.</h2>
-        <p>Your software gets each payment as a signed request, from your PesaCast server or straight from the phone.</p>
+        <p>Your software gets each payment as a signed request, from your PesaCast server or <a href="/docs/from-the-phone">straight from the phone</a>.</p>
         <p>If your site is down, the server keeps trying for a day. Then it pauses, and keeps the payments until you start it again.</p>
         <p class="strong">A message can be faked, so let a person check before goods go out.</p>
         <div class="row"><a class="btn" href="/docs/webhook">Webhook guide</a><a class="btn soft" href="/docs/ai-assistant">Use an AI assistant</a></div>
+        <p class="small">No phone at hand? <a href="/docs/try-it">Send an invented payment</a> to a server on your own computer. You need Docker.</p>
       </div>
       <div class="api">
-        <p>Or ask your server for a payment by its <span class="nb">M-PESA</span> code:</p>
+        <p>Or <a href="/docs/api">ask your server</a> for a payment by its <span class="nb">M-PESA</span> code.</p>
         <pre class="sample" set:html={`curl -H "Authorization: Bearer $KEY" \\
   "$SERVER/v1/payments?ref=TLT8K2M4QA"
 
@@ -100,10 +121,10 @@ const mail = `mailto:?subject=${encodeURIComponent("Set up PesaCast")}&body=${en
     <section class="wrap section">
       <h2>When not to use PesaCast</h2>
       <div class="nots">
-        <div><h3>Customers pay to a till or paybill</h3><p>PesaCast can’t read those messages yet. It works with payments sent to a phone number.</p></div>
+        <div><h3>Customers pay to a till or paybill</h3><p>PesaCast can’t read those messages yet. It works with payments sent to a phone number. <a href="/docs/daraja">Look at Daraja instead</a></p></div>
         <div><h3>You need proof of payment</h3><p>A message can be faked or late, and a payment that was reversed still shows as received. For large amounts, check your <span class="nb">M-PESA</span> balance first.</p></div>
         <div><h3>The phone won’t stay awake</h3><p>Many low-cost phones stop apps to save battery. The checklist shows what to change, but only the Nokia G21 has been tested so far. <a href="/phones">Phones</a></p></div>
-        <div><h3>You can get Daraja</h3><p>Safaricom’s own API gives you confirmed payments and lets you ask a customer to pay. If you qualify, use it. <a href="/docs/daraja">PesaCast or Daraja?</a></p></div>
+        <div><h3>You can get Daraja</h3><p>Safaricom’s own API works with a paybill or till, not a phone number. It gives you confirmed payments and lets you ask a customer to pay. If you can get it, use it. <a href="/docs/daraja">PesaCast or Daraja?</a></p></div>
       </div>
       <div class="last">
         <h2>Does it fit your shop?</h2>
