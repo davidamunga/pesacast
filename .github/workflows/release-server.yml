@@ -36,8 +36,8 @@ jobs:
             echo "::error::$TAG is already released."
             exit 1
           fi
-          grep -qx "PESACAST_VERSION=${VERSION%.*}" server/deploy/.env.example
-          grep -qx "PESACAST_VERSION=${VERSION%.*}" site/src/content/docs/server.md
+          grep -qF "\${PESACAST_VERSION:-${VERSION%.*}}" server/deploy/compose.yaml
+          grep -qF "\${PESACAST_VERSION:-${VERSION%.*}}" server/deploy/compose.small.yaml
           {
             echo "version=$VERSION"
             echo "minor=${VERSION%.*}"
@@ -76,8 +76,7 @@ jobs:
         run: |
           mkdir /tmp/release
           docker run --rm "$IMAGE:${{ steps.version.outputs.version }}" version | grep -F " ${{ steps.version.outputs.version }} "
-          cp server/deploy/compose.yaml /tmp/release/
-          cp server/deploy/.env.example /tmp/release/env.example
+          cp server/deploy/compose.yaml server/deploy/compose.{small,tunnel,proxy}.yaml /tmp/release/
           cd /tmp/release && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS .
 
       - uses: actions/attest-build-provenance@v4

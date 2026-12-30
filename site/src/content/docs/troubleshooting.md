@@ -49,8 +49,8 @@ On Android 13 and newer, open the app's info screen, tap the three dots, and cho
 | `Permission denied`, or curl's `Failure writing output` | Run `sudo -i` first, then the command again. |
 | `no configuration file provided` | Go to the folder with your `compose.yaml` first: `cd ~/pesacast` |
 | `port is already allocated` or `address already in use` | Another web server has ports 80 and 443. See [beside another web server](/docs/server-other#beside-another-web-server). |
-| `database is empty, but` | You changed the database without moving your payments. [Do that first](/docs/server-other#change-the-database). |
-| `password authentication failed` | `POSTGRES_PASSWORD` in `.env` changed. Give the database the new one: `docker compose exec postgres psql -U pesacast -c "ALTER USER pesacast PASSWORD 'THE-PASSWORD'"` |
+| `database is empty, but` | You changed the database without moving your payments. [Do that first](/docs/server-database#change-the-database). |
+| `password authentication failed` | The user or password of your own Postgres, in `.env`, is wrong. If you had set `POSTGRES_PASSWORD` yourself, put it back. |
 | The setup link has expired | `docker compose exec server pesacast-server setup-link` |
 | You forgot the owner's password | `docker compose exec server pesacast-server reset-owner` |
 | Payments stopped | Open **Numbers** to see when each phone was last heard from. Then open PesaCast on that phone. |

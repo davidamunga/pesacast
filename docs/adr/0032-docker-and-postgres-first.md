@@ -12,17 +12,20 @@ The database was SQLite unless someone set up Postgres. With Postgres the server
 ## Decision
 
 1. **Docker is the only way to install.** The packages, the script, the service file and the repository settings on our website are removed.
-2. **The guide offers Postgres and SQLite, Postgres first.** Postgres runs beside the server. Someone with a Postgres of their own sets `PESACAST_DATABASE_URL` instead.
+2. **Postgres is included and never a step.** `compose.yaml` runs it beside the server. Someone with a Postgres of their own, or who wants SQLite, takes `compose.small.yaml` instead, from a page of its own.
 3. **SQLite stays a full choice,** for a small server. It is what the server uses without a Postgres, so a server that is set up already does not change by itself.
 4. **Postgres is backed up like SQLite,** every night and before an update. The backup is an SQLite file with the same tables, whatever the database is.
 5. **A backup can be restored into either database.** That is also how a server moves from SQLite to Postgres. In Postgres, what was there moves to a schema named `before_restore_…`.
 6. **The server does not start on an empty database if its data folder shows an earlier one:** an SQLite file for Postgres, or backups for SQLite. It says how to move.
-7. **pesacast.com serves `compose.yaml`,** a copy of `server/deploy/compose.yaml` from when the website was published.
-8. **The guide names a version like 0.3,** an image that gets every fix of 0.3. Pulling again is then the whole update. A bigger version is still a choice.
-9. **The guide's commands can be pasted twice.** They keep a `.env` that is there, because a new password would lock the server out of its database.
+7. **The settings are in the files, not in the guide.** People write only their address in `.env`. A tunnel or another web server is a small file on top. There are no Compose profiles.
+8. **The included Postgres has the same password for everyone.** Only the server can reach it, over a network with no way out. A password made during the setup locked people out when they did the step twice.
+9. **pesacast.com serves these files,** copied from `server/deploy/` when the website was published. They name a version like 0.3, an image that gets every fix of 0.3. A bigger version is still a choice.
 
 ## Alternatives considered
 
+- **One file with Compose profiles.** It was built first. The setup then needed a list of profiles, a password and a version, and the owner of the project found it strange.
+- **Ask for the database on the first page in the browser.** The server would have to run without one, and it cannot start a Postgres.
+- **Docker Hub in place of GitHub's registry.** The commands would be the same, and it limits downloads for each address.
 - **Keep the packages too.** Every change would have to work in four ways, and the guide would have to explain which to choose.
 - **`pg_dump` for the backups.** It must be at least as new as the database, so it would have to be in the image and keep up with other people's Postgres. Its files cannot be put into SQLite, and need other steps to restore.
 - **Only Postgres.** A server that runs on SQLite would have to move before it could update, and trying PesaCast would need two containers.
@@ -37,4 +40,5 @@ The database was SQLite unless someone set up Postgres. With Postgres the server
 - Backing up a large Postgres copies every row, which is slower than `pg_dump`. If that takes too long for someone, look at this again.
 - The user of someone's own Postgres must be allowed to make schemas for a restore.
 - The packages of 0.2 stay at Cloudsmith. **Do not give up that account or its name while servers may still use it:** someone else could offer their own package there.
-- `compose.yaml` on the website must fit the version in the guide, so publish the website after the server's release.
+- Whoever opens the included Postgres to the network must give it a password of its own first. The file says not to.
+- The files on the website name a version, so publish the website after the server's release.

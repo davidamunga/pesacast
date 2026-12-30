@@ -16,17 +16,20 @@ If the shop's internet goes down, phones on mobile data can't reach the server. 
 
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Networking**, then **Tunnels**, and select **Create Tunnel**. Name it `pesacast`.
 2. Choose **Docker**. From the command it shows, copy only the long text that starts with `eyJ`. Don't run the command.
-3. Do [step 2](/docs/server#2-install-it) of the guide, but don't start it yet. Then open `.env` in a text editor. In `COMPOSE_PROFILES`, write `tunnel` in place of `domain`, and leave the rest of that line. Add your token below it:
-
-   ```bash title=".env"
-   TUNNEL_TOKEN=eyJ...
-   ```
-
-4. Start it. The tunnel's page at Cloudflare soon says that it is healthy.
+3. Paste this on the computer in the shop, with your own address and token:
 
    ```bash
+   mkdir -p ~/pesacast && cd ~/pesacast
+   curl -fsSLO https://pesacast.com/compose.yaml
+   curl -fsSL https://pesacast.com/compose.tunnel.yaml -o compose.override.yaml
+   cat > .env <<'END'
+   PESACAST_DOMAIN=pay.example.co.ke
+   TUNNEL_TOKEN=eyJ...
+   END
    docker compose up -d --wait
    ```
+
+   The tunnel's page at Cloudflare soon says that it is healthy.
 
 > **Keep the tunnel token secret.** Whoever has it can receive your payments in place of your server.
 

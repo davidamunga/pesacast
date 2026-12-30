@@ -4,7 +4,7 @@ import { APK } from "./links";
 /** The docs menu, in reading order. Each name is a file in src/content/docs. */
 const groups: [string, string[]][] = [
   ["Start here", ["index", "choose", "daraja", "try-it"]],
-  ["Set up", ["phone", "desktop", "server", "server-care", "server-other", "cloudflare-tunnel"]],
+  ["Set up", ["phone", "desktop", "server", "server-database", "server-care", "server-other", "cloudflare-tunnel"]],
   ["Build", ["webhook", "from-the-phone", "api", "api-reference", "ai-assistant", "go-live"]],
   ["Help", ["troubleshooting"]],
 ];

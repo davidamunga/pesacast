@@ -30,7 +30,7 @@ The Android and desktop apps must stay compatible with each other across release
 
 The server has its own version, apart from the apps.
 
-1. Merge the "version packages" pull request. It sets the version from the changesets, also in `server/deploy/.env.example`.
+1. Merge the "version packages" pull request. It sets the version from the changesets, also in the Compose files in `server/deploy/`.
 2. Run the **Release server** workflow on `main`. It publishes `ghcr.io/davidamunga/pesacast-server` for amd64 and arm64, and a GitHub release. That release is never marked as the latest, because the desktop app and the phone setup script look for the apps there.
 3. The first time only: make the package public in its settings on GitHub, or nobody can download it.
 

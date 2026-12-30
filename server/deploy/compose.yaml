@@ -1,5 +1,5 @@
-# A PesaCast server. How to set it up: https://pesacast.com/docs/server
-# What runs besides the server is chosen with COMPOSE_PROFILES in the .env file next to this one.
+# A PesaCast server with its own Postgres and https. How to set it up: https://pesacast.com/docs/server
+# The address goes in a file named .env next to this one: PESACAST_DOMAIN=pay.example.co.ke
 name: pesacast
 
 # Docker's usual log files grow without end. These do not.
@@ -8,34 +8,51 @@ x-logs: &logs
 
 services:
   server:
-    image: ghcr.io/davidamunga/pesacast-server:${PESACAST_VERSION:?Set PESACAST_VERSION in the .env file}
+    # Gets every fix of this version. For one that stays the same, set PESACAST_VERSION=0.3.1 in .env.
+    image: ghcr.io/davidamunga/pesacast-server:${PESACAST_VERSION:-0.2}
     restart: unless-stopped
     logging: *logs
     environment:
-      PESACAST_PUBLIC_URL: https://${PESACAST_DOMAIN:?Set PESACAST_DOMAIN in the .env file}
-      # Your own Postgres, or the one below if it has a password, or else SQLite in the data folder.
-      PESACAST_DATABASE_URL: ${PESACAST_DATABASE_URL:-${POSTGRES_PASSWORD:+postgres://pesacast:${POSTGRES_PASSWORD}@postgres:5432/pesacast}}
+      PESACAST_PUBLIC_URL: https://${PESACAST_DOMAIN:?Put PESACAST_DOMAIN in the .env file}
+      PESACAST_DATABASE_URL: ${PESACAST_DATABASE_URL:-postgres://pesacast:${POSTGRES_PASSWORD:-pesacast}@postgres:5432/pesacast}
       PESACAST_ALLOW_PRIVATE_WEBHOOKS: ${PESACAST_ALLOW_PRIVATE_WEBHOOKS:-false}
-      # Caddy or Cloudflare says where each visitor comes from. Nothing else can reach the server,
-      # and Docker gives them an address in one of these ranges.
+      # Caddy says where each visitor comes from. Nothing else can reach the server, and Docker gives
+      # it an address in one of these ranges.
       PESACAST_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
     volumes:
       - data:/data
+    networks: [default, database]
     depends_on:
       postgres:
         condition: service_healthy
-        required: false
-    # Not published: only the containers below can reach it.
 
-  # "domain": this computer is on the internet, and Caddy gets it a certificate.
+  # Only the server can reach it, over a network that has no way out. So its password protects
+  # nothing, and is the same for everyone. Never give it "ports".
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_USER: pesacast
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pesacast}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "pesacast"]
+      interval: 2s
+      retries: 30
+
+  # Gets a certificate for the address, and renews it.
   caddy:
-    profiles: [domain]
     image: caddy:2-alpine
     restart: unless-stopped
     logging: *logs
     ports:
       - "80:80"
       - "443:443"
+    environment:
+      ADDRESS: ${PESACAST_DOMAIN} # here, or Docker would not start Caddy again when it changes
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -44,44 +61,20 @@ services:
     depends_on:
       - server
 
-  # "tunnel": Cloudflare passes requests on, and no port is open.
-  cloudflared:
-    profiles: [tunnel]
-    image: cloudflare/cloudflared:latest
-    restart: unless-stopped
-    logging: *logs
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
-    depends_on:
-      - server
-
-  # "postgres": the database. Leave it out to use SQLite, or a Postgres somewhere else.
-  postgres:
-    profiles: [postgres]
-    image: postgres:17-alpine
-    restart: unless-stopped
-    logging: *logs
-    environment:
-      POSTGRES_USER: pesacast
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
-    volumes:
-      - postgres:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "pesacast"]
-      interval: 2s
-      retries: 30
-
 configs:
   # Do not add a redirect or a login page in front of /in/: the phone app deletes a payment that is
   # redirected.
   caddyfile:
     content: |
-      ${PESACAST_DOMAIN} {
+      {$$ADDRESS} {
         reverse_proxy server:8080
       }
 
+networks:
+  database:
+    internal: true
+
 volumes:
-  data: # the key that protects secrets, the backups, and without Postgres also the database
+  data: # the key that protects secrets, and the backups
+  postgres: # the payments
   caddy: # certificates
-  postgres:

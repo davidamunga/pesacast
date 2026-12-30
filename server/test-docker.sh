@@ -23,11 +23,14 @@ guide() { # page, text in the block
     sed "s/pay\.example\.co\.ke/$ADDRESS/" >"$WORK/block-$name"
   [ -s "$WORK/block-$name" ] || fail "$1.md has no commands with: $2"
 }
-# What the website serves is deploy/compose.yaml.
+# What the website serves is in deploy/.
 curl() {
-  if [ "$*" = "-fsSLO https://pesacast.com/compose.yaml" ]; then cp "$HERE/deploy/compose.yaml" .; else command curl "$@"; fi
+  case "$*" in
+    "-fsSLO https://pesacast.com/"*) cp "$HERE/deploy/${2##*/}" . ;;
+    "-fsSL https://pesacast.com/"*" -o "*) cp "$HERE/deploy/${2##*/}" "$4" ;;
+    *) command curl "$@" ;;
+  esac
 }
-
 # On a Mac, sed -i wants a name for the old file.
 sed() { if [ "$1" = -i ]; then shift; command sed -i.old "$@"; else command sed "$@"; fi; }
 
@@ -36,9 +39,13 @@ begin() { # a name for its containers
   export COMPOSE_PROJECT_NAME=pesacast-guide-$name-$$ COMPOSE_FILE=compose.yaml:$WORK/test.yaml
   # The guide works in ~/pesacast. Docker keeps its own settings.
   export DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker} HOME=$WORK/$name
+  export THEIRS=$COMPOSE_PROJECT_NAME-theirs
+  docker network create "$THEIRS" >/dev/null
   mkdir -p "$HOME/pesacast"
   cd "$HOME/pesacast"
-  trap 'docker compose --profile "*" down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
+  trap 'docker compose --profile "*" down -v --remove-orphans >/dev/null 2>&1 || true
+    docker rm -fv "$THEIRS" >/dev/null 2>&1 || true
+    docker network rm "$THEIRS" >/dev/null 2>&1 || true' EXIT
 }
 server() { docker compose exec -T server pesacast-server "$@"; }
 web() { # path, more for curl
@@ -59,22 +66,31 @@ pays() { # reference
   [ "$code" = 200 ] || fail "the payment $1 got $code"
 }
 
+payments() { sql 'select count(*) from payments'; }
+runs() { docker compose ps --services | sort | tr '\n' ' '; }
+links() { grep -q "https://$ADDRESS/setup#" said || fail "the last command shows no link"; }
+
 following_the_guide() {
   begin guide
   cd "$HOME"
-  guide server 'POSTGRES_PASSWORD='; . "$WORK/block-$name"
-  cp .env first; . "$WORK/block-$name"
-  cmp .env first || fail "pasting it twice changes the password"
+  guide server 'compose.yaml'
+  # First with a mistake in the address, and then again as the page says.
+  sed "s/$ADDRESS/wrong.localhost/" "$WORK/block-$name" >"$WORK/wrong"; . "$WORK/wrong" >/dev/null 2>&1
+  . "$WORK/block-$name" >"$HOME/pesacast/said"
   [ ! -e pesacast ] && [ "$PWD" = "$HOME/pesacast" ] || fail "pasting it twice makes a folder in the folder"
-  guide server 'up -d --wait'; . "$WORK/block-$name" >said
-  grep -q "https://$ADDRESS/setup#" said || fail "the last command shows no link"
-  code=$(grep -oE 'setup#[^ "]+' said | head -n 1 | cut -d'#' -f2)
+  links
+  [ "$(runs)" = "caddy postgres server " ] || fail "it runs something else: $(runs)"
+  # Nothing but the server gets to the database, and the database gets nowhere.
+  ! docker compose exec -T caddy nc -z -w 2 postgres 5432 2>/dev/null || fail "Caddy can reach the database"
+  ! docker compose exec -T postgres nc -z -w 2 1.1.1.1 443 2>/dev/null || fail "the database can reach the internet"
+  [ -z "$(docker compose port postgres 5432 2>/dev/null | grep -v ':0$')" ] || fail "the database has an open port"
+  code=$(grep -oE 'setup#[^ "]+' said | tail -n 1 | cut -d'#' -f2)
   made=$(web /api/setup -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H "Origin: https://$ADDRESS" \
     -d '{"code":"'"$code"'","name":"Njeri","email":"njeri@example.com","password":"maize-kettle-42-river"}')
   case $made in 20*) ;; *) fail "the link does not make an account: $made" ;; esac
   add_phone
   pays ONE
-  [ "$(sql 'select count(*) from payments')" = 1 ] || fail "the payment is not in Postgres"
+  [ "$(payments)" = 1 ] || fail "the payment is not in Postgres"
 
   # The page on looking after it: back up, copy, restore, and nothing is lost by starting again.
   guide server-care 'cp server:/data/secret.key'; . "$WORK/block-$name" 2>/dev/null
@@ -83,139 +99,153 @@ following_the_guide() {
   pays TWO
   guide server-care 'restore pesacast-'
   sed "s/pesacast-2026[^ ]*db/$backup/" "$WORK/block-$name" >again; . ./again >/dev/null 2>&1
-  [ "$(sql 'select count(*) from payments')" = 1 ] || fail "the restore did not put the backup back"
+  [ "$(payments)" = 1 ] || fail "the restore did not put the backup back"
   pays THREE
   docker compose down >/dev/null 2>&1
   docker compose up -d --wait >/dev/null 2>&1
-  [ "$(sql 'select count(*) from payments')" = 2 ] || fail "starting again lost payments"
-
-  # What troubleshooting says after somebody changed the password.
-  sed -i.bak 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=another/' .env
-  ! docker compose up -d --wait >/dev/null 2>&1 || fail "it starts with a wrong password"
-  docker compose logs server 2>&1 | grep -q 'password authentication failed' || fail "it does not say that the password is wrong"
-  fix=$(sed -n 's/.*`\(docker compose exec postgres psql [^`]*\)`.*/\1/p' "$GUIDE/troubleshooting.md" | sed "s/THE-PASSWORD/another/; s/exec postgres/exec -T postgres/")
-  [ -n "$fix" ] || fail "troubleshooting has no command for the password"
-  eval "$fix" >/dev/null
-  docker compose up -d --wait >/dev/null 2>&1 || fail "the command in troubleshooting does not help"
+  [ "$(payments)" = 2 ] || fail "starting again lost payments"
 
   # A new server, with only the copies.
   cp "backups/$backup" "$WORK/pesacast-2026-12-29-0300.db"; cp secret.key "$WORK/"
   docker compose --profile '*' down -v >/dev/null 2>&1
   cp "$WORK"/pesacast-2026*.db "$WORK/secret.key" .
   guide server-care 'from:ro'; . "$WORK/block-$name" >/dev/null 2>&1
-  docker compose up -d --wait >/dev/null 2>&1
-  [ "$(sql 'select count(*) from payments')" = 1 ] || fail "the new server does not have the payments"
+  [ "$(payments)" = 1 ] || fail "the new server does not have the payments"
   pays FOUR
 }
 
-# A server from before Postgres was the default: its .env stays as it is, and keeps SQLite.
-moving_to_postgres() {
-  begin sqlite
-  printf 'PESACAST_VERSION=0.2.1\nPESACAST_DOMAIN=%s\nCOMPOSE_PROFILES=domain\nTUNNEL_TOKEN=\n' "$ADDRESS" >.env
-  curl -fsSLO https://pesacast.com/compose.yaml
-  docker compose up -d --wait >/dev/null 2>&1
-  [ "$(docker compose ps --services | sort | tr '\n' ' ')" = "caddy server " ] || fail "an old .env starts something else"
+# The page about databases: SQLite, then the included Postgres, somebody's own one, and back.
+changing_the_database() {
+  begin change
+  cd "$HOME"
+  guide server-database 'curl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml\necho'; . "$WORK/block-$name" >"$HOME/pesacast/said"
+  links
+  [ "$(runs)" = "caddy server " ] || fail "it runs something else: $(runs)"
   add_phone
   pays ONE
-  changes_database '&,postgres'
-  [ "$(sql 'select count(*) from payments')" = 1 ] || fail "the payments did not move"
+  to_database 'docker compose down\ncurl -fsSLO'
+  [ "$(payments)" = 1 ] || fail "the payment did not move to the included Postgres"
   pays TWO
-}
 
-changes_database() { # text in the commands that change .env
-  guide server-other 'run --rm server backup'; . "$WORK/block-$name" >said 2>&1
-  backup=$(grep -oE 'pesacast-[0-9-]+\.db' said | head -n 1)
-  guide server-other "$1"; . "$WORK/block-$name" 2>/dev/null
-  ! docker compose up -d --wait >/dev/null 2>&1 || fail "it starts empty when the restore was forgotten"
-  docker compose logs server 2>&1 | grep -q 'database is empty, but' || fail "it does not say that the restore was forgotten"
-  docker compose stop >/dev/null 2>&1
-  guide server-other 'restore pesacast-DATE.db'; sed "s/pesacast-DATE.db/$backup/" "$WORK/block-$name" >go; . ./go >said 2>&1 || fail "$(cat said)"
-}
+  their_postgres
+  to_database 'docker compose down\ncurl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml\ncat'
+  [ "$(theirs -d shop -tAc 'select count(*) from payments')" = 2 ] || fail "the payments did not move to the other Postgres"
+  [ "$(runs)" = "caddy server " ] || fail "the included Postgres still runs"
+  pays THREE
 
-# The other choice in the guide, and then to SQLite from Postgres.
-choosing_sqlite() {
-  begin choice
-  guide server 'COMPOSE_PROFILES=domain\n'; . "$WORK/block-$name"
-  guide server 'up -d --wait'; . "$WORK/block-$name" >said
-  grep -q "https://$ADDRESS/setup#" said || fail "the last command shows no link"
-  [ "$(docker compose ps --services | sort | tr '\n' ' ')" = "caddy server " ] || fail "it starts something else than with SQLite"
-  add_phone
-  pays ONE
-  docker compose --profile '*' down -v >/dev/null 2>&1
-  rm .env
-  guide server 'POSTGRES_PASSWORD='; . "$WORK/block-$name"
-  docker compose up -d --wait >/dev/null 2>&1
-  add_phone
-  pays ONE
-  changes_database ',postgres$//'
-  [ "$(docker compose ps --services | sort | tr '\n' ' ')" = "caddy server " ] || fail "Postgres still runs after the move to SQLite"
-  server backup >/dev/null
+  to_database 'docker compose down\ncurl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml\nsed' no
+  ! grep -q DATABASE_URL .env || fail "it still has the address of the other Postgres"
   docker compose cp server:/data/pesacast.db all.db >/dev/null 2>&1
-  docker compose cp server:/data/backups copies >/dev/null 2>&1
-  grep -aq 'TEST SENDER' all.db copies/*.db || fail "the payments did not move to SQLite"
-  pays TWO
+  docker compose cp server:/data/pesacast.db-wal all.wal >/dev/null 2>&1 || true
+  grep -aqs THREE all.db all.wal || fail "the payments did not move to SQLite"
+  pays FOUR
+}
+to_database() { # text in its commands, "no" if there is an earlier database, with which it would start
+  guide server-database 'run --rm server backup'; . "$WORK/block-$name" >said 2>&1
+  backup=$(grep -oE 'pesacast-[0-9-]+\.db' said | head -n 1)
+  [ -n "$backup" ] || fail "it does not show the name of the backup"
+  guide server-database "$1"; theirs_in_block; . "$WORK/block-$name" 2>/dev/null
+  if [ "${2:-}" != no ]; then
+    ! docker compose up -d --wait >/dev/null 2>&1 || fail "it starts empty when the restore was forgotten"
+    docker compose logs server 2>&1 | grep -q 'database is empty, but' || fail "it does not say that the restore was forgotten"
+    docker compose stop >/dev/null 2>&1
+  fi
+  guide server-database 'restore pesacast-DATE.db'; sed "s/pesacast-DATE.db/$backup/" "$WORK/block-$name" >go; . ./go >said 2>&1 || fail "$(cat said)"
 }
 
 # Somebody else's Postgres, with a user who is not its administrator.
+their_postgres() {
+  docker run -d --name "$THEIRS" --network "$THEIRS" --network-alias theirs -e POSTGRES_PASSWORD=admin postgres:17-alpine >/dev/null
+  for _ in $(seq 60); do ! docker exec "$THEIRS" pg_isready -q -h 127.0.0.1 -U postgres || break; sleep 1; done
+  theirs -qc "CREATE USER shop PASSWORD 'pa\$s'" -c 'CREATE DATABASE shop OWNER shop'
+}
+theirs() { docker exec "$THEIRS" psql -U postgres "$@"; }
+# shellcheck disable=SC2016
+theirs_in_block() { sed -i 's|user:password@host:5432/pesacast|shop:pa$s@theirs:5432/shop|' "$WORK/block-$name"; }
+
 own_postgres() {
   begin own
-  docker compose -p "$COMPOSE_PROJECT_NAME" -f - up -d --wait >/dev/null 2>&1 <<'Y'
-services:
-  theirs:
-    image: postgres:17-alpine
-    environment: { POSTGRES_PASSWORD: admin }
-    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"], interval: 1s, retries: 60 }
-Y
-  theirs() { docker exec "$COMPOSE_PROJECT_NAME-theirs-1" psql -U postgres "$@"; }
-  theirs -qc "CREATE USER shop PASSWORD 'pa\$s'" -c 'CREATE DATABASE shop OWNER shop'
-  cat >.env <<END
-PESACAST_DOMAIN=$ADDRESS
-PESACAST_VERSION=0.2.1
-COMPOSE_PROFILES=domain
-PESACAST_DATABASE_URL='postgres://shop:pa\$s@theirs:5432/shop'
-END
-  curl -fsSLO https://pesacast.com/compose.yaml
-  docker compose up -d --wait >/dev/null 2>&1 || fail "it does not start with another Postgres"
-  [ "$(docker compose ps --services | grep -c postgres)" = 0 ] || fail "it also starts its own Postgres"
+  their_postgres
+  cd "$HOME"
+  guide server-database "cat > .env"; theirs_in_block; . "$WORK/block-$name" >"$HOME/pesacast/said"
+  links
+  [ "$(runs)" = "caddy server " ] || fail "it runs something else: $(runs)"
   add_phone
   pays ONE
-  backup=$(server backup | grep -oE 'pesacast-[0-9-]+\.db' | head -n 1)
-  pays TWO
-  docker compose stop server >/dev/null 2>&1
-  docker compose run --rm server restore "$backup" >said 2>&1 || fail "$(cat said)"
-  docker compose up -d --wait >/dev/null 2>&1
-  [ "$(theirs -d shop -tAc 'select count(*) from payments')" = 1 ] || fail "the restore did not reach the other Postgres"
+  [ "$(theirs -d shop -tAc 'select count(*) from payments')" = 1 ] || fail "the payment is not in the other Postgres"
 }
 
-# The other ways, without starting them.
-the_rest() {
-  begin rest
-  unset COMPOSE_FILE
-  cp "$HERE/deploy/compose.yaml" .
-  has() { # settings, the containers that must be there
-    printf 'PESACAST_VERSION=1\nPESACAST_DOMAIN=%s\n%b' "$ADDRESS" "$1" >.env
-    [ "$(docker compose config --services | sort | tr '\n' ' ')" = "$2 " ] || fail "$1 does not give $2"
-  }
-  has 'COMPOSE_PROFILES=tunnel,postgres\nPOSTGRES_PASSWORD=a\nTUNNEL_TOKEN=b\n' 'cloudflared postgres server'
-  has 'COMPOSE_PROFILES=\n' 'server'
-  # From the example of 0.2, for Postgres.
-  # shellcheck disable=SC2016
-  has 'COMPOSE_PROFILES=domain,postgres\nPOSTGRES_PASSWORD=abc\nPESACAST_DATABASE_URL=postgres://pesacast:${POSTGRES_PASSWORD}@postgres:5432/pesacast\n' 'caddy postgres server'
-  docker compose config | grep -q 'postgres://pesacast:abc@postgres:5432/pesacast' || fail "the old Postgres settings changed"
-  guide server-other 'compose.override.yaml'; . "$WORK/block-$name"
-  docker compose config | grep -q 'host_ip: 127.0.0.1' || fail "the server is open to everyone beside another web server"
-  if docker compose --env-file "$HERE/deploy/.env.example" config >said 2>&1; then fail "it accepts no address"; fi
-  grep -q 'Set PESACAST_DOMAIN' said || fail "it does not say that the address is missing"
+# The files of 0.2 go on working with a new image, with SQLite and with Postgres.
+files_from_before() {
+  begin before
+  for database in sqlite postgres; do
+    cp "$HERE/testdata/compose-0.2.yaml" compose.yaml
+    printf 'PESACAST_VERSION=0.2.1\nPESACAST_DOMAIN=%s\nCOMPOSE_PROFILES=domain\nTUNNEL_TOKEN=\n' "$ADDRESS" >.env
+    # shellcheck disable=SC2016
+    [ $database = sqlite ] || printf 'COMPOSE_PROFILES=domain,postgres\nPOSTGRES_PASSWORD=abc\nPESACAST_DATABASE_URL=%s\n' \
+      'postgres://pesacast:${POSTGRES_PASSWORD}@postgres:5432/pesacast' >>.env
+    docker compose up -d --wait >/dev/null 2>&1 || fail "the files of 0.2 do not work any more with $database"
+    add_phone
+    pays ONE
+    guide server-other 'compose.old.yaml'
+    [ $database = sqlite ] || sed -i 's|-fsSL https://pesacast.com/compose.small.yaml -o compose.yaml|-fsSLO https://pesacast.com/compose.yaml|' "$WORK/block-$name"
+    . "$WORK/block-$name"
+    ! grep -q VERSION .env || fail "it stays on the old version"
+    docker compose up -d --wait --remove-orphans >/dev/null 2>&1 || fail "the new files do not work with $database"
+    pays TWO # the phone is still known, so the data is
+    docker compose --profile '*' down -v >/dev/null 2>&1
+  done
+}
+
+another_web_server() {
+  begin proxy
+  export COMPOSE_FILE=compose.yaml:compose.override.yaml:$WORK/test.yaml:$WORK/port.yaml
+  printf 'services: { server: { ports: !override ["127.0.0.1::8080"] } }\n' >"$WORK/port.yaml"
+  cd "$HOME"
+  guide server-other 'compose.proxy.yaml'; . "$WORK/block-$name" >"$HOME/pesacast/said"
+  links
+  [ "$(runs)" = "postgres server " ] || fail "it runs something else: $(runs)"
+  command curl -fsS "http://$(docker compose port server 8080)/healthz" >/dev/null || fail "the web server on this computer cannot reach it"
+  # As it is without the port of this test.
+  export COMPOSE_FILE=compose.yaml:compose.override.yaml
+  docker compose config | grep -q 'host_ip: 127.0.0.1' || fail "everyone can reach it, without https"
+}
+
+# Without a real tunnel, only what would run.
+tunnel() {
+  begin tunnel
+  export COMPOSE_FILE=compose.yaml:compose.override.yaml
+  guide cloudflare-tunnel 'compose.tunnel.yaml'
+  sed -i '/^docker compose up/d' "$WORK/block-$name"; . "$WORK/block-$name"
+  [ "$(docker compose config --services | sort | tr '\n' ' ')" = "cloudflared postgres server " ] || fail "it runs something else"
+  docker compose config | grep -q 'TUNNEL_TOKEN: eyJ' || fail "it does not get the token"
+  ! docker compose config | grep -q 'published:' || fail "it opens a port"
+  : >.env
+  ! docker compose config >said 2>&1 || fail "it accepts no address"
+  grep -q 'in the .env file' said || fail "it does not say what is missing"
+}
+
+# The two files must not grow apart.
+same_files() {
+  begin same
+  for f in compose compose.small; do
+    PESACAST_DOMAIN=$ADDRESS docker compose -f "$HERE/deploy/$f.yaml" --project-directory . config |
+      grep -vE 'DATABASE_URL|database: null|default: null|networks:' >"$f"
+  done
+  extra=$(diff compose.small compose | grep -c '^<' || true)
+  [ "$extra" = 0 ] || fail "compose.small.yaml has something that compose.yaml does not: $(diff compose.small compose | grep '^<')"
 }
 
 cat >"$WORK/test.yaml" <<E2
 services:
-  server: { image: $IMAGE, pull_policy: never }
+  server: { image: $IMAGE, pull_policy: never, networks: [default, outside] }
   caddy: { ports: !override ["127.0.0.1::443"] }
+networks:
+  outside: { external: true, name: "\${THEIRS}" }
 E2
 echo "Building the server"
 docker build -q -t "$IMAGE" -f deploy/Dockerfile .. >/dev/null
-tests=${*:-following_the_guide choosing_sqlite moving_to_postgres own_postgres the_rest}
+tests=${*:-following_the_guide changing_the_database own_postgres files_from_before another_web_server tunnel same_files}
 for t in $tests; do (set +e; (set -e; "$t") >"$WORK/$t.log" 2>&1; echo $? >"$WORK/$t.exit") & done
 wait
 failed=

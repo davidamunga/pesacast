@@ -15,7 +15,7 @@ Follow the [setup guide](https://pesacast.com/docs/server). It runs the server, 
 
 ```bash
 cd server/deploy
-cp .env.example .env     # then set PESACAST_DOMAIN and POSTGRES_PASSWORD in it
+echo "PESACAST_DOMAIN=pay.example.co.ke" > .env
 docker compose -f compose.yaml -f compose.source.yaml up -d --build
 ```
 
@@ -80,7 +80,7 @@ Each link works once, within 24 hours, and a new one replaces the last. See [ADR
 | `PESACAST_LISTEN` | `127.0.0.1:8080`, or `:8080` in Docker | It speaks plain HTTP. Put a proxy that adds HTTPS in front |
 | `PESACAST_PUBLIC_URL` | The one entered in **Settings** | Where phones reach it, like `https://pay.example.co.ke`. The Compose file sets it from `PESACAST_DOMAIN` |
 | `PESACAST_DATA_DIR` | `data`, or `/data` in Docker | Database, key and lock. A local disk, not a network share |
-| `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…`. The Compose file sets it to its own Postgres when `POSTGRES_PASSWORD` is there |
+| `PESACAST_DATABASE_URL` | SQLite in the data folder | `postgres://…`. `compose.yaml` sets it to its own Postgres |
 | `PESACAST_SECRET_KEY_FILE` | `secret.key` in the data folder | Made at first start |
 | `PESACAST_TRUSTED_PROXIES` | | Addresses or ranges of proxies that are not on this computer, like `172.16.0.0/12`. Set in the Compose file |
 | `PESACAST_HTTPS` | `false` | `true` also serves the public address on ports 443 and 80, with a certificate from Let's Encrypt that it renews. Not with a proxy in front, and not with the Compose file, which has Caddy |
@@ -121,4 +121,4 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
 | `internal/logs/` | The only way to write a log line |
 | `internal/api/` | Where every request enters, the admin's `/api`, and `/v1` for other people's scripts. Described in [pesacast-server.yaml](../docs/openapi/pesacast-server.yaml) |
 | `ui/` | The admin's pages: React, built into the binary by `ui.go`. Only `src/components/ui/` may use ui-sdk, which is beta |
-| `deploy/` | Dockerfile, and the Compose file that people install with. `COMPOSE_PROFILES` chooses Caddy, Cloudflare Tunnel and Postgres |
+| `deploy/` | Dockerfile, and the Compose files that people install with: `compose.yaml` with Postgres, `compose.small.yaml` without it, and `compose.tunnel.yaml` and `compose.proxy.yaml` to put on top |

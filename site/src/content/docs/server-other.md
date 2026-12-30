@@ -1,36 +1,24 @@
 ---
 title: Other setups
-search: PesaCast server with your own Postgres
-description: Run the PesaCast server with your own Postgres, beside nginx or another proxy, or move to Docker from an earlier install.
+search: PesaCast server beside nginx or Apache
+description: Run the PesaCast server beside nginx, Apache or another proxy, check where it was built, or move to Docker from an earlier install.
 intro: Most people don't need this page. The three steps on the Server page are enough.
 ---
 
-Each part changes something in [step 2](/docs/server#2-install-it). Run `docker compose up -d --wait` after it.
-
-## Your own Postgres
-
-Any Postgres works, also one that you rent. In step 2, paste the **SQLite** block. Then add the address to `.env`:
-
-```bash title=".env"
-PESACAST_DATABASE_URL=postgres://user:password@host/pesacast?sslmode=require
-```
-
-- Give PesaCast a database of its own, and a user that owns it.
-- Through PgBouncer, use session mode. Transaction mode doesn't work.
-- If your password has a `$` in it, put the whole address in single quotes.
-- The server still makes its own backup every night. A restore puts it in that Postgres.
-
 ## Beside another web server
 
-If nginx, Apache or anything else has ports 80 and 443, let it pass your address on. Take `domain` out of `COMPOSE_PROFILES`, and open PesaCast to this server only:
+If nginx, Apache or anything else has ports 80 and 443, let it pass your address on. Paste this in place of the commands in [step 2](/docs/server#2-install-it):
 
 ```bash
-cat > compose.override.yaml <<'END'
-services:
-  server:
-    ports: ["127.0.0.1:8080:8080"]
-END
+mkdir -p ~/pesacast && cd ~/pesacast
+curl -fsSLO https://pesacast.com/compose.yaml
+curl -fsSL https://pesacast.com/compose.proxy.yaml -o compose.override.yaml
+echo "PESACAST_DOMAIN=pay.example.co.ke" > .env
+docker compose up -d --wait
+docker compose logs server
 ```
+
+PesaCast is then at `http://127.0.0.1:8080`, which only this server can open. The link works once your web server passes it on.
 
 For nginx, add this site. Then let Certbot add the certificate with `certbot --nginx`:
 
@@ -94,51 +82,44 @@ Phones keep their payments while you do this. On the server:
 
    Go on only if both files are there and not empty.
 
-2. Do [step 2](/docs/server#2-install-it) with the same address, but don't start it yet.
+2. Get the new one, with the same address as before:
+
+   ```bash
+   curl -fsSLO https://pesacast.com/compose.yaml
+   echo "PESACAST_DOMAIN=pay.example.co.ke" > .env
+   ```
+
+   If nginx or Caddy passed your address on, also get the file for [another web server](#beside-another-web-server), and do what it says there.
+
 3. Put the payments in, and start it:
 
    ```bash
    docker compose run --rm --user 0 -v "$PWD:/from:ro" server \
-     restore /from/old.db --key /from/secret.key
-   docker compose up -d --wait
+     restore /from/old.db --key /from/secret.key &&
+     docker compose up -d --wait
    ```
 
-Sign in, and look at your payments. Webhooks are paused until you start them, and API keys have to be made again. If you had installed it with `--docker`, your `compose.yaml` and `.env` are in `/opt/pesacast`, and you only follow [the next part](#change-the-database) there.
+Sign in, and look at your payments. Webhooks are paused until you start them, and API keys have to be made again.
 
-## Change the database
+## Update from version 0.2 in Docker
 
-You can move from SQLite to Postgres, and back. This needs version 0.3 or newer, so [update first](/docs/server-care#update-it). In the folder with your `compose.yaml`:
+Your files from 0.2 also work with newer versions. The new ones are simpler, and fixes come without changing a version number. In the folder with your `compose.yaml`, which is `/opt/pesacast` if you used the script:
 
-1. Stop the server and make a backup. The last command shows its name. Phones keep their payments until you are done:
+```bash
+cp compose.yaml compose.old.yaml
+curl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml
+sed -i '/^PESACAST_VERSION=/d' .env
+```
 
-   ```bash
-   docker compose stop server
-   docker compose run --rm server backup
-   ```
+- **You had set up Postgres in `.env`:** get `compose.yaml` in place of `compose.small.yaml`. Leave its lines in `.env`.
+- **You use a tunnel:** also run `curl -fsSL https://pesacast.com/compose.tunnel.yaml -o compose.override.yaml`
+- **You use nginx or another web server:** the same, with `compose.proxy.yaml`
 
-2. Stop the rest, get the newest `compose.yaml`, and change `.env`:
+Then start it. Your payments stay where they are:
 
-   ```bash tab="To Postgres"
-   docker compose down
-   curl -fsSLO https://pesacast.com/compose.yaml
-   sed -i 's/^COMPOSE_PROFILES=.*/&,postgres/' .env
-   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> .env
-   ```
+```bash
+docker compose pull
+docker compose up -d --wait --remove-orphans
+```
 
-   ```bash tab="To SQLite"
-   docker compose down
-   curl -fsSLO https://pesacast.com/compose.yaml
-   sed -i 's/,postgres$//; /^POSTGRES_PASSWORD=/d' .env
-   sed -i '/^PESACAST_DATABASE_URL=/d' .env
-   ```
-
-3. Put that backup in the new database, and start:
-
-   ```bash
-   docker compose run --rm server restore pesacast-DATE.db
-   docker compose up -d --wait
-   ```
-
-The old database stays where it was. The server doesn't start on an empty one, in case you forget the restore. Webhooks are paused until you start them, and API keys have to be made again.
-
-**To move to your own Postgres,** follow **To SQLite** in the second step, and add its address to `.env` before the third.
+To go from SQLite to Postgres after that, [change the database](/docs/server-database#change-the-database).

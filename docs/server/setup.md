@@ -6,7 +6,8 @@ The guide is on the website, in three steps: **[pesacast.com/docs/server](https:
 |---|---|
 | [Server](../../site/src/content/docs/server.md) | Setting it up |
 | [Look after your server](../../site/src/content/docs/server-care.md) | Backups, updates, and commands |
-| [Other setups](../../site/src/content/docs/server-other.md) | Your own Postgres, beside another web server, or moving from an earlier install |
+| [Choose your database](../../site/src/content/docs/server-database.md) | Your own Postgres, SQLite, or changing later |
+| [Other setups](../../site/src/content/docs/server-other.md) | Beside another web server, or moving from an earlier install |
 | [Cloudflare Tunnel](../../site/src/content/docs/cloudflare-tunnel.md) | A server on a computer in the shop |
 | [When something is wrong](../../site/src/content/docs/troubleshooting.md) | Finding out why |
 

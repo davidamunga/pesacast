@@ -42,14 +42,11 @@ const server = JSON.parse(readFileSync(resolve(root, 'server/package.json'), 'ut
 // Only like 0.3, which is an image that gets every fix of 0.3.
 const series = server.split('.').slice(0, 2).join('.');
 if (server !== '0.0.0') {
-  for (const [path, name] of [
-    ['server/deploy/.env.example', 'PESACAST_VERSION'],
-    ['site/src/content/docs/server.md', 'PESACAST_VERSION'],
-  ]) {
+  for (const path of ['server/deploy/compose.yaml', 'server/deploy/compose.small.yaml']) {
     const file = resolve(root, path);
     const text = readFileSync(file, 'utf8');
-    const line = new RegExp(`^( *${name}=).*$`, 'gm'); // indented in the guides
-    if (text.search(line) < 0) throw new Error(`Could not find ${name} in ${path}`);
+    const line = /(\$\{PESACAST_VERSION:-)[^}]*/;
+    if (text.search(line) < 0) throw new Error(`Could not find the version in ${path}`);
     writeFileSync(file, text.replace(line, `$1${series}`));
     console.log(`Synced version ${series} → ${path}`);
   }

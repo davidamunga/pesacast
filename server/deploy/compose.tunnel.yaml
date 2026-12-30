@@ -1,0 +1,15 @@
+# Cloudflare Tunnel in place of Caddy. Save as compose.override.yaml, next to compose.yaml.
+# How to set it up: https://pesacast.com/docs/cloudflare-tunnel
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    logging:
+      driver: local
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Put TUNNEL_TOKEN in the .env file}
+    depends_on:
+      - server
+  caddy:
+    profiles: [unused]

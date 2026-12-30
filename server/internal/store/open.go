@@ -266,7 +266,7 @@ func (s *Store) migrate(ctx context.Context) error {
 
 const (
 	keyCheck = "key_check"
-	moveThem = "To move your payments, see https://pesacast.com/docs/server-other#change-the-database. To start with nothing, move that away first"
+	moveThem = "To move your payments, see https://pesacast.com/docs/server-database#change-the-database. To start with nothing, move that away first"
 )
 
 // checkKey refuses a missing or wrong key. A new key is made only for a database that never had one.

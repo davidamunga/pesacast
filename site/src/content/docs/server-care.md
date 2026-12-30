@@ -22,8 +22,8 @@ docker compose cp server:/data/secret.key .
 To make a backup now, and copy all of them out of Docker:
 
 ```bash
-docker compose exec server pesacast-server backup
-docker compose cp server:/data/backups .
+docker compose exec server pesacast-server backup &&
+  docker compose cp server:/data/backups .
 ```
 
 A backup is one file, the same with Postgres and with SQLite.
@@ -34,15 +34,16 @@ Stop the server, restore, and start it again. This uses a backup that the server
 
 ```bash
 docker compose stop server
-docker compose run --rm server restore pesacast-2026-12-29-0300.db
-docker compose up -d --wait
+docker compose run --rm server restore pesacast-2026-12-29-0300.db &&
+  docker compose up -d --wait
 ```
 
-**On a new server,** do [step 2](/docs/server#2-install-it) without starting it. Put your backup and `secret.key` in the folder, and use this in the middle:
+**On a new server,** do the first three lines of [step 2](/docs/server#2-install-it). Put your backup and `secret.key` in the folder, and run:
 
 ```bash
 docker compose run --rm --user 0 -v "$PWD:/from:ro" server \
-  restore /from/pesacast-2026-12-29-0300.db --key /from/secret.key
+  restore /from/pesacast-2026-12-29-0300.db --key /from/secret.key &&
+  docker compose up -d --wait
 ```
 
 What was there before is moved aside, not deleted. [What else changes](https://github.com/davidamunga/pesacast/blob/main/server/README.md#back-up-and-restore) when you restore.
@@ -58,13 +59,17 @@ docker compose up -d --wait
 
 Phones keep their payments during the few seconds that the server is off, and send them after it. If an update changes the database, the server makes a backup first.
 
-**For a bigger version,** like from 0.3 to 0.4, first read [what changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md). Then set `PESACAST_VERSION=0.4` in `.env`, get the new `compose.yaml`, and run the two commands above:
+**For a bigger version,** like from 0.3 to 0.4, first read [what changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md). Then get the new file, and run the two commands above:
 
-```bash
+```bash tab="With the included Postgres"
 curl -fsSLO https://pesacast.com/compose.yaml
 ```
 
-**To go back,** set the exact version that worked, like `PESACAST_VERSION=0.3.1`, and [restore](#put-a-backup-back) the backup from before the update. **Settings** shows which version runs, at the bottom.
+```bash tab="With your own Postgres, or SQLite"
+curl -fsSL https://pesacast.com/compose.small.yaml -o compose.yaml
+```
+
+**To go back,** add the exact version that worked to `.env`, like `PESACAST_VERSION=0.3.1`, and [restore](#put-a-backup-back) the backup from before the update. Take the line out again to get fixes. **Settings** shows which version runs, at the bottom.
 
 ## All commands
 
@@ -76,7 +81,7 @@ curl -fsSLO https://pesacast.com/compose.yaml
 | `docker compose exec server pesacast-server setup-link` | Prints a new link to make the first account |
 | `docker compose exec server pesacast-server reset-owner` | Prints a link that sets a new password for the owner |
 
-**To move to another address,** change `PESACAST_DOMAIN` in `.env` and run `docker compose up -d`. Every phone needs the new address.
+**To move to another address,** change `PESACAST_DOMAIN` in `.env` with `nano .env`, and run `docker compose up -d --wait`. Every phone needs the new address.
 
 ## Remove it
 
