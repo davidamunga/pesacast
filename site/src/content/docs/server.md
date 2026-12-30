@@ -19,46 +19,70 @@ It doesn't work on Cloudflare Workers, Cloudflare Containers, or other places th
 
 ## Install it
 
-You install a package, like other software on Linux. Before that, you check that it really comes from PesaCast's public source code.
+You add PesaCast's package repository to your server, and install it like other software on Linux.
+
+Get the address ready first:
 
 1. Where you manage your domain, add an `A` record from the name to the server's IP address. At Cloudflare, set it to **DNS only**.
 2. If the company you rent from has a firewall in its dashboard, let in ports 80 and 443.
-3. **On your own computer**, download the package and check it. This uses GitHub's own tool, [`gh`](https://cli.github.com), after you sign in with `gh auth login`. For Ubuntu and Debian:
+
+The next steps are **on the server**. The packages are signed, and this is the fingerprint of the key. You compare it before you install:
+
+> **Fingerprint:** `736F E5AE 8FDA F0D6 0528 2650 FC7B 7A11 C918 36DD`
+
+### On Ubuntu and Debian
+
+1. Get the key, and look at its fingerprint. **Go on only if it is the one above.** If `gpg` is missing, run `sudo apt install gpg` first.
 
    ```bash
-   VERSION=0.2.0
-   REPO=davidamunga/pesacast
-   FILE=pesacast-server_$VERSION-1_amd64.deb
-   gh release download pesacast-server@$VERSION -R $REPO -p $FILE
-   gh attestation verify $FILE -R $REPO
+   REPO=https://dl.cloudsmith.io/public/davidamunga/pesacast-server
+   curl -fsSLo pesacast.asc $REPO/gpg.FC7B7A11C91836DD.key
+   gpg --show-keys --with-fingerprint pesacast.asc
    ```
 
-   For AlmaLinux, Rocky, Red Hat and Fedora, use this name in the third line:
+2. Add the repository, and install. The word `debian` is right for Ubuntu too:
 
    ```bash
-   FILE=pesacast-server-$VERSION-1.x86_64.rpm
-   ```
-
-   On a server with an ARM processor, write `arm64` for `amd64`, or `aarch64` for `x86_64`.
-
-4. **Go on only if it says that the verification succeeded.** Then copy the package to your server:
-
-   ```bash
-   scp $FILE root@pay.example.co.ke:
-   ```
-
-5. **On the server**, install it. On AlmaLinux and the others, the first line is `sudo dnf install ./pesacast-server-*.rpm`:
-
-   ```bash
-   sudo apt install ./pesacast-server_*.deb
+   sudo install -D -m 644 pesacast.asc /etc/apt/keyrings/pesacast.asc
+   sudo tee /etc/apt/sources.list.d/pesacast.sources <<END
+   Types: deb
+   URIs: $REPO/deb/debian
+   Suites: any-version
+   Components: main
+   Signed-By: /etc/apt/keyrings/pesacast.asc
+   END
+   sudo apt update
+   sudo apt install pesacast-server
    sudo pesacast install pay.example.co.ke
    ```
 
-6. It says what it will do, and asks before it changes anything. At the end it prints a link. Open it, make your account, and [connect your first phone](#connect-your-first-phone).
+### On AlmaLinux, Rocky, Red Hat and Fedora
+
+`dnf` shows the fingerprint itself, and can ask twice. **Answer yes only if it is the one above:**
+
+```bash
+REPO=https://dl.cloudsmith.io/public/davidamunga/pesacast-server
+sudo tee /etc/yum.repos.d/pesacast.repo <<END
+[pesacast]
+name=PesaCast
+baseurl=$REPO/rpm/any-distro/any-version/\$basearch
+gpgkey=$REPO/gpg.FC7B7A11C91836DD.key
+gpgcheck=1
+repo_gpgcheck=1
+END
+sudo dnf install pesacast-server
+sudo pesacast install pay.example.co.ke
+```
+
+### Open the link
+
+The last line says what it will do, and asks before it changes anything. At the end it prints a link. Open it, make your account, and [connect your first phone](#connect-your-first-phone).
 
 The link makes its first visitor the owner, so don't share it. If something goes wrong, correct what it says and run the last line again. It repairs what is there and keeps your data.
 
-**What the check proves:** GitHub built this file from PesaCast's public code, and nobody changed it since. It doesn't prove that the code has no mistakes. You can [read it](https://github.com/davidamunga/pesacast/tree/main/server).
+**What the signature proves:** the package comes from PesaCast's repository, and nobody changed it on the way. The repository is at [Cloudsmith](https://cloudsmith.com), which holds the key. To check that GitHub built the package from the public code, without trusting Cloudsmith, [check the package yourself](#check-the-package-yourself).
+
+Package hosting is graciously provided by [Cloudsmith](https://cloudsmith.com), free for open source.
 
 ## What it does on your server
 
@@ -79,9 +103,49 @@ PesaCast runs as a Linux service under a user of its own, which can write only i
 
 | Way | Good when |
 |---|---|
-| [With the script](#with-the-script) | You want the fewest steps, or Docker, or your Linux has no `.deb` or `.rpm` packages |
+| [Check the package yourself](#check-the-package-yourself) | You want proof that it was built from the public code |
+| [With the script](#with-the-script) | You want Docker, or your Linux has no `.deb` or `.rpm` packages |
 | [By hand](#by-hand) | You want to run every step yourself |
 | [With Docker by hand](#with-docker-by-hand) | You use Cloudflare Tunnel, or your proxy runs in a container |
+
+### Check the package yourself
+
+This is the strongest check. It takes a few more steps, on your own computer. Get the address ready as in [Install it](#install-it), then:
+
+1. **On your own computer**, download the package and check it. This uses GitHub's own tool, [`gh`](https://cli.github.com), after you sign in with `gh auth login`. For Ubuntu and Debian:
+
+   ```bash
+   VERSION=0.2.0
+   REPO=davidamunga/pesacast
+   FILE=pesacast-server_$VERSION-1_amd64.deb
+   gh release download pesacast-server@$VERSION -R $REPO -p $FILE
+   gh attestation verify $FILE -R $REPO
+   ```
+
+   For AlmaLinux, Rocky, Red Hat and Fedora, use this name in the third line:
+
+   ```bash
+   FILE=pesacast-server-$VERSION-1.x86_64.rpm
+   ```
+
+   On a server with an ARM processor, write `arm64` for `amd64`, or `aarch64` for `x86_64`.
+
+2. **Go on only if it says that the verification succeeded.** Then copy the package to your server:
+
+   ```bash
+   scp $FILE root@pay.example.co.ke:
+   ```
+
+3. **On the server**, install it. On AlmaLinux and the others, the first line is `sudo dnf install ./pesacast-server-*.rpm`:
+
+   ```bash
+   sudo apt install ./pesacast-server_*.deb
+   sudo pesacast install pay.example.co.ke
+   ```
+
+Then [open the link](#open-the-link) that it prints. To install another version, change the first line.
+
+**What the check proves:** GitHub built this file from PesaCast's public code, and nobody changed it since. It doesn't prove that the code has no mistakes. You can [read it](https://github.com/davidamunga/pesacast/tree/main/server).
 
 ### With the script
 
@@ -95,7 +159,7 @@ less install.sh
 sudo sh install.sh pay.example.co.ke
 ```
 
-`less` shows the script before you run it. Press **q** to leave it. The script checks its other downloads against the release's list of checksums. That finds a damaged file, but it is not the proof above. To have that for the script too, download it on your own computer and run `gh attestation verify install.sh -R davidamunga/pesacast`.
+`less` shows the script before you run it. Press **q** to leave it. The script checks its other downloads against the release's list of checksums. That finds a damaged file, but it doesn't prove where it was built. To have that proof for the script too, download it on your own computer and run `gh attestation verify install.sh -R davidamunga/pesacast`.
 
 **For Docker,** add `--docker` to the last line. The `pesacast` commands stay the same. For all options, run `sh install.sh --help`.
 
@@ -221,13 +285,15 @@ What was there before is moved aside, not deleted. [What else changes](https://g
 
 ## Update it
 
-The server never updates by itself. [What changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md) says if a version needs anything special.
+The server doesn't look for updates itself. [What changed](https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md) says if a version needs anything special.
 
 ```bash
 sudo pesacast update
 ```
 
-It makes a backup, checks the download against the release's checksums, and goes back if the new version doesn't start. To check the proof as well, download the new package as in [Install it](#install-it), and install it over the old one with `apt` or `dnf`. That way it doesn't go back by itself: if the new version doesn't start, `sudo pesacast status` shows the command that goes back.
+It makes a backup, checks the download against the release's checksums, and goes back if the new version doesn't start. `sudo apt upgrade` or `sudo dnf upgrade` also updates PesaCast, with the rest of the server. That way it doesn't go back by itself: if the new version doesn't start, `sudo pesacast status` shows the command that goes back.
+
+To check GitHub's proof for each update, [check the package yourself](#check-the-package-yourself) and install it over the old one.
 
 Phones keep their payments during the few seconds that it is off, and send them after it.
 
