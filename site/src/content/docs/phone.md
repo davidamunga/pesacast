@@ -49,7 +49,7 @@ Open PesaCast. **Set up this phone** shows one step at a time, each with a butto
 - **Show that it's running.** A small notification stays on the phone while PesaCast works.
 - **Keep PesaCast awake.** Without this, payments may arrive late or not at all.
 - **Allow auto-start**, on phones whose maker has such a menu.
-- **Choose where payments go.** A computer, your server, both, or only this phone.
+- **Choose where payments go.** A computer, one or more servers, both, or only this phone.
 
 To see the steps again later, open **Destinations**, then **Check this phone**.
 
@@ -58,3 +58,7 @@ To see the steps again later, open **Destinations**, then **Check this phone**.
 The last step sends a payment marked "Test" to every destination that is on. No money moves. Then send yourself a small M-PESA payment, and see that it shows up. **Do this before you rely on it**, because [some messages aren't read yet](/docs/#what-it-cant-do).
 
 Keep the phone charged, switched on and connected.
+
+## Update it
+
+When you open the app, it tells you if a newer version is out. Tap **Download**, then open the file to install it. Your payments and settings stay. To look yourself, open **Destinations**, then **Check this phone**.

@@ -15,7 +15,7 @@ intro: Every setup starts with the app on the phone. What differs is where the p
 | Without internet | Keeps working | The phone keeps payments, then sends them | The phone keeps payments, then sends them |
 | Set it up | [Desktop app](/docs/desktop) | [Server](/docs/server) | [Straight from the phone](/docs/from-the-phone) |
 
-You can use more than one at the same time. The phone sends each payment to every destination that is on.
+You can use more than one at the same time. The phone sends each payment to every destination that is on, and each of up to 5 servers works by itself.
 
 ## Which one to pick
 

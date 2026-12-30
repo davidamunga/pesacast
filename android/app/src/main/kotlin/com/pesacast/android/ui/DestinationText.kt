@@ -32,7 +32,7 @@ object DestinationText {
     }
 
     fun state(context: Context, s: ServerStatus): String = when (s.kind) {
-        ServerKind.NotSetUp, ServerKind.Off -> context.getString(R.string.destination_off)
+        ServerKind.Off -> context.getString(R.string.destination_off)
         ServerKind.CredentialsLost -> context.getString(R.string.server_credentials_lost)
         ServerKind.Paused -> context.getString(R.string.server_paused)
         ServerKind.Failing ->
@@ -48,7 +48,7 @@ object DestinationText {
         return when {
             s.waiting > 0 && s.kind == ServerKind.Failing -> count(R.plurals.destination_waiting_trying)
             s.waiting > 0 -> count(R.plurals.destination_waiting)
-            s.kind == ServerKind.Off || s.kind == ServerKind.CredentialsLost -> context.getString(R.string.destination_off_detail)
+            s.off -> context.getString(R.string.destination_off_detail)
             else -> lastSent(context, s.lastSentAt)
         }
     }
@@ -59,11 +59,12 @@ object DestinationText {
 
     /** One line for each destination that was tested, or should have been. */
     fun test(context: Context, r: TestReport): String = buildList {
-        when (val server = r.server) {
-            is TestResult.Success -> add(context.getString(R.string.test_server_ok))
-            is TestResult.Failure -> add(context.getString(R.string.test_server_failed, sentence(server.message)))
-            null -> Unit
-        }
+        for ((label, result) in r.servers) add(
+            when (result) {
+                is TestResult.Success -> context.getString(R.string.test_server_ok, label)
+                is TestResult.Failure -> context.getString(R.string.test_server_failed, label, sentence(result.message))
+            },
+        )
         if (r.desktops > 0) add(context.resources.getQuantityString(R.plurals.test_computer_ok, r.desktops, r.desktops))
         else if (r.computerMissed) add(context.getString(R.string.test_computer_away))
         if (r.nothingToTest) add(context.getString(R.string.test_nothing))

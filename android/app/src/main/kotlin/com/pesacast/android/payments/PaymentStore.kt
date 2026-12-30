@@ -1,7 +1,7 @@
 package com.pesacast.android.payments
 
 import android.content.Context
-import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.pesacast.android.model.MpesaTransaction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +19,7 @@ class PaymentStore(
     private val maxAgeMs: Long = 90L * 24 * 60 * 60 * 1000,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    private val gson = Gson()
+    private val gson = GsonBuilder().registerTypeAdapter(Destination::class.java, Destination.Adapter()).create()
     private val _state = MutableStateFlow(interruptDesktop(trim(load())))
     val state: StateFlow<PaymentsState> = _state.asStateFlow()
 

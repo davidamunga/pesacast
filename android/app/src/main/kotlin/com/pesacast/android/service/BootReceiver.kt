@@ -4,8 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
+import com.pesacast.android.transport.TransportManager
 import com.pesacast.android.util.PreferencesManager
-import com.pesacast.android.webhook.WebhookSettings
 
 /**
  * Restarts [MirrorService] after the device boots, so mirroring resumes without
@@ -20,7 +20,7 @@ class BootReceiver : BroadcastReceiver() {
         ) return
 
         val prefs = PreferencesManager(context)
-        if (prefs.mirroringEnabled || WebhookSettings(context).enabled) {
+        if (prefs.mirroringEnabled || TransportManager.getInstance(context).servers.anyOn) {
             ContextCompat.startForegroundService(context, MirrorService.startIntent(context))
         }
     }

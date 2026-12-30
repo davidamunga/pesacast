@@ -1,6 +1,7 @@
 package com.pesacast.android.payments
 
 import com.pesacast.android.model.MpesaTransaction
+import com.pesacast.android.webhook.Servers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,9 +22,9 @@ class PaymentStoreTest {
         direction = "received", amount = amount, from = "JANE WANJIKU", ref = ref,
         time = "2026-12-29T10:55:00+03:00", balance = 500.0,
     )
-    private fun PaymentStore.server(ref: String) = find(Payment.keyOf(txn(ref)))?.deliveries?.get(Destination.Server)
+    private fun PaymentStore.server(ref: String) = find(Payment.keyOf(txn(ref)))?.deliveries?.get(SERVER)
     private fun PaymentStore.desktop(ref: String) = find(Payment.keyOf(txn(ref)))?.deliveries?.get(Destination.Desktop)
-    private val both = setOf(Destination.Desktop, Destination.Server)
+    private val both = setOf(Destination.Desktop, SERVER)
 
     @Test
     fun `payments, phone numbers and deliveries survive a restart`() {
@@ -81,9 +82,9 @@ class PaymentStoreTest {
         val s = store()
         s.add(txn("A"), null, both)
         val key = Payment.keyOf(txn("A"))
-        s.markNotSent(key, Destination.Server, NotSentReason.Refused)
+        s.markNotSent(key, SERVER, NotSentReason.Refused)
         assertEquals(NotSentReason.Refused, s.server("A")?.reason)
-        s.markWaiting(key, Destination.Server)
+        s.markWaiting(key, SERVER)
         assertEquals(DeliveryState.Waiting, s.server("A")?.state)
         assertNull(s.server("A")?.reason)
     }
@@ -121,14 +122,39 @@ class PaymentStoreTest {
         val s = store()
         s.add(txn("A"), null, both)
         s.add(txn("B"), null, both)
-        s.markSent(Payment.keyOf(txn("A")), Destination.Server)
-        s.giveUp(Destination.Server, NotSentReason.TurnedOff)
+        s.markSent(Payment.keyOf(txn("A")), SERVER)
+        s.giveUp(SERVER, NotSentReason.TurnedOff)
         assertEquals(DeliveryState.Sent, s.server("A")?.state)
         assertEquals(DeliveryState.NotSent, s.server("B")?.state)
         assertEquals(NotSentReason.TurnedOff, s.server("B")?.reason)
         assertEquals(DeliveryState.Waiting, s.desktop("B")?.state)
         // What the link reports as it stops must not turn the user's choice into a fault.
-        s.markNotSent(Payment.keyOf(txn("B")), Destination.Server, NotSentReason.Interrupted)
+        s.markNotSent(Payment.keyOf(txn("B")), SERVER, NotSentReason.Interrupted)
         assertEquals(NotSentReason.TurnedOff, s.server("B")?.reason)
+    }
+
+    @Test
+    fun `a history written before there could be several servers is read as it was`() {
+        file.writeText(
+            """{"payments":[{"txn":{"type":"mpesa_txn","direction":"received","amount":100.0,"from":"JANE WANJIKU","ref":"A",
+            "time":"2026-12-29T10:55:00+03:00","balance":500.0},"receivedAt":$now,"phone":"0712345678",
+            "deliveries":{"Desktop":{"state":"Sent","at":5},"Server":{"state":"NotSent","at":6,"reason":"Refused"}}}],"unread":[]}""",
+        )
+        val p = store().state.value.payments.single()
+        assertEquals(setOf(Destination.Desktop, Destination(Servers.FIRST)), p.deliveries.keys)
+        assertEquals(NotSentReason.Refused, p.deliveries[SERVER]?.reason)
+    }
+
+    @Test
+    fun `each server keeps its own result after a restart`() {
+        val till = Destination("server-till")
+        store().apply {
+            add(txn("A"), null, setOf(SERVER, till))
+            markSent(Payment.keyOf(txn("A")), till)
+        }
+        val deliveries = store().state.value.payments.single().deliveries
+        assertEquals(DeliveryState.Sent, deliveries[till]?.state)
+        assertEquals(DeliveryState.Waiting, deliveries[SERVER]?.state)
+        assertTrue("the file keeps the word it always used", "\"Server\":" in file.readText())
     }
 }

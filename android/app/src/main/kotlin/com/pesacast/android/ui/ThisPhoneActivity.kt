@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.pesacast.android.R
 import com.pesacast.android.databinding.ActivityThisPhoneBinding
 import com.pesacast.android.databinding.ItemCheckBinding
@@ -18,7 +19,11 @@ import com.pesacast.android.payments.Tone
 import com.pesacast.android.service.MirrorService
 import com.pesacast.android.setup.AndroidDeviceState
 import com.pesacast.android.setup.SetupActivity
+import com.pesacast.android.updates.UpdateCheck
 import com.pesacast.android.util.PreferencesManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Whether this phone can do its job, one check at a time, each with its fix. */
 class ThisPhoneActivity : AppCompatActivity() {
@@ -27,6 +32,7 @@ class ThisPhoneActivity : AppCompatActivity() {
     private lateinit var home: HomeWatcher
     private val prefs by lazy { PreferencesManager(this) }
     private val sms = SmsAccess(this) { home.refresh() }
+    private val updates by lazy { UpdateCheck(this) }
     private var shown: List<Check>? = null
 
     private enum class Fix(val label: Int) {
@@ -68,12 +74,41 @@ class ThisPhoneActivity : AppCompatActivity() {
             prefs.look.apply(this)
         }
         binding.version.text = getString(R.string.this_phone_version, packageManager.getPackageInfo(packageName, 0).versionName)
+        binding.switchUpdates.bind(updates.on) { updates.on = it }
+        showUpdate()
         home = HomeWatcher(this, ::show)
     }
 
     override fun onResume() {
         super.onResume()
         home.refresh()
+    }
+
+    // MARK: - Newer versions (ADR-0035)
+
+    private fun showUpdate() {
+        val newer = updates.newer
+        val at = updates.lookedAt
+        binding.updateState.showText(
+            when {
+                newer != null -> getString(R.string.update_found, newer.version.toString())
+                at == null -> null
+                updates.failed -> getString(R.string.update_failed)
+                else -> getString(R.string.update_none, DestinationText.at(this, at))
+            },
+        )
+        binding.btnUpdate.setText(if (newer != null) R.string.update_download else R.string.update_look)
+        binding.btnUpdate.setOnClickListener { if (newer != null) openWebPage(newer.url) else lookForUpdate() }
+    }
+
+    private fun lookForUpdate() {
+        binding.btnUpdate.isEnabled = false
+        binding.updateState.showText(getString(R.string.update_looking))
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { updates.look() }
+            binding.btnUpdate.isEnabled = true
+            showUpdate()
+        }
     }
 
     private fun show(s: HomeSnapshot) {

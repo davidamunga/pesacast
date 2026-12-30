@@ -10,12 +10,12 @@ flowchart LR
     subgraph Android
       TM --> BLE[BleTransport<br/>GATT server]
       TM --> WIFI[WifiTransport<br/>WebSocket server]
-      TM --> WH[WebhookDelivery<br/>queue, sign, retry]
+      TM --> WH[WebhookDelivery<br/>one per server: queue, sign, retry]
       MS[MirrorService<br/>foreground] -.keeps alive.-> TM
     end
     BLE -- BLE notify --> UB[useBle]
     WIFI -- encrypted WebSocket --> UW[useWifi]
-    WH -- HTTPS POST --> YS[Your server]
+    WH -- HTTPS POST --> YS[Your servers]
     subgraph Desktop
       UB --> ING[ingest.rs]
       UW --> ING
@@ -35,7 +35,8 @@ flowchart LR
 | `transport/TransportManager` | Owns all transports, merges their state, fans out each transaction |
 | `transport/BleTransport` | GATT peripheral: advertise, accept central, chunked notify |
 | `transport/WifiTransport` | WebSocket server, encrypted handshake keyed by the pairing token, mDNS registration (found by the desktop's `discovery.rs`) |
-| `webhook/` (`WebhookDelivery`, `WebhookQueue`, `WebhookSigner`) | Optional phone-to-server push: HTTPS only, persisted queue, backoff, HMAC signature, secrets encrypted with the Keystore. See [ADR-0013](adr/0013-phone-webhook-delivery.md) |
+| `webhook/` (`Servers`, `WebhookDelivery`, `WebhookQueue`, `WebhookSigner`) | Optional phone-to-server push to up to 5 servers, each with its own settings, queue and sender: HTTPS only, persisted queue, backoff, HMAC signature, secrets encrypted with the Keystore. See [ADR-0013](adr/0013-phone-webhook-delivery.md) and [ADR-0034](adr/0034-several-servers-on-the-phone.md) |
+| `updates/` (`UpdateCheck`) | Asks GitHub for a newer version when the app is opened, and offers its file. See [ADR-0035](adr/0035-android-app-checks-for-updates.md) |
 | `setup/` (`SetupChecklist`, `ProvisionActivity`) | Setup, one step at a time, ending with a test, and provisioning from a computer over `adb`. See [ADR-0015](adr/0015-setup-checklist-and-provisioning.md) and [ADR-0017](adr/0017-destinations-and-setup-screens.md) |
 | `service/MirrorService` | Foreground service that keeps transports running; `BootReceiver` restarts it |
 | `ui/` | Payments and Destinations tabs; screens for a payment, a destination, adding a computer or server, and this phone's health |
@@ -70,11 +71,12 @@ flowchart LR
 - **SMS → app:** only M-PESA formats are parsed; the SMS body is never sent as-is.
 - **Phone ↔ desktop (BLE):** relies on OS-level BLE proximity; no application-level authentication.
 - **Phone ↔ desktop (WiFi):** private-network peers only; encrypted channel (ECDH + AES-GCM) authenticated by the pairing token. There is no plaintext mode. See [ADR-0003](adr/0003-wifi-transport-token-websocket.md), [ADR-0011](adr/0011-encrypt-wifi-transport.md) and [ADR-0012](adr/0012-remove-wifi-v1-plaintext.md).
-- **Phone → your webhook (optional):** HTTPS only, no redirects, optional bearer token and HMAC signature, persisted retry queue on the phone. Off by default. See [ADR-0013](adr/0013-phone-webhook-delivery.md).
+- **Phone → your webhooks (optional):** HTTPS only, no redirects, optional bearer token and HMAC signature, persisted retry queue on the phone. Off by default. Each server has its own credentials, and gets only its own. See [ADR-0013](adr/0013-phone-webhook-delivery.md).
 - **Phone or desktop → self-hosted server (optional):** each has its own token and signing secret. A sender that has signed once must always sign. HTTPS comes from the proxy in front. See [ADR-0020](adr/0020-server-trust-boundary.md).
 - **Browser → server's admin:** an owner signs in with email and password. Whoever can run commands on the server can become the owner. See [ADR-0021](adr/0021-server-sign-in.md).
 - **Server → people's webhooks (optional):** HTTPS, always signed, no redirects, and never to the server's own network unless a setting allows it. Money going out and balances only if the owner chose them.
 - **People's scripts → server's `/v1`:** an API key that can only read, and only what the owner chose. Browsers are refused. See [ADR-0023](adr/0023-server-webhooks-and-api.md).
+- **Phone → GitHub:** once a day when the app is opened, only to hear of a newer version. The same request for everyone; can be turned off. See [ADR-0035](adr/0035-android-app-checks-for-updates.md).
 - **Desktop → local tools:** loopback only, browser origins refused. See [ADR-0006](adr/0006-local-broadcast-rejects-browser-origins.md).
 - **Desktop → webhook:** user-configured URL and bearer token; sends transactions off-device by the user's choice.
 

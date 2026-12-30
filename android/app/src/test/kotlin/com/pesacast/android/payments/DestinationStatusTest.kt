@@ -18,11 +18,11 @@ class DestinationStatusTest {
     ) = ComputerStatus.of(setUp, on, wifi, bluetooth, wifiFailed, payments)
 
     private fun server(
-        webhook: WebhookStatus = WebhookStatus(), setUp: Boolean = true, unreadable: Boolean = false,
+        webhook: WebhookStatus = WebhookStatus(), unreadable: Boolean = false,
         on: Boolean = true, payments: PaymentsState = PaymentsState(),
-    ) = ServerStatus.of(setUp, unreadable, on, webhook, payments)
+    ) = ServerStatus.of(SERVER, "Till", unreadable, on, webhook, payments)
 
-    private val sentOnce = PaymentsState(listOf(payment("A", Destination.Server, DeliveryState.Sent, 5)))
+    private val sentOnce = PaymentsState(listOf(payment("A", SERVER, DeliveryState.Sent, 5)))
 
     @Test
     fun `a computer shows how it is connected`() {
@@ -50,7 +50,7 @@ class DestinationStatusTest {
         val payments = PaymentsState(
             listOf(
                 payment("A", Destination.Desktop, DeliveryState.Waiting, 30),
-                payment("B", Destination.Server, DeliveryState.Sent, 20),
+                payment("B", SERVER, DeliveryState.Sent, 20),
                 payment("C", Destination.Desktop, DeliveryState.Sent, 10),
                 payment("D", Destination.Desktop, DeliveryState.NotSent, 40),
             ),
@@ -63,7 +63,6 @@ class DestinationStatusTest {
 
     @Test
     fun `a server is ready until its first payment, then accepting`() {
-        assertEquals(ServerKind.NotSetUp, server(setUp = false).kind)
         assertEquals(ServerKind.Off, server(on = false).kind)
         assertEquals(ServerKind.Ready, server().kind)
         assertEquals(ServerKind.Accepting, server(payments = sentOnce).kind)
@@ -88,5 +87,12 @@ class DestinationStatusTest {
     @Test
     fun `lost credentials are shown as lost, not just as off`() {
         assertEquals(ServerKind.CredentialsLost, server(unreadable = true, on = false).kind)
+    }
+
+    @Test
+    fun `what was sent to one server says nothing about another`() {
+        val other = ServerStatus.of(Destination("server-2"), "Books", false, true, WebhookStatus(), sentOnce)
+        assertEquals(ServerKind.Ready, other.kind)
+        assertNull(other.lastSentAt)
     }
 }

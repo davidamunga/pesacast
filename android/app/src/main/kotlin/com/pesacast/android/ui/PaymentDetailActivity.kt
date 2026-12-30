@@ -105,17 +105,24 @@ class PaymentDetailActivity : AppCompatActivity() {
     private fun showDeliveries(p: Payment) {
         binding.deliveries.removeAllViews()
         binding.deliveryHeading.visibility = if (p.deliveries.isEmpty()) View.GONE else View.VISIBLE
-        for (destination in Destination.entries) {
+        // In the order of the Destinations tab, then what was sent to servers that are gone.
+        val current = listOf(Destination.Desktop) + transport.servers.all.value.map { it.destination }
+        for (destination in current + (p.deliveries.keys - current.toSet())) {
             p.deliveries[destination]?.let { showDelivery(p, destination, it) }
         }
     }
 
     private fun showDelivery(p: Payment, destination: Destination, d: Delivery) {
         val row = ItemDeliveryBinding.inflate(layoutInflater, binding.deliveries, true)
-        val server = destination == Destination.Server
-        val serverOn = transport.webhookSettings.enabled
+        val server = destination.isServer
+        val settings = transport.servers.find(destination.id)?.settings
+        val serverOn = settings?.enabled == true
         row.icon.setImageResource(if (server) R.drawable.ic_server else R.drawable.ic_computer)
-        row.name.setText(if (server) R.string.delivery_server else R.string.delivery_desktop)
+        row.name.text = when {
+            !server -> getString(R.string.delivery_desktop)
+            settings == null -> getString(R.string.delivery_server_removed)
+            else -> settings.label
+        }
         row.state.text = when (d.state) {
             DeliveryState.Sent -> getString(R.string.delivery_sent, PaymentText.dayAndTime(this, Instant.ofEpochMilli(d.at)))
             DeliveryState.Waiting -> getString(

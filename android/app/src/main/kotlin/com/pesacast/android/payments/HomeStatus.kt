@@ -1,5 +1,15 @@
 package com.pesacast.android.payments
 
+/** What the status needs to know about one of the user's servers. */
+data class ServerInput(
+    val destination: Destination,
+    val on: Boolean = true,
+    /** It was on, but Android reset the storage that held its token or secret. */
+    val credentialsUnreadable: Boolean = false,
+    /** The last attempt failed and delivery is waiting to retry, or paused until the user fixes it. */
+    val failing: Boolean = false,
+)
+
 /** Everything the one status line on Payments depends on. */
 data class HomeInputs(
     val smsGranted: Boolean,
@@ -7,12 +17,10 @@ data class HomeInputs(
     val online: Boolean,
     val desktopInUse: Boolean,
     val desktopConnected: Boolean,
-    val serverOn: Boolean,
-    /** The server was on, but Android reset the storage that held its token or secret. */
-    val serverCredentialsUnreadable: Boolean,
-    /** The last attempt failed and delivery is waiting to retry, or paused until the user fixes it. */
-    val serverFailing: Boolean,
-)
+    val servers: List<ServerInput>,
+) {
+    val serverOn: Boolean get() = servers.any { it.on }
+}
 
 enum class Tone { Ok, Warning, Problem }
 
@@ -33,7 +41,8 @@ enum class HomeKind(val tone: Tone) {
 
 /**
  * [count] is how many payments or messages the status is about. [lastSentAt] and [lastSentTo]
- * describe the newest delivery, and [paymentKey] a payment to open, where the kind uses them.
+ * describe the newest delivery, [paymentKey] is a payment to open and [server] a server to open,
+ * where the kind uses them. [severalServers] changes only the words.
  */
 data class HomeStatus(
     val kind: HomeKind,
@@ -41,31 +50,41 @@ data class HomeStatus(
     val lastSentAt: Long? = null,
     val lastSentTo: Set<Destination> = emptySet(),
     val paymentKey: String? = null,
+    val server: Destination? = null,
+    val severalServers: Boolean = false,
 ) {
     companion object {
         /** A payment that failed for good is worth a warning for a day; its row says so for longer. */
         private const val NOT_DELIVERED_MS = 24L * 60 * 60 * 1000
 
-        fun of(i: HomeInputs, s: PaymentsState, now: Long): HomeStatus {
-            fun waitingFor(d: Destination) =
-                s.payments.count { it.deliveries[d]?.state == DeliveryState.Waiting }
+        fun of(i: HomeInputs, s: PaymentsState, now: Long): HomeStatus =
+            kindOf(i, s, now).copy(severalServers = i.servers.size > 1)
 
-            val waitingServer = if (i.serverOn) waitingFor(Destination.Server) else 0
-            val waitingDesktop = if (i.desktopInUse) waitingFor(Destination.Desktop) else 0
+        private fun kindOf(i: HomeInputs, s: PaymentsState, now: Long): HomeStatus {
+            /** Each payment counts once, however many of [to] it waits for. */
+            fun waitingFor(to: Set<Destination>) =
+                s.payments.count { p -> p.deliveries.any { (d, it) -> d in to && it.state == DeliveryState.Waiting } }
+
+            val on = i.servers.filter { it.on }.mapTo(mutableSetOf()) { it.destination }
+            val inUse = if (i.desktopInUse) on + Destination.Desktop else on
+            val lost = i.servers.firstOrNull { it.credentialsUnreadable }
+            val failing = i.servers.filter { it.on && it.failing && waitingFor(setOf(it.destination)) > 0 }
+            val waitingDesktop = if (i.desktopInUse) waitingFor(setOf(Destination.Desktop)) else 0
             val failed = s.payments.filter { p ->
                 p.deliveries.any { (to, d) ->
-                    val inUse = if (to == Destination.Server) i.serverOn else i.desktopInUse
                     // Nothing to fix for a destination the user has turned off, now or while it waited.
-                    inUse && d.state == DeliveryState.NotSent && d.reason != NotSentReason.TurnedOff && now - d.at < NOT_DELIVERED_MS
+                    to in inUse && d.state == DeliveryState.NotSent && d.reason != NotSentReason.TurnedOff && now - d.at < NOT_DELIVERED_MS
                 }
             }
             return when {
                 !i.smsGranted -> HomeStatus(HomeKind.SmsOff)
                 !i.serviceRunning -> HomeStatus(HomeKind.Stopped)
                 s.unread.isNotEmpty() -> HomeStatus(HomeKind.Unread, s.unread.size)
-                i.serverCredentialsUnreadable -> HomeStatus(HomeKind.ServerCredentialsLost)
-                i.serverOn && !i.online -> HomeStatus(HomeKind.Offline, waitingServer)
-                i.serverFailing && waitingServer > 0 -> HomeStatus(HomeKind.ServerFailing, waitingServer)
+                lost != null -> HomeStatus(HomeKind.ServerCredentialsLost, server = lost.destination)
+                i.serverOn && !i.online -> HomeStatus(HomeKind.Offline, waitingFor(on))
+                failing.isNotEmpty() -> HomeStatus(
+                    HomeKind.ServerFailing, waitingFor(failing.mapTo(mutableSetOf()) { it.destination }), server = failing.first().destination,
+                )
                 !i.desktopConnected && waitingDesktop > 0 -> HomeStatus(HomeKind.ComputerAway, waitingDesktop)
                 failed.isNotEmpty() -> HomeStatus(HomeKind.NotDelivered, failed.size, paymentKey = failed.first().key)
                 !i.serverOn && !i.desktopInUse -> HomeStatus(HomeKind.PhoneOnly)

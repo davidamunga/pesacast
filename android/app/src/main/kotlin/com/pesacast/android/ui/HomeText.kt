@@ -15,7 +15,7 @@ object HomeText {
             HomeKind.SmsOff -> context.getString(R.string.status_sms_off)
             HomeKind.Stopped -> context.getString(R.string.status_stopped)
             HomeKind.Unread -> plural(R.plurals.status_unread)
-            HomeKind.ServerCredentialsLost -> context.getString(R.string.status_credentials_lost)
+            HomeKind.ServerCredentialsLost -> context.getString(if (s.severalServers) R.string.status_credentials_lost_one else R.string.status_credentials_lost)
             HomeKind.Offline -> context.getString(R.string.status_offline)
             HomeKind.ServerFailing, HomeKind.ComputerAway -> plural(R.plurals.status_not_sent_yet)
             HomeKind.NotDelivered -> plural(R.plurals.status_not_delivered)
@@ -39,7 +39,9 @@ object HomeText {
         HomeKind.Offline ->
             if (s.count == 0) context.getString(R.string.status_offline_detail)
             else context.resources.getQuantityString(R.plurals.status_offline_waiting, s.count, s.count)
-        HomeKind.ServerFailing -> context.getString(R.string.status_server_failing_detail)
+        HomeKind.ServerFailing -> context.getString(
+            if (s.severalServers) R.string.status_server_failing_one_detail else R.string.status_server_failing_detail,
+        )
         HomeKind.ComputerAway -> context.getString(R.string.status_computer_away_detail)
         HomeKind.NotDelivered -> context.getString(R.string.status_not_delivered_detail)
         HomeKind.PhoneOnly -> context.getString(R.string.status_phone_only_detail)
@@ -50,14 +52,18 @@ object HomeText {
             else context.getString(
                 R.string.status_working_sent,
                 PaymentText.dayAndTime(context, Instant.ofEpochMilli(at)),
-                context.getString(
-                    when {
-                        s.lastSentTo.size > 1 -> R.string.destination_both
-                        Destination.Server in s.lastSentTo -> R.string.destination_server
-                        else -> R.string.destination_desktop
-                    },
-                ),
+                context.getString(sentTo(s.lastSentTo)),
             )
+        }
+    }
+
+    private fun sentTo(destinations: Set<Destination>): Int {
+        val servers = destinations.count { it.isServer }
+        val computer = Destination.Desktop in destinations
+        return when {
+            servers == 0 -> R.string.destination_desktop
+            servers == 1 -> if (computer) R.string.destination_both else R.string.destination_server
+            else -> if (computer) R.string.destination_both_several else R.string.destination_servers
         }
     }
 }

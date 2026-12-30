@@ -11,6 +11,7 @@ import com.pesacast.android.service.MirrorService
 import com.pesacast.android.transport.TransportManager
 import com.pesacast.android.transport.TransportState
 import com.pesacast.android.util.PreferencesManager
+import com.pesacast.android.webhook.Server
 import com.pesacast.android.webhook.WebhookStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -31,7 +32,7 @@ data class HomeSnapshot(
     val at: Long,
     val inputs: HomeInputs,
     val computer: ComputerStatus,
-    val server: ServerStatus,
+    val servers: List<ServerStatus>,
 )
 
 /** Watches the phone, the links and the history, and turns them into one status. */
@@ -54,20 +55,20 @@ class HomeMonitor(private val context: Context) {
         return combine(
             transport.payments.state,
             transport.combinedState,
-            transport.webhook.status,
+            transport.servers.statuses(),
             MirrorService.runningState,
             merge(
                 ticks, refresh, networkChanges(),
                 transport.ble.state.map { }, transport.wifi.state.map { }, transport.wifi.error.map { },
             ),
-        ) { payments, link, webhook, running, _ -> snapshot(payments, link, webhook, running) }
+        ) { payments, link, servers, running, _ -> snapshot(payments, link, servers, running) }
             .flowOn(Dispatchers.Default)
     }
 
     private fun snapshot(
         payments: PaymentsState,
         link: TransportState,
-        webhook: WebhookStatus,
+        servers: List<Pair<Server, WebhookStatus>>,
         running: Boolean,
     ): HomeSnapshot {
         val now = System.currentTimeMillis()
@@ -80,11 +81,15 @@ class HomeMonitor(private val context: Context) {
             online = isOnline(),
             desktopInUse = transport.desktopInUse(),
             desktopConnected = link is TransportState.Connected,
-            serverOn = transport.webhookSettings.enabled,
-            serverCredentialsUnreadable = transport.webhookSettings.credentialsUnreadable(),
-            serverFailing = webhook.paused || webhook.lastError != null,
+            servers = servers.map { (server, webhook) ->
+                ServerInput(
+                    server.destination,
+                    on = server.settings.enabled,
+                    credentialsUnreadable = server.settings.credentialsUnreadable(),
+                    failing = webhook.paused || webhook.lastError != null,
+                )
+            },
         )
-        val settings = transport.webhookSettings
         return HomeSnapshot(
             status = HomeStatus.of(inputs, payments, now),
             payments = payments,
@@ -99,13 +104,16 @@ class HomeMonitor(private val context: Context) {
                 wifiFailed = prefs.wifiEnabled && transport.wifi.error.value != null,
                 payments = payments,
             ),
-            server = ServerStatus.of(
-                setUp = settings.url.isNotBlank(),
-                credentialsUnreadable = inputs.serverCredentialsUnreadable,
-                on = inputs.serverOn,
-                webhook = webhook,
-                payments = payments,
-            ),
+            servers = servers.zip(inputs.servers) { (server, webhook), input ->
+                ServerStatus.of(
+                    destination = server.destination,
+                    label = server.settings.label,
+                    credentialsUnreadable = input.credentialsUnreadable,
+                    on = input.on,
+                    webhook = webhook,
+                    payments = payments,
+                )
+            },
         )
     }
 

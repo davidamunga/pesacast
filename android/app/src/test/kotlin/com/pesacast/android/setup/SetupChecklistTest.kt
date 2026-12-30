@@ -130,31 +130,31 @@ class SetupChecklistTest {
 }
 
 class TestReportTest {
-    private val ok = TestResult.Success(200)
-    private val failed = TestResult.Failure("The server answered HTTP 500")
+    private val ok = ServerTest("Books", TestResult.Success(200))
+    private val failed = ServerTest("Till", TestResult.Failure("The server answered HTTP 500"))
 
     @Test
     fun `one working destination passes, even if a computer is away`() {
-        assertTrue(TestReport(ok, desktops = 0, desktopExpected = false).passed)
-        assertTrue(TestReport(ok, desktops = 0, desktopExpected = true).passed)
-        assertTrue(TestReport(null, desktops = 2, desktopExpected = true).passed)
+        assertTrue(TestReport(listOf(ok), desktops = 0, desktopExpected = false).passed)
+        assertTrue(TestReport(listOf(ok), desktops = 0, desktopExpected = true).passed)
+        assertTrue(TestReport(emptyList(), desktops = 2, desktopExpected = true).passed)
     }
 
     @Test
-    fun `a failing server fails the test even if a computer worked`() {
-        assertFalse(TestReport(failed, desktops = 1, desktopExpected = true).passed)
+    fun `a failing server fails the test even if a computer and another server worked`() {
+        assertFalse(TestReport(listOf(ok, failed), desktops = 1, desktopExpected = true).passed)
     }
 
     @Test
     fun `a computer that is away did not get anything, so that is not a pass`() {
-        val r = TestReport(null, desktops = 0, desktopExpected = true)
+        val r = TestReport(emptyList(), desktops = 0, desktopExpected = true)
         assertFalse(r.passed)
         assertFalse(r.nothingToTest)
     }
 
     @Test
     fun `with no destination there is nothing to test`() {
-        val r = TestReport(null, desktops = 0, desktopExpected = false)
+        val r = TestReport(emptyList(), desktops = 0, desktopExpected = false)
         assertTrue(r.nothingToTest)
         assertFalse(r.passed)
     }

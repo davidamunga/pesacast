@@ -16,7 +16,6 @@ import com.pesacast.android.databinding.ItemDetailFieldBinding
 import com.pesacast.android.payments.ComputerKind
 import com.pesacast.android.payments.ComputerStatus
 import com.pesacast.android.payments.Destination
-import com.pesacast.android.payments.HomeSnapshot
 import com.pesacast.android.payments.ServerKind
 import com.pesacast.android.payments.ServerStatus
 import com.pesacast.android.payments.Tone
@@ -40,13 +39,14 @@ class DestinationActivity : AppCompatActivity() {
         binding.root.padForSystemBars()
         binding.btnBack.setOnClickListener { finish() }
 
-        val destination = if (intent.getBooleanExtra(EXTRA_SERVER, false)) Destination.Server else Destination.Desktop
+        val destination = Destination(intent.getStringExtra(EXTRA_DESTINATION) ?: Destination.Desktop.id)
         binding.btnTest.setOnClickListener { runTest(binding.btnTest, binding.testResult, destination) { home.refresh() } }
-        when (destination) {
-            Destination.Desktop -> setUpComputer()
-            Destination.Server -> setUpServer()
+        if (destination.isServer) setUpServer(destination) else setUpComputer()
+        home = HomeWatcher(this) { snapshot ->
+            if (!destination.isServer) showComputer(snapshot.computer)
+            // Gone once it has been removed.
+            else snapshot.servers.firstOrNull { it.destination == destination }?.let(::showServer) ?: finish()
         }
-        home = HomeWatcher(this) { if (destination == Destination.Server) showServer(it) else showComputer(it.computer) }
     }
 
     override fun onResume() {
@@ -63,7 +63,7 @@ class DestinationActivity : AppCompatActivity() {
         binding.btnRemove.setText(R.string.computer_remove)
         binding.removeNote.setText(R.string.computer_remove_note)
         binding.btnRemove.setOnClickListener {
-            confirmRemoval(R.string.computer_remove_confirm_title, getString(R.string.computer_remove_confirm_body)) {
+            confirmRemoval(getString(R.string.computer_remove_confirm_title), getString(R.string.computer_remove_confirm_body)) {
                 transport.removeComputers()
             }
         }
@@ -91,41 +91,39 @@ class DestinationActivity : AppCompatActivity() {
 
     // MARK: - Server
 
-    private fun setUpServer() {
-        binding.title.setText(R.string.server_title)
+    private fun setUpServer(destination: Destination) {
         binding.btnRemove.setText(R.string.server_remove)
         binding.removeNote.setText(R.string.server_remove_note)
         binding.btnRemove.setOnClickListener {
-            val waiting = transport.webhook.status.value.pending
+            val waiting = transport.servers.find(destination.id)?.delivery?.status?.value?.pending ?: 0
             val lost = if (waiting == 0) "" else "\n\n" + resources.getQuantityString(R.plurals.server_remove_confirm_waiting, waiting, waiting)
-            confirmRemoval(R.string.server_remove_confirm_title, getString(R.string.server_remove_confirm_body) + lost) {
-                transport.removeServer()
+            val title = getString(R.string.server_remove_confirm_title, binding.title.text)
+            confirmRemoval(title, getString(R.string.server_remove_confirm_body) + lost) {
+                transport.servers.remove(destination.id)
             }
         }
         binding.btnGuide.isVisible = true
         binding.btnGuide.setOnClickListener { openWebPage(getString(R.string.url_server_guide)) }
     }
 
-    private fun editServer() = startActivity(Intent(this, ServerEditActivity::class.java))
+    private fun editServer(server: Destination) = startActivity(ServerEditActivity.intent(this, server))
 
-    private fun showServer(snapshot: HomeSnapshot) {
-        val s = snapshot.server
-        if (s.kind == ServerKind.NotSetUp) return finish()
-        val off = s.kind == ServerKind.Off || s.kind == ServerKind.CredentialsLost
-        showState(DestinationText.state(this, s), s.kind.tone, off, problemOf(s))
-        binding.toggle.bind(!off) {
+    private fun showServer(s: ServerStatus) {
+        val settings = transport.servers.find(s.destination.id)?.settings ?: return finish()
+        binding.title.showText(s.label)
+        showState(DestinationText.state(this, s), s.kind.tone, s.off, problemOf(s))
+        binding.toggle.bind(!s.off) {
             // Only settings that passed a test can be switched on, so go and test them.
-            if (!transport.setServerEnabled(it)) editServer()
+            if (!transport.setServerEnabled(s.destination, it)) editServer(s.destination)
             home.refresh()
         }
-        binding.btnTest.isVisible = !off
+        binding.btnTest.isVisible = !s.off
         // A server that rejects the token will do so again, so changing it comes first there.
         val fixFirst = s.kind == ServerKind.Paused
         binding.btnPrimary.isVisible = fixFirst || (s.waiting > 0 && s.kind == ServerKind.Failing)
-        showAction(binding.btnPrimary, change = fixFirst)
-        showAction(binding.btnChange, change = !fixFirst)
+        showAction(binding.btnPrimary, s.destination, change = fixFirst)
+        showAction(binding.btnChange, s.destination, change = !fixFirst)
         binding.keptNote.isVisible = s.waiting > 0
-        val settings = transport.webhookSettings
         fun saved(value: String) = getString(if (value.isEmpty()) R.string.field_none else R.string.field_saved)
         showFields(
             buildList {
@@ -141,9 +139,9 @@ class DestinationActivity : AppCompatActivity() {
         )
     }
 
-    private fun showAction(button: MaterialButton, change: Boolean) {
+    private fun showAction(button: MaterialButton, server: Destination, change: Boolean) {
         button.setText(if (change) R.string.server_change else R.string.server_try_again)
-        button.setOnClickListener { if (change) editServer() else transport.webhook.kick() }
+        button.setOnClickListener { if (change) editServer(server) else transport.servers.find(server.id)?.delivery?.kick() }
     }
 
     private fun problemOf(s: ServerStatus): String? = when (s.kind) {
@@ -194,7 +192,7 @@ class DestinationActivity : AppCompatActivity() {
 
     private fun payments(count: Int) = resources.getQuantityString(R.plurals.search_count, count, count)
 
-    private fun confirmRemoval(title: Int, message: String, remove: () -> Unit) {
+    private fun confirmRemoval(title: String, message: String, remove: () -> Unit) {
         MaterialAlertDialogBuilder(this)
             .setTitle(title)
             .setMessage(message)
@@ -207,9 +205,9 @@ class DestinationActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val EXTRA_SERVER = "com.pesacast.android.extra.SERVER"
+        private const val EXTRA_DESTINATION = "com.pesacast.android.extra.DESTINATION"
 
         fun intent(context: Context, destination: Destination) =
-            Intent(context, DestinationActivity::class.java).putExtra(EXTRA_SERVER, destination == Destination.Server)
+            Intent(context, DestinationActivity::class.java).putExtra(EXTRA_DESTINATION, destination.id)
     }
 }

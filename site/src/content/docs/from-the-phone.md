@@ -15,10 +15,12 @@ This is the shortest way for one phone. A [PesaCast server](/docs/server) also k
 
 ## Turn it on
 
-1. On the phone, open **Destinations**, then **Your server**.
+1. On the phone, open **Destinations**. Under **Add a destination**, tap **Your server**, or **Another server** if you have one already.
 2. Enter your address. It must start with `https://`.
 3. Enter a **signing secret**, a long random text that your software knows too. You can also set an **access token**, which is sent as `Authorization: Bearer ...`.
 4. Press **Save and send test**. Sending is on once your address accepts the test.
+
+You can add up to 5 addresses, for example your till system and a PesaCast server. Each gets every payment, and one that is down doesn't hold up the others.
 
 It is easier to send these [from a computer](https://github.com/davidamunga/pesacast/blob/main/docs/phone-setup.md) than to type them on the phone.
 

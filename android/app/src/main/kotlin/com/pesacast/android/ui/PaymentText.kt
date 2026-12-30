@@ -56,11 +56,11 @@ object PaymentText {
 
     /** What still stands between this payment and its destinations, or null if nothing does. */
     fun problem(context: Context, p: Payment): String? {
-        fun state(d: Destination) = p.deliveries[d]?.state
+        val waiting = p.deliveries.filterValues { it.state == DeliveryState.Waiting }.keys
         return when {
             p.deliveries.values.any { it.state == DeliveryState.NotSent } -> R.string.row_not_sent
-            state(Destination.Server) == DeliveryState.Waiting -> R.string.row_waiting_server
-            state(Destination.Desktop) == DeliveryState.Waiting -> R.string.row_waiting_desktop
+            waiting.any { it.isServer } -> R.string.row_waiting_server
+            Destination.Desktop in waiting -> R.string.row_waiting_desktop
             else -> null
         }?.let(context::getString)
     }

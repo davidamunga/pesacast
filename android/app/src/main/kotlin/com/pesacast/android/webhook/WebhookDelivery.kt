@@ -105,19 +105,6 @@ class WebhookDelivery(
         _status.value = WebhookStatus()
     }
 
-    /** Sends a payload with no transaction to check the URL, token and secret. Does not touch the queue. */
-    fun sendTest(cfg: WebhookConfig): TestResult {
-        validateUrl(cfg.url)?.let { return TestResult.Failure(it) }
-        val body = WebhookPayload.test(cfg.deviceId)
-        return try {
-            val response = poster.post(cfg.url.trim(), headers(cfg, "test-${clock()}", body), body)
-            if (response.code in 200..299) TestResult.Success(response.code)
-            else TestResult.Failure(describe(response))
-        } catch (e: IOException) {
-            TestResult.Failure("Could not reach the server: ${e.javaClass.simpleName}")
-        }
-    }
-
     private suspend fun run() {
         while (scope.isActive) {
             val cfg = config()
@@ -182,7 +169,7 @@ class WebhookDelivery(
             return Outcome.Drop("Unreadable queued transaction")
         }
         return try {
-            val response = poster.post(url, headers(cfg, item.key, body), body)
+            val response = poster.post(url, headers(cfg, item.key, body, clock()), body)
             when (val code = response.code) {
                 in 200..299 -> Outcome.Delivered
                 401, 403 -> Outcome.Pause(describe(response))
@@ -195,34 +182,54 @@ class WebhookDelivery(
         }
     }
 
-    private fun headers(cfg: WebhookConfig, key: String, body: ByteArray): Map<String, String> {
-        val timestamp = clock() / 1000
-        val headers = linkedMapOf(
-            "Content-Type" to "application/json",
-            "User-Agent" to "PesaCast-Android",
-            "Idempotency-Key" to key,
-            "X-PesaCast-Timestamp" to timestamp.toString(),
-        )
-        cfg.deviceId.takeIf { it.isNotBlank() }?.let { headers["X-PesaCast-Device-Id"] = it }
-        cfg.token?.takeIf { it.isNotBlank() }?.let { headers["Authorization"] = "Bearer $it" }
-        cfg.secret?.takeIf { it.isNotBlank() }?.let {
-            headers["X-PesaCast-Signature"] = WebhookSigner.sign(it, timestamp, body)
-        }
-        return headers
-    }
-
-    /** What to tell the user. 401 means bad credentials; 403 is a refusal, which may come from a proxy. */
-    private fun describe(response: HttpResponse): String {
-        val base = when (response.code) {
-            401 -> "The server rejected the credentials (HTTP 401)"
-            403 -> "The server refused the request (HTTP 403)"
-            else -> "The server answered HTTP ${response.code}"
-        }
-        return if (response.snippet.isBlank()) base else "$base: ${response.snippet}"
-    }
-
     private fun publish(paused: Boolean = _status.value.paused) {
         _status.value = _status.value.copy(pending = queue.size(), paused = paused)
+    }
+
+    companion object {
+        /** Sends a payload with no transaction to check a URL, token and secret, saved or not. Blocking. */
+        fun sendTest(
+                cfg: WebhookConfig,
+            poster: HttpPoster,
+            now: Long = System.currentTimeMillis(),
+            validateUrl: (String) -> String? = WebhookUrl::validate,
+        ): TestResult {
+            validateUrl(cfg.url)?.let { return TestResult.Failure(it) }
+            val body = WebhookPayload.test(cfg.deviceId)
+            return try {
+                val response = poster.post(cfg.url.trim(), headers(cfg, "test-$now", body, now), body)
+                if (response.code in 200..299) TestResult.Success(response.code)
+                else TestResult.Failure(describe(response))
+            } catch (e: IOException) {
+                TestResult.Failure("Could not reach the server: ${e.javaClass.simpleName}")
+            }
+        }
+
+        private fun headers(cfg: WebhookConfig, key: String, body: ByteArray, now: Long): Map<String, String> {
+            val timestamp = now / 1000
+            val headers = linkedMapOf(
+                "Content-Type" to "application/json",
+                "User-Agent" to "PesaCast-Android",
+                "Idempotency-Key" to key,
+                "X-PesaCast-Timestamp" to timestamp.toString(),
+            )
+            cfg.deviceId.takeIf { it.isNotBlank() }?.let { headers["X-PesaCast-Device-Id"] = it }
+            cfg.token?.takeIf { it.isNotBlank() }?.let { headers["Authorization"] = "Bearer $it" }
+            cfg.secret?.takeIf { it.isNotBlank() }?.let {
+                headers["X-PesaCast-Signature"] = WebhookSigner.sign(it, timestamp, body)
+            }
+            return headers
+        }
+
+        /** What to tell the user. 401 means bad credentials; 403 is a refusal, which may come from a proxy. */
+        private fun describe(response: HttpResponse): String {
+            val base = when (response.code) {
+                401 -> "The server rejected the credentials (HTTP 401)"
+                403 -> "The server refused the request (HTTP 403)"
+                else -> "The server answered HTTP ${response.code}"
+            }
+            return if (response.snippet.isBlank()) base else "$base: ${response.snippet}"
+        }
     }
 }
 

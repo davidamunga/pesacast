@@ -9,7 +9,8 @@ import com.pesacast.android.R
 import com.pesacast.android.ui.padForSystemBars
 import com.pesacast.android.databinding.ActivityProvisionBinding
 import com.pesacast.android.transport.TransportManager
-import com.pesacast.android.webhook.WebhookSettings
+import com.pesacast.android.webhook.Server
+import com.pesacast.android.webhook.Servers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,14 +47,21 @@ class ProvisionActivity : AppCompatActivity() {
 
         binding.btnCancel.setOnClickListener { finish() }
         when (request) {
-            is ProvisionRequest.Invalid -> showInvalid(request)
-            is ProvisionRequest.Valid -> showConfirmation(request)
+            is ProvisionRequest.Invalid -> showInvalid(request.reason)
+            is ProvisionRequest.Valid ->
+                if (target(request) == null && !servers.canAdd) showInvalid(getString(R.string.provision_full, Servers.MAX))
+                else showConfirmation(request)
         }
     }
 
-    private fun showInvalid(request: ProvisionRequest.Invalid) {
+    private val servers get() = TransportManager.getInstance(this).servers
+
+    /** The server that this request changes, or null if it adds one (ADR-0034). */
+    private fun target(request: ProvisionRequest.Valid): Server? = servers.withAddress(request.url, request.token.orEmpty())
+
+    private fun showInvalid(reason: String) {
         binding.tvHeadline.setText(R.string.provision_invalid_title)
-        binding.tvHost.text = request.reason
+        binding.tvHost.text = reason
         binding.tvUrl.setText(R.string.provision_invalid_note)
         binding.tvDetails.visibility = View.GONE
         binding.tvWarning.visibility = View.GONE
@@ -62,7 +70,8 @@ class ProvisionActivity : AppCompatActivity() {
     }
 
     private fun showConfirmation(request: ProvisionRequest.Valid) {
-        val settings = WebhookSettings(this)
+        val target = target(request)
+        val others = servers.all.value.filter { it != target && it.settings.enabled }
         binding.tvHeadline.setText(R.string.provision_headline)
         binding.tvHost.text = request.displayHost
         binding.tvUrl.text = request.url
@@ -77,9 +86,9 @@ class ProvisionActivity : AppCompatActivity() {
                     }
                 )
             )
-            val current = settings.url
-            if (current.isNotBlank() && current != request.url) {
-                append("\n\n").append(getString(R.string.provision_replaces, current))
+            if (target != null) append("\n\n").append(getString(R.string.provision_changes))
+            if (others.isNotEmpty()) {
+                append("\n\n").append(getString(R.string.provision_also, others.joinToString { it.settings.label }))
             }
             if (request.isPunycode) append("\n\n").append(getString(R.string.provision_punycode))
         }
@@ -97,7 +106,7 @@ class ProvisionActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 val transport = TransportManager.getInstance(appContext)
-                Provisioner.apply(request, AndroidProvisionStore(transport.webhookSettings, transport), transport::sendWebhookTest)
+                Provisioner.apply(request, AndroidProvisionStore(transport.servers, target(request)), transport::sendWebhookTest)
             }
             binding.btnConfirm.visibility = View.GONE
             binding.btnCancel.isEnabled = true
@@ -109,18 +118,16 @@ class ProvisionActivity : AppCompatActivity() {
         }
     }
 
-    private class AndroidProvisionStore(
-        private val settings: WebhookSettings,
-        private val transport: TransportManager,
-    ) : ProvisionStore {
-        override fun setEnabled(enabled: Boolean) { settings.enabled = enabled }
+    /** Works on [server], which is added by [save] if there is none yet. */
+    private class AndroidProvisionStore(private val servers: Servers, private var server: Server?) : ProvisionStore {
+        override fun setEnabled(enabled: Boolean) { server?.settings?.enabled = enabled }
         override fun save(url: String, token: String, secret: String) {
-            settings.url = url
-            settings.token = token
-            settings.secret = secret
+            val known = server
+            if (known == null) server = servers.add("", url, token, secret)
+            else known.settings.save(known.settings.name, url, token, secret)
         }
-        override fun markVerified() = settings.markVerified()
-        override fun wakeSender() = transport.webhook.kick()
+        override fun markVerified() { server?.settings?.markVerified() }
+        override fun wakeSender() { server?.delivery?.settingsChanged() }
     }
 
     companion object {

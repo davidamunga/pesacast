@@ -28,6 +28,7 @@ class MainActivity : AppCompatActivity() {
     private val vm: MainViewModel by viewModels()
     private val prefs by lazy { PreferencesManager(this) }
     private val sms = SmsAccess(this) { vm.refreshHome() }
+    private val updates by lazy { UpdatePrompt(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,7 +76,7 @@ class MainActivity : AppCompatActivity() {
             HomeKind.Unread -> open(UnreadActivity::class.java)
             HomeKind.NotDelivered -> status.paymentKey?.let(::openPayment)
             HomeKind.ServerCredentialsLost, HomeKind.ServerFailing ->
-                startActivity(DestinationActivity.intent(this, Destination.Server))
+                startActivity(DestinationActivity.intent(this, status.server ?: return))
             HomeKind.ComputerAway -> startActivity(DestinationActivity.intent(this, Destination.Desktop))
             HomeKind.PhoneOnly, HomeKind.SmsOff, HomeKind.Offline, HomeKind.Ready, HomeKind.Working ->
                 open(ThisPhoneActivity::class.java)
@@ -110,5 +111,11 @@ class MainActivity : AppCompatActivity() {
         }
         // The user may have allowed SMS in Settings while the app was in the background.
         sms.startService()
+        if (sms.granted) updates.onResume() // not on top of setup
+    }
+
+    override fun onDestroy() {
+        updates.onDestroy()
+        super.onDestroy()
     }
 }
