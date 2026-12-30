@@ -56,7 +56,7 @@ export function AddKey({ business: { id: business } }: { business: Business }) {
             <div className="p-5">
               <Form
                 fields={[{ name: "name", label: "Name", hint: "What will use it, like “Online shop”", maxLength: 80, autoComplete: "off", missing: "Enter a name." }, current]}
-                extra={<AccessFields business={business} value={access} set={setAccess} />}
+                extra={(problem, edited) => <AccessFields business={business} value={access} set={(v) => (edited(), setAccess(v))} problem={problem("numbers")} />}
                 button="Make key"
                 cancel={<Link to="/b/$business/integrations" params={{ business }}>Cancel</Link>}
                 send={async (form) => {

@@ -8,33 +8,38 @@ import { Rows } from "../../components/payment-rows"
 import { Picker } from "../../components/ui/picker"
 import { Segments } from "../../components/ui/segments"
 import { dayName } from "../../format"
-import { file, list, useDrawn, type Filter } from "../../payments"
+import { file, list, useDrawn, type Chosen, type Filter } from "../../payments"
 
-export function isFilter(search: Record<string, unknown>): search is Filter {
-  return (search.show === undefined || search.show === "in" || search.show === "out") && (search.number === undefined || typeof search.number === "string")
+const oneOf = (value: unknown, ...allowed: string[]) => value === undefined || allowed.includes(value as string)
+
+export function isChosen(search: Record<string, unknown>): search is Chosen {
+  return oneOf(search.show, "in", "out", "moved") && oneOf(search.account, "till", "mpesa") && oneOf(search.period, "week", "month") && (search.number === undefined || typeof search.number === "string")
 }
 
 const directions = [
   ["all", "All"],
   ["in", "In"],
   ["out", "Out"],
+  ["moved", "Moved"],
 ] as const
 const link = "inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md font-medium text-accent hover:underline"
 
 /** Everything but the latest, newest first, with a heading for each day. */
-export function Earlier({ business, latest, numbers, several }: { business: string; latest?: Payment; numbers: components["schemas"]["Number"][]; several: boolean }) {
-  const { show, number } = useSearch({ from: "/b/$business" })
-  const filter: Filter = { ...(show && { show }), ...(number && { number }) }
+export function Earlier({ business, latest, numbers, several, both }: { business: string; latest?: Payment; numbers: components["schemas"]["Number"][]; several: boolean; both: boolean }) {
+  const { show, account, number } = useSearch({ from: "/b/$business" })
+  const filter: Filter = { ...(show && { show }), ...(account && { account }), ...(number && { number }) }
   const go = useNavigate({ from: "/b/$business" })
   const pick = (change: Filter) => void go({ search: (old) => ({ ...old, ...change }), replace: true, resetScroll: false })
   const found = useInfiniteQuery(list(business, filter))
 
-  const filtered = !!(show || number)
+  const filtered = !!(show || account || number)
   // The latest is already above. In a filtered list its absence would look like a mistake.
   const payments = (found.data?.pages.flatMap((p) => p.payments) ?? []).filter((p) => filtered || p.id !== latest?.id)
   const days = byDay(payments)
   const first = days[0]
-  const heading = !first ? "Payments" : first.name === "Today" && !filtered && latest ? "Earlier today" : first.name
+  // A settlement often comes right after the latest payment.
+  const newer = !!first?.payments[0] && !!latest && first.payments[0].time > latest.time
+  const heading = !first ? "Payments" : first.name === "Today" && !filtered && latest && !newer ? "Earlier today" : first.name
 
   return (
     <Panel label="Payments">
@@ -48,8 +53,17 @@ export function Earlier({ business, latest, numbers, several }: { business: stri
         </div>
       </div>
       <div aria-busy={found.isPlaceholderData || undefined}>
-        <Days key={`${show} ${number}`} business={business} days={days} several={several} ready={found.isSuccess && !found.isPlaceholderData} />
-        {days.length === 0 && <p className="border-t border-line px-5 py-6 text-muted">{filtered ? "No payments like this." : "Nothing before that."}</p>}
+        <Days key={`${show} ${account} ${number}`} business={business} days={days} several={several} both={both} ready={found.isSuccess && !found.isPlaceholderData} />
+        {days.length === 0 && (
+          <div className="border-t border-line px-5 py-4">
+            <p className="py-1.5 text-muted">{filtered ? "No payments like this." : "Nothing before that."}</p>
+            {filtered && (
+              <button type="button" onClick={() => pick({ show: undefined, account: undefined, number: undefined })} className={link}>
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-x-5 border-t border-line px-5">
         {found.hasNextPage && (
@@ -73,12 +87,12 @@ export function Earlier({ business, latest, numbers, several }: { business: stri
 
 type OneDay = { name: string; payments: Payment[] }
 
-function Days({ business, days, several, ready }: { business: string; days: OneDay[]; several: boolean; ready: boolean }) {
+function Days({ business, days, several, both, ready }: { business: string; days: OneDay[]; several: boolean; both: boolean; ready: boolean }) {
   const drawn = useDrawn(ready)
   return days.map((day, i) => (
     <div key={day.name} data-newest={(drawn && i === 0) || undefined}>
       {i > 0 && <h3 className="border-t border-line px-5 pt-4 pb-1.5 text-[13px] font-medium text-muted">{day.name}</h3>}
-      <Rows business={business} payments={day.payments} named={several} />
+      <Rows business={business} payments={day.payments} named={several} both={both} />
     </div>
   ))
 }

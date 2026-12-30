@@ -623,6 +623,7 @@ paths:
       operationId: getTotals
       summary: What came in today or lately, in Kenyan time, beside the time before
       parameters:
+        - { $ref: "#/components/parameters/account" }
         - name: period
           in: query
           description: |
@@ -666,6 +667,7 @@ paths:
       summary: Payments, newest first, 25 at a time
       parameters:
         - { $ref: "#/components/parameters/show" }
+        - { $ref: "#/components/parameters/account" }
         - { $ref: "#/components/parameters/number" }
         - name: before
           in: query
@@ -689,6 +691,7 @@ paths:
       description: A cell that a spreadsheet could run as a formula starts with an apostrophe.
       parameters:
         - { $ref: "#/components/parameters/show" }
+        - { $ref: "#/components/parameters/account" }
         - { $ref: "#/components/parameters/number" }
         - name: day
           in: query
@@ -782,7 +785,8 @@ paths:
                 name: { type: string }
                 every_number: { type: boolean, description: Also numbers that are added later. }
                 numbers: { type: array, items: { type: string }, description: "Ids, if not every number." }
-                money_out: { type: boolean, description: "If not, only money that came in." }
+                account: { enum: ["", mpesa, till], description: "Only this account. Empty or left out for both." }
+                money_out: { type: boolean, description: "Also everything that is not a payment received: sent, paid, withdrawn, deposited, reversed and settled." }
                 balances: { type: boolean, description: "If not, balances are left out." }
                 current: { type: string, description: Your password. }
       responses:
@@ -830,7 +834,8 @@ paths:
                 url: { type: string }
                 every_number: { type: boolean, description: Also numbers that are added later. }
                 numbers: { type: array, items: { type: string }, description: "Ids, if not every number." }
-                money_out: { type: boolean, description: "If not, only money that came in." }
+                account: { enum: ["", mpesa, till], description: "Only this account. Empty or left out for both." }
+                money_out: { type: boolean, description: "Also everything that is not a payment received: sent, paid, withdrawn, deposited, reversed and settled." }
                 balances: { type: boolean, description: "If not, balances are left out." }
                 current: { type: string, description: Your password. }
       responses:
@@ -879,7 +884,8 @@ paths:
                 url: { type: string }
                 every_number: { type: boolean, description: Also numbers that are added later. }
                 numbers: { type: array, items: { type: string }, description: "Ids, if not every number." }
-                money_out: { type: boolean, description: "If not, only money that came in." }
+                account: { enum: ["", mpesa, till], description: "Only this account. Empty or left out for both." }
+                money_out: { type: boolean, description: "Also everything that is not a payment received: sent, paid, withdrawn, deposited, reversed and settled." }
                 balances: { type: boolean, description: "If not, balances are left out." }
                 current: { type: string, description: Your password. }
       responses:
@@ -1021,8 +1027,9 @@ paths:
         - { name: after, in: query, schema: { type: integer, minimum: 0 }, description: "Only payments with a higher seq, oldest first. Start with 0, then pass `next`." }
         - { name: before, in: query, schema: { type: integer, minimum: 1 }, description: "Only payments with a lower seq, newest first. Pass `next` for the page after this one. Not together with after." }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 }, description: "How many at most." }
-        - { name: ref, in: query, schema: { type: string }, description: "Only this M-PESA code. A transfer between two of your own numbers has two payments with one code." }
+        - { name: ref, in: query, schema: { type: string }, description: "Only this M-PESA code. A transfer between two of your own numbers, or from your till to your M-PESA, has two payments with one code." }
         - { name: number, in: query, schema: { type: string }, description: "Only this number, by its id." }
+        - { name: account, in: query, schema: { type: string }, description: "Only this account, mpesa or till." }
         - { name: direction, in: query, schema: { type: string }, description: "Only this kind, like received." }
         - { name: from, in: query, schema: { type: string }, description: "From this time on: 2026-12-29 (in Kenya) or 2026-12-29T14:03:00+03:00." }
         - { name: to, in: query, schema: { type: string }, description: "Before this time. A day given here is not included." }
@@ -1078,8 +1085,9 @@ components:
     show:
       name: show
       in: query
-      description: Only money that came in, or that went out.
-      schema: { enum: [in, out] }
+      description: Only money that came in, that went out, or that only moved, like a deposit or a settlement.
+      schema: { enum: [in, out, moved] }
+    account: { name: account, in: query, description: "Only this account, mpesa or till.", schema: { type: string } }
     number: { name: number, in: query, description: Only this number., schema: { type: string } }
   securitySchemes:
     session:
@@ -1159,7 +1167,7 @@ components:
         role: { enum: [owner, manager, viewer] }
     Business:
       type: object
-      required: [id, name, color, logo, numbers, received]
+      required: [id, name, color, logo, numbers, received, till]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1167,7 +1175,8 @@ components:
         color: { type: string, description: "Like #007a2c. Empty for PesaCast's own." }
         logo: { type: string, description: The version of its logo. Empty if it has none. }
         numbers: { type: integer, description: How many it has. }
-        received: { type: integer, description: "What came in today, in cents." }
+        received: { type: integer, description: "What came in to M-PESA today, in cents." }
+        till: { type: integer, description: "What came in to tills today, in cents." }
     NumberName:
       type: object
       required: [id, name]
@@ -1205,7 +1214,7 @@ components:
     Payment:
       description: Money is in whole cents.
       type: object
-      required: [id, ref, time, direction, currency, amount, party, number]
+      required: [id, ref, time, direction, account, currency, amount, party, number]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1213,7 +1222,8 @@ components:
         time: { type: string, format: date-time }
         direction:
           type: string
-          description: received, sent, paid, withdrawn, airtime, fuliza, or a new one. Only received is money in.
+          description: received, sent, paid, withdrawn, airtime, fuliza, deposited, reversed, settlement_in, settlement_out, or a new one. Only received is money from someone else.
+        account: { type: string, description: "mpesa, till, or a new one." }
         currency: { type: string }
         amount: { type: integer }
         party: { type: string, description: Who it came from or went to. }
@@ -1232,27 +1242,39 @@ components:
     Totals:
       description: Money is in whole cents.
       type: object
-      required: [received, count, sums, before, before_so_far, numbers]
+      required: [accounts, account, received, sums, before, before_so_far, numbers]
       additionalProperties: false
       properties:
         latest:
           description: The newest payment that came in, on any day.
           $ref: "#/components/schemas/Payment"
+        accounts:
+          description: What each account received, a till first. They are never added, because money can go from one to the other.
+          type: array
+          items:
+            type: object
+            required: [account, received, count]
+            additionalProperties: false
+            properties:
+              account: { type: string }
+              received: { type: integer }
+              count: { type: integer }
+        account: { type: string, description: "The one that received, sums, before and before_so_far are about." }
         received: { type: integer }
-        count: { type: integer }
         sums: { type: array, items: { type: integer }, description: What came in during each hour or day. }
         before: { type: array, items: { type: integer }, description: The same for the time before. }
         before_so_far: { type: integer, description: "Of before, up to the same moment." }
         numbers:
-          description: What each number received, most first.
+          description: What each number received in each account, most first.
           type: array
           items:
             type: object
-            required: [id, name, received]
+            required: [id, name, account, received]
             additionalProperties: false
             properties:
               id: { type: string }
               name: { type: string }
+              account: { type: string }
               received: { type: integer }
     Connection:
       type: object
@@ -1321,6 +1343,7 @@ components:
         end: { type: string, description: "The key's last characters." }
         every_number: { type: boolean }
         numbers: { type: array, items: { type: string }, description: "Ids, if not every number." }
+        account: { enum: [mpesa, till], description: Left out if it gets both. }
         money_out: { type: boolean }
         balances: { type: boolean }
         created_at: { type: string, format: date-time }
@@ -1352,6 +1375,7 @@ components:
         url: { type: string }
         every_number: { type: boolean }
         numbers: { type: array, items: { type: string }, description: "Ids, if not every number." }
+        account: { enum: [mpesa, till], description: Left out if it gets both. }
         money_out: { type: boolean }
         balances: { type: boolean }
         paused:
@@ -1394,7 +1418,7 @@ components:
     PublicPayment:
       description: The same as a transaction in a webhook. Money is in shillings.
       type: object
-      required: [id, seq, ref, time, type, direction, currency, amount, from, number]
+      required: [id, seq, ref, time, type, direction, account, currency, amount, from, number]
       properties:
         id: { type: string }
         seq: { type: integer, description: Grows with each payment that a business gets. There can be gaps. }
@@ -1403,7 +1427,8 @@ components:
         type: { type: string, examples: [mpesa_txn] }
         direction:
           type: string
-          description: "received, sent, paid, withdrawn, airtime, fuliza, or a new one. Only received is money in."
+          description: "received, sent, paid, withdrawn, airtime, fuliza, deposited, reversed, settlement_in, settlement_out, or a new one. Only received is money from someone else."
+        account: { type: string, description: "mpesa, till, or a new one." }
         currency: { type: string }
         amount: { type: number, examples: [1200.50] }
         from: { type: string, description: "Who it came from or went to. Can be empty." }
@@ -1431,4 +1456,4 @@ components:
             [after_too_high, already_set_up, bad_request, busy, confirm, failed, fixed, invalid, link_ended, no_key, no_secret,
              not_allowed, not_found, other_site, signed_out, slow_down, wrong_password]
         message: { type: string, description: Can be shown as it is. }
-        field: { enum: [name, email, password, current, phone, address, url, numbers, color, logo, automatic], description: What to correct. }
+        field: { enum: [name, email, password, current, phone, address, url, numbers, account, color, logo, automatic], description: What to correct. }

@@ -11,6 +11,7 @@ import (
 type Transaction struct {
 	Type      string       `json:"type"`
 	Direction string       `json:"direction"`
+	Account   string       `json:"account"`
 	Amount    json.Number  `json:"amount"`
 	Currency  string       `json:"currency"`
 	From      string       `json:"from"`
@@ -21,7 +22,7 @@ type Transaction struct {
 }
 
 func (p Payment) Transaction() Transaction {
-	t := Transaction{Type: p.Type, Direction: p.Direction, Amount: Shillings(p.Amount), Currency: p.Currency, From: p.Party, Ref: p.Ref, Time: Stamp(p.Time)}
+	t := Transaction{Type: p.Type, Direction: p.Direction, Account: p.Account, Amount: Shillings(p.Amount), Currency: p.Currency, From: p.Party, Ref: p.Ref, Time: Stamp(p.Time)}
 	if p.Balance != nil {
 		n := Shillings(*p.Balance)
 		t.Balance = &n

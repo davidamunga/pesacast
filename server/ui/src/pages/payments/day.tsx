@@ -1,9 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useState } from "react"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 import type { Totals } from "../../api"
 import { Panel } from "../../components/frame"
 import { Segments } from "../../components/ui/segments"
-import { count, daysAgo, money, time, weekdayName } from "../../format"
+import { accountName, count, daysAgo, money, time, weekdayName } from "../../format"
 import { totals, type Period } from "../../payments"
 
 const hourName = (h: number) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`
@@ -12,36 +12,53 @@ const periods = [["today", "Today"], ["week", "7 days"], ["month", "30 days"]] a
 
 type Bar = { name: string; label?: string; now?: boolean; sum: number; before: number }
 
-/** What came in today or lately, against the time before, and by number. */
+/** What came in today or lately, against the time before, and by number. Each account has a chart of its own. */
 export function Day({ business, stale, several }: { business: string; stale: boolean; several: boolean }) {
-  const [period, pick] = useState<Period>("today")
-  const { data: day, dataUpdatedAt: at, error, isPlaceholderData } = useQuery({ ...totals(business, period), placeholderData: keepPreviousData })
+  const { period = "today", account } = useSearch({ from: "/b/$business" })
+  const go = useNavigate({ from: "/b/$business" })
+  const { data: day, error, isPlaceholderData } = useQuery({ ...totals(business, period, account), placeholderData: keepPreviousData })
+  const accounts = account ? [account] : day?.accounts.length ? day.accounts.map((a) => a.account) : day ? [day.account] : []
   return (
     <Panel label="Received over time">
-      <div className="grid gap-5 px-5 pt-4 pb-5">
-        <div>
-          <Segments label="Period" items={periods} value={period} onPick={pick} />
-        </div>
-        {error && isPlaceholderData ? <p role="alert">This could not be shown. Try again in a moment.</p> : day && <Chart day={day} at={at} stale={stale} />}
+      <div className="px-5 pt-4 pb-5">
+        <Segments label="Period" items={periods} value={period} onPick={(v) => void go({ search: (old) => ({ ...old, period: v === "today" ? undefined : v }), replace: true, resetScroll: false })} />
+        {error && isPlaceholderData && <p role="alert" className="pt-5">This could not be shown. Try again in a moment.</p>}
       </div>
-      {several && day && day.numbers.length > 0 && (
-        <ul aria-label="By number">
-          {day.numbers.map((n) => (
+      {!(error && isPlaceholderData) &&
+        accounts.map((one, i) => (
+          // The first answer is already about one of them.
+          <Account key={one} business={business} period={period} account={!account && one === day?.account ? undefined : one} stale={stale} several={several} named={accounts.length > 1 || !!account || one === "till"} line={i > 0} />
+        ))}
+    </Panel>
+  )
+}
+
+function Account({ business, period, account, stale, several, named, line }: { business: string; period: Period; account?: string; stale: boolean; several: boolean; named: boolean; line: boolean }) {
+  const { data: day, dataUpdatedAt: at, error, isPlaceholderData } = useQuery({ ...totals(business, period, account), placeholderData: keepPreviousData })
+  const by = day?.numbers.filter((n) => n.account === day.account) ?? []
+  return (
+    <div className={line ? "border-t border-line pt-5" : ""}>
+      <div className="grid gap-5 px-5 pb-5">
+        {error && (isPlaceholderData || !day) ? <p role="alert">This could not be shown. Try again in a moment.</p> : day ? <Chart day={day} at={at} stale={stale} name={named ? accountName(day.account) : undefined} /> : <div role="status" aria-label="Loading" className="wait bone h-56" />}
+      </div>
+      {several && day && by.length > 0 && (
+        <ul aria-label={named ? `${accountName(day.account)} by number` : "By number"}>
+          {by.map((n) => (
             <li key={n.id} className="flex min-h-12 items-center gap-3.5 border-t border-line px-5 py-2">
               <span className="min-w-0 flex-1 wrap-anywhere">{n.name}</span>
               <span aria-hidden className="hidden h-1.5 w-[150px] flex-none overflow-hidden rounded-full bg-track sm:block">
-                <span className="block h-full rounded-full bg-bar" style={{ width: `${(n.received / Math.max(...day.numbers.map((m) => m.received), 1)) * 100}%` }} />
+                <span className="block h-full rounded-full bg-bar" style={{ width: `${(n.received / Math.max(...by.map((m) => m.received), 1)) * 100}%` }} />
               </span>
               <span className="min-w-16 text-right font-semibold">{money(n.received)}</span>
             </li>
           ))}
         </ul>
       )}
-    </Panel>
+    </div>
   )
 }
 
-function Chart({ day, at, stale }: { day: Totals; at: number; stale: boolean }) {
+function Chart({ day, at, stale, name }: { day: Totals; at: number; stale: boolean; name?: string }) {
   // The answer says which period it is, so the old one stays right until the new one is here.
   const days = day.sums.length === 24 ? 0 : day.sums.length
   const bars = days ? byDay(day, at) : byHour(day, at)
@@ -52,10 +69,10 @@ function Chart({ day, at, stale }: { day: Totals; at: number; stale: boolean }) 
   const gap = days > 7 ? "gap-0.5 sm:gap-1" : "gap-1 sm:gap-2.5"
   return (
     <>
-      <div aria-live="polite">
-        <h2 className="text-xl leading-[1.3] font-semibold tracking-[-0.02em]">KES {money(day.received)}</h2>
+      <div aria-live="polite" aria-atomic>
+        <h2 className="text-xl leading-[1.3] font-semibold tracking-[-0.02em]">{name && `${name} · `}KES {money(day.received)}</h2>
         <p className="text-[13px] text-muted">
-          {count(day.count, "payment")}
+          {count(day.accounts.find((a) => a.account === day.account)?.count ?? 0, "payment")}
           {stale ? `, up to ${time(at)}` : compared(day, days ? last : `this time ${last}`)}
         </p>
       </div>
@@ -80,7 +97,7 @@ function Chart({ day, at, stale }: { day: Totals; at: number; stale: boolean }) 
                 </span>
               ))}
             </div>
-            <ol aria-label={days ? "Received each day" : "Received each hour"} className={`relative flex h-[120px] ${gap}`}>
+            <ol aria-label={`${name ? `${name}: r` : "R"}eceived each ${days ? "day" : "hour"}`} className={`relative flex h-[120px] ${gap}`}>
               {bars.map((b) => (
                 <li key={b.name} className="relative flex min-w-0 flex-1 items-end">
                   <span className="sr-only">

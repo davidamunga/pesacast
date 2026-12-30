@@ -26,7 +26,7 @@ type Server = {
   start: () => Promise<void>
 }
 
-export type Sent = { ref: string; amount: number; from?: string; direction?: string; at?: Date; balance?: number }
+export type Sent = { ref: string; amount: number; from?: string; direction?: string; account?: string; at?: Date; balance?: number }
 export type Phone = { test: () => Promise<void>; send: (...payments: Sent[]) => Promise<void> }
 
 export const business = "Baraka Hardware"

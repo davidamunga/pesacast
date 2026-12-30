@@ -1,11 +1,12 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
-import { useNavigate, useRouterState } from "@tanstack/react-router"
+import { useNavigate, useRouterState, useSearch as useChosen } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import type { Business } from "../../api"
 import { Caution, Panel } from "../../components/frame"
 import { Again } from "../../components/icons"
 import { Title } from "../../components/page"
 import { SearchBox } from "../../components/ui/search-box"
+import { Segments } from "../../components/ui/segments"
 import { list, numbers, totals, useDrawn, useLive } from "../../payments"
 import { StoppedWebhooks } from "../integrations/stopped"
 import { Trouble } from "../states"
@@ -15,8 +16,10 @@ import { First } from "./first"
 import { Found } from "./found"
 import { Latest } from "./latest"
 
-export type { Filter } from "../../payments"
-export { isFilter } from "./earlier"
+export type { Chosen } from "../../payments"
+export { isChosen } from "./earlier"
+
+const accounts = [["both", "Both"], ["till", "Till"], ["mpesa", "M-PESA"]] as const
 
 export function Payments({ business }: { business: Business }) {
   const connected = useLive(business.id)
@@ -24,6 +27,8 @@ export function Payments({ business }: { business: Business }) {
   const day = useQuery(totals(business.id, "today"))
   const till = useQuery(numbers(business.id))
   const [typed, type, asked] = useSearch()
+  const { account } = useChosen({ from: "/b/$business" })
+  const go = useNavigate({ from: "/b/$business" })
 
   const page = newest.data?.pages[0]
   const ready = page && day.data && till.data
@@ -64,7 +69,8 @@ export function Payments({ business }: { business: Business }) {
     )
   }
 
-  const several = till.data.length > 1 || day.data.numbers.length > 1
+  const several = till.data.length > 1 || new Set(day.data.numbers.map((n) => n.id)).size > 1
+  const both = day.data.accounts.length > 1 || new Set(page.payments.map((p) => p.account)).size > 1
   return (
     <main data-drawn={drawn || undefined} className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <Title unseen>Payments</Title>
@@ -76,7 +82,13 @@ export function Payments({ business }: { business: Business }) {
         <>
           <StoppedWebhooks business={business.id} />
           <Latest business={business.id} day={day.data} upTo={connected ? undefined : day.dataUpdatedAt} />
-          <Earlier business={business.id} latest={day.data.latest} numbers={till.data} several={several} />
+          {/* It is about everything below it. */}
+          {(both || account) && (
+            <div>
+              <Segments label="Account" items={accounts} value={account ?? "both"} onPick={(v) => void go({ search: (old) => ({ ...old, account: v === "both" ? undefined : v }), replace: true, resetScroll: false })} />
+            </div>
+          )}
+          <Earlier business={business.id} latest={day.data.latest} numbers={till.data} several={several} both={both} />
           <Day business={business.id} stale={!connected} several={several} />
         </>
       )}

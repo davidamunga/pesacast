@@ -36,7 +36,7 @@ test("goes from an empty business to its first payments without a reload", async
 
   await phone.send({ ref: "TLT8M3C7RL", amount: 1000.5, from: "Peter Kamau" })
   await expect(latest(page)).toContainText("KES 1,000.50")
-  await expect(latest(page)).toContainText("Received todayKES 1,250.502 payments")
+  await expect(latest(page)).toContainText("Received todayM-PESAKES 1,250.502 payments")
   await expect(listed(page)).toContainText("Esther Nyambura")
   await expect(listed(page)).not.toContainText("Peter Kamau")
 
@@ -49,6 +49,78 @@ test("goes from an empty business to its first payments without a reload", async
   await expect.poll(washed).toBe(true)
 })
 
+test("keeps a till and M-PESA apart", async ({ page, server }) => {
+  const till = { account: "till", at: minutes(3) }
+  await server.addNumber("Moi Avenue").send(
+    { ref: "TLT8K2M4QA", amount: 1200, from: "Grace Achieng", ...till },
+    { ref: "TLT8K2M4QB", amount: 1200, from: "MAMA NJERI STORES", direction: "settlement_in", ...till },
+    { ref: "TLT8K2M4QB", amount: 1200, from: "Head office", direction: "settlement_out", ...till },
+    { ref: "TLT8K1X9PD", amount: 350, from: "Brian Otieno", at: minutes(5) },
+    { ref: "TLT8K1X9PE", amount: 500, from: "Agent Moi Avenue", direction: "deposited", at: minutes(6) },
+  )
+  await enter(page, server.url)
+  await expect(latest(page)).toContainText("TillKES 1,2001 payment")
+  await expect(latest(page)).toContainText("M-PESAKES 3501 payment")
+  await expect(latest(page)).toContainText("M-PESA can include money you took out of the till.")
+  const rows = listed(page).getByRole("listitem")
+  await expect(rows).toHaveCount(4)
+  await expect(rows.filter({ hasText: "Settled to head office · Till" })).toContainText("−1,200")
+  await expect(rows.filter({ hasText: "Settlement in · Till" })).toContainText("+1,200")
+  await expect(rows.filter({ hasText: "Cash deposited · M-PESA" })).toContainText("+500")
+  await look(page, "payments-two-accounts")
+
+  // One choice is about the list and the charts, and both charts say what they are about.
+  const over = page.getByRole("region", { name: "Received over time" })
+  const charts = over.getByRole("heading", { level: 2 })
+  await expect(charts).toHaveText(["Till · KES 1,200", "M-PESA · KES 350"])
+  await over.getByRole("radio", { name: "7 days" }).click()
+  await expect(over.getByRole("list", { name: "Till: received each day" })).toBeVisible()
+  const account = page.getByRole("radiogroup", { name: "Account" })
+  await account.getByRole("radio", { name: "M-PESA" }).click()
+  await expect(charts).toHaveText(["M-PESA · KES 350"])
+  await expect(rows).toHaveCount(2)
+
+  const show = page.getByRole("radiogroup", { name: "Show" })
+  await show.getByRole("radio", { name: "Out" }).click()
+  await expect(listed(page)).toContainText("No payments like this.")
+  await page.getByRole("button", { name: "Clear filters" }).click()
+  await expect(charts).toHaveCount(2)
+  await show.getByRole("radio", { name: "Moved" }).click()
+  await expect(rows).toHaveCount(3)
+  await account.getByRole("radio", { name: "Till", exact: true }).click()
+  await expect(rows).toHaveCount(2)
+  await rows.filter({ hasText: "Settled to head office" }).click()
+  await title(page, "KES 1,200")
+  await expect(page.getByText("Not counted as received. Customers had already paid this money.")).toBeVisible()
+  await expect(page.getByRole("definition").filter({ hasText: "Till" })).toBeVisible()
+  await look(page, "payment-settlement")
+  await page.goBack()
+  await expect(rows).toHaveCount(2)
+  await expect(over.getByRole("radio", { name: "7 days" })).toBeChecked() // what was chosen is still there
+
+  await search(page).fill("TLT8K2M4QA")
+  await expect(page.getByRole("heading", { name: "Message received" })).toBeVisible()
+  await expect(page.getByRole("definition").filter({ hasText: "Till" })).toBeVisible()
+})
+
+test("keeps large amounts whole on a narrow phone", async ({ page, server }) => {
+  const large = 1_234_567.5
+  await server.addNumber("Kimathi Street").send({ ref: "TLT8K2M4QC", amount: large, from: "Grace Achieng", account: "till" }, { ref: "TLT8K2M4QD", amount: 640, from: "Brian Otieno", at: minutes(5) })
+  await server.addNumber("Moi Avenue").send({ ref: "TLT8K2M4QE", amount: 90, from: "Faith Wanjiku", at: minutes(9) })
+  await enter(page, server.url)
+  await expect(latest(page)).toContainText("1,234,567.50")
+  await page.setViewportSize({ width: 320, height: 700 })
+  const lines = (text: string) => page.getByRole("main").getByText(text, { exact: true }).evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))))
+  expect(new Set(await lines("1,234,567.50"))).toEqual(new Set([1]))
+  if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/payments-large-${test.info().project.name}.png`, fullPage: true })
+  await page.getByRole("link", { name: "Numbers" }).click()
+  const row = page.getByRole("list", { name: "Numbers" }).getByRole("listitem")
+  await expect(row.first()).toContainText("Till 1,234,567.50")
+  await expect(row.last()).toContainText("M-PESA 90") // named, because another number has a till
+  for (const box of [await row.first().boundingBox(), await row.last().boundingBox()]) expect(box!.height).toBeLessThan(200)
+  await look(page, "numbers-large")
+})
+
 test("shows, filters and opens payments", async ({ page, server }) => {
   const till = server.addNumber("Kimathi Street till")
   await till.send(...some, { ref: "TLL0000001", amount: 900, from: "Last Week", at: new Date(Date.now() - 7 * 86_400_000 - 60_000) })
@@ -56,7 +128,7 @@ test("shows, filters and opens payments", async ({ page, server }) => {
   await enter(page, server.url)
   await title(page, "Payments")
   await expect(latest(page)).toContainText("Grace Achieng")
-  const total = await latest(page).getByRole("paragraph").first().textContent()
+  const total = await latest(page).getByRole("definition").first().textContent()
   expect(total).toMatch(/^KES [\d,.]+$/)
   const kenya = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Nairobi", hour: "numeric", minute: "2-digit" }).format(some[0]!.at)
   await expect(latest(page)).toContainText(kenya)
@@ -96,7 +168,7 @@ test("searches", async ({ page, server }) => {
   await title(page, "Payments")
 
   await search(page).fill("tlt8j7r2we ")
-  await expect(page.getByRole("heading", { name: "M-PESA message received" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Message received" })).toBeVisible()
   await expect(page.getByText("KES 3,200.50")).toBeVisible()
   await expect(page).not.toHaveURL(/tlt8/i) // what people search for stays out of the address
   await look(page, "search-code")
@@ -108,7 +180,7 @@ test("searches", async ({ page, server }) => {
 
   await search(page).fill("TLT8H9C3VK") // money that went out was not received
   await expect(page.getByRole("heading", { name: "1 payment" })).toBeVisible()
-  await expect(page.getByText("M-PESA message received")).toHaveCount(0)
+  await expect(page.getByText("Message received")).toHaveCount(0)
 
   await search(page).fill("wholesalers mwangaza")
   await expect(page.getByRole("listitem")).toHaveCount(1)
@@ -122,7 +194,7 @@ test("searches", async ({ page, server }) => {
   await expect(page.getByText("TLT8K9Z1AB hasn’t arrived.")).toBeVisible()
   await look(page, "search-none")
   await till.send({ ref: "TLT8K9Z1AB", amount: 75 }) // the customer waits at the counter
-  await expect(page.getByRole("heading", { name: "M-PESA message received" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Message received" })).toBeVisible()
 
   await search(page).fill("nobody <b>")
   await expect(page.getByText("Nothing matches “nobody <b>”.")).toBeVisible()

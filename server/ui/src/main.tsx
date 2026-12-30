@@ -15,7 +15,7 @@ import { Numbers } from "./pages/numbers"
 import { AddNumber, ConnectPhone, EditNumber, RemoveNumber } from "./pages/numbers/change"
 import { OneNumber } from "./pages/numbers/one"
 import { OnePayment } from "./pages/payment"
-import { isFilter, Payments, type Filter } from "./pages/payments"
+import { isChosen, Payments, type Chosen } from "./pages/payments"
 import { ChangeAddress, DownloadBackup, Settings } from "./pages/settings"
 import { FirstBusiness, Setup } from "./pages/setup"
 import { CantSignIn, Reset, SignIn } from "./pages/sign-in"
@@ -74,7 +74,7 @@ const router = createRouter({
     createRoute({
       getParentRoute: () => root,
       path: "/b/$business",
-      validateSearch: (search): Filter => (isFilter(search) ? search : {}),
+      validateSearch: (search): Chosen => (isChosen(search) ? search : {}),
       component: () => <Inside>{({ business }) => <Payments key={business.id} business={business} />}</Inside>,
     }),
     page("/b/$business/payments/$payment", () => <Inside>{(h) => <OnePayment business={h.business} />}</Inside>),

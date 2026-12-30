@@ -56,6 +56,7 @@ type paymentOut struct {
 	Ref       string     `json:"ref"`
 	Time      time.Time  `json:"time"`
 	Direction string     `json:"direction"`
+	Account   string     `json:"account"`
 	Currency  string     `json:"currency"`
 	Amount    int64      `json:"amount"`
 	Party     string     `json:"party"`
@@ -65,7 +66,7 @@ type paymentOut struct {
 }
 
 func out(p store.StoredPayment) paymentOut {
-	return paymentOut{p.ID, p.Ref, p.Time, p.Direction, p.Currency, p.Amount, p.Party, p.Balance, p.Cost, numberName{p.NumberID, p.NumberName}}
+	return paymentOut{p.ID, p.Ref, p.Time, p.Direction, p.Account, p.Currency, p.Amount, p.Party, p.Balance, p.Cost, numberName{p.NumberID, p.NumberName}}
 }
 
 func outAll(all []store.StoredPayment) []paymentOut {
@@ -87,7 +88,7 @@ func cut(all []store.StoredPayment, limit int) paymentList {
 
 func (a *admin) filter(r *http.Request) store.Filter {
 	q := r.URL.Query()
-	return store.Filter{In: q.Get("show") == "in", Out: q.Get("show") == "out", NumberID: q.Get("number"), Before: q.Get("before")}
+	return store.Filter{In: q.Get("show") == "in", Out: q.Get("show") == "out", Moved: q.Get("show") == "moved", Account: q.Get("account"), NumberID: q.Get("number"), Before: q.Get("before")}
 }
 
 func (a *admin) payments(_ http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
@@ -120,18 +121,26 @@ func (a *admin) payment(_ http.ResponseWriter, r *http.Request, b store.Business
 }
 
 type totals struct {
-	Latest      *paymentOut   `json:"latest,omitempty"`
-	Received    int64         `json:"received"`
-	Count       int           `json:"count"`
-	Sums        []int64       `json:"sums"`
-	Before      []int64       `json:"before"`
-	BeforeSoFar int64         `json:"before_so_far"`
-	Numbers     []numberTotal `json:"numbers"`
+	Latest      *paymentOut    `json:"latest,omitempty"`
+	Accounts    []accountTotal `json:"accounts"`
+	Account     string         `json:"account"` // that the next four are about
+	Received    int64          `json:"received"`
+	Sums        []int64        `json:"sums"`
+	Before      []int64        `json:"before"`
+	BeforeSoFar int64          `json:"before_so_far"`
+	Numbers     []numberTotal  `json:"numbers"`
+}
+
+type accountTotal struct {
+	Account  string `json:"account"`
+	Received int64  `json:"received"`
+	Count    int    `json:"count"`
 }
 
 type numberTotal struct {
 	numberName
-	Received int64 `json:"received"`
+	Account  string `json:"account"`
+	Received int64  `json:"received"`
 }
 
 func (a *admin) startOfDay() (start, now time.Time) {
@@ -152,7 +161,7 @@ func (a *admin) totals(_ http.ResponseWriter, r *http.Request, b store.BusinessI
 	case "month":
 		period = store.Period{Start: start.Add(-29 * day), Step: day, Steps: 30, Back: 30 * day}
 	}
-	all, err := a.Store.Totals(r.Context(), b, period, now)
+	all, err := a.Store.Totals(r.Context(), b, r.URL.Query().Get("account"), period, now)
 	if err != nil {
 		return nil, err
 	}
@@ -160,12 +169,15 @@ func (a *admin) totals(_ http.ResponseWriter, r *http.Request, b store.BusinessI
 	if err != nil {
 		return nil, err
 	}
-	t := totals{Count: all.Count, Sums: all.Sums, Before: all.Before, BeforeSoFar: all.BeforeSoFar, Numbers: make([]numberTotal, len(all.Numbers))}
+	t := totals{Accounts: make([]accountTotal, len(all.Accounts)), Account: all.Account, Sums: all.Sums, Before: all.Before, BeforeSoFar: all.BeforeSoFar, Numbers: make([]numberTotal, len(all.Numbers))}
 	for _, amount := range all.Sums {
 		t.Received += amount
 	}
+	for i, one := range all.Accounts {
+		t.Accounts[i] = accountTotal{one.Account, one.Amount, one.Count}
+	}
 	for i, n := range all.Numbers {
-		t.Numbers[i] = numberTotal{numberName{n.ID, n.Name}, n.Amount}
+		t.Numbers[i] = numberTotal{numberName{n.ID, n.Name}, n.Account, n.Amount}
 	}
 	if len(latest) > 0 {
 		p := out(latest[0])
@@ -192,7 +204,7 @@ func (a *admin) export(w http.ResponseWriter, r *http.Request, b store.BusinessI
 	io.WriteString(w, "\uFEFF") // or Excel breaks names with accents
 	c := csv.NewWriter(w)
 	c.UseCRLF = true
-	c.Write([]string{"Date", "Time", "M-PESA code", "Name", "Type", "In", "Out", "Fee", "Balance", "Currency", "Number"})
+	c.Write([]string{"Date", "Time", "M-PESA code", "Name", "Type", "In", "Out", "Fee", "Balance", "Currency", "Number", "Account", "Moved"})
 	for {
 		control.SetWriteDeadline(time.Now().Add(writeTime))
 		for _, p := range page {
@@ -214,12 +226,36 @@ func (a *admin) export(w http.ResponseWriter, r *http.Request, b store.BusinessI
 
 func row(p store.StoredPayment) []string {
 	at := p.Time.In(payment.Nairobi)
-	in, out := money(&p.Amount), ""
-	if p.Direction != "received" {
-		in, out = out, in
+	var in, out, moved string
+	switch amount := money(&p.Amount); {
+	case p.Direction == payment.Received:
+		in = amount
+	case payment.Moved(p.Direction):
+		moved = amount // or adding up a column would count it twice
+	default:
+		out = amount
 	}
-	return []string{at.Format(time.DateOnly), at.Format(time.TimeOnly), harmless(p.Ref), harmless(p.Party), harmless(p.Direction),
-		in, out, money(p.Cost), money(p.Balance), harmless(p.Currency), harmless(p.NumberName)}
+	return []string{at.Format(time.DateOnly), at.Format(time.TimeOnly), harmless(p.Ref), harmless(p.Party), harmless(inWords(p.Direction)),
+		in, out, money(p.Cost), money(p.Balance), harmless(p.Currency), harmless(p.NumberName), harmless(inWords(p.Account)), moved}
+}
+
+// inWords is what the pages call it. Directions that were always one word stay as they were.
+func inWords(raw string) string {
+	switch raw {
+	case payment.Till:
+		return "Till"
+	case payment.MPESA:
+		return "M-PESA"
+	case "deposited":
+		return "cash deposited"
+	case "reversed":
+		return "payment reversed"
+	case "settlement_in":
+		return "settlement in"
+	case "settlement_out":
+		return "settled to head office"
+	}
+	return raw
 }
 
 func money(cents *int64) string {

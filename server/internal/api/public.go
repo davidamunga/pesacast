@@ -161,6 +161,8 @@ func readQuery(raw string) (q store.Query, limit int, err error) {
 			q.NumberID = v
 		case "direction":
 			q.Direction = v
+		case "account":
+			q.Account = strings.ToLower(v)
 		case "from", "to":
 			t, err := readTime(v)
 			if err != nil {
@@ -172,7 +174,7 @@ func readQuery(raw string) (q store.Query, limit int, err error) {
 				q.To = t
 			}
 		default:
-			return q, 0, badQuery("There is no such parameter. Use after, before, limit, ref, number, direction, from or to.")
+			return q, 0, badQuery("There is no such parameter. Use after, before, limit, ref, number, account, direction, from or to.")
 		}
 		if v == "" {
 			return q, 0, badQuery(name + " is empty. Leave it out instead.")

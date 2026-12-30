@@ -6,7 +6,7 @@ import { Caution, Panel } from "../../components/frame"
 import { Rings } from "../../components/icons"
 import { Title } from "../../components/page"
 import { ButtonLink } from "../../components/ui/button"
-import { money, time, who } from "../../format"
+import { kind, money, time, who } from "../../format"
 import { numbers as numbersOf } from "../../payments"
 
 /** From a new business to its first payment. */
@@ -31,7 +31,7 @@ export function First({ business, numbers, payment }: { business: Business; numb
               {who(payment)} · {time(payment.time)}
             </span>
             <span className="text-[13px] text-muted wrap-anywhere">
-              {payment.number.name} · {payment.ref}
+              {payment.number.name} · {payment.ref}{kind(payment)}
             </span>
           </Link>
         </Panel>

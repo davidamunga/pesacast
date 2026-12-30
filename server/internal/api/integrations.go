@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/davidamunga/pesacast/server/internal/deliver"
+	"github.com/davidamunga/pesacast/server/internal/payment"
 	"github.com/davidamunga/pesacast/server/internal/store"
 )
 
@@ -16,13 +17,14 @@ import (
 
 type access struct {
 	EveryNumber bool     `json:"every_number"`
-	Numbers     []string `json:"numbers"` // ids, if not every one
+	Numbers     []string `json:"numbers"`           // ids, if not every one
+	Account     string   `json:"account,omitempty"` // only this one
 	MoneyOut    bool     `json:"money_out"`
 	Balances    bool     `json:"balances"`
 }
 
 func accessOut(a store.Access) access {
-	return access{a.EveryNumber, append([]string{}, a.Numbers...), a.MoneyOut, a.Balances}
+	return access{a.EveryNumber, append([]string{}, a.Numbers...), a.Account, a.MoneyOut, a.Balances}
 }
 
 type key struct {
@@ -95,6 +97,7 @@ type accessForm struct {
 	Name        string
 	EveryNumber bool `json:"every_number"`
 	Numbers     []string
+	Account     string
 	MoneyOut    bool `json:"money_out"`
 	Balances    bool
 	Current     string
@@ -105,7 +108,10 @@ func (a *admin) readAccess(r *http.Request, b store.BusinessID, f *accessForm) (
 	if why := badName(f.Name); why != "" {
 		return store.Access{}, invalid("name", why)
 	}
-	out := store.Access{EveryNumber: f.EveryNumber, MoneyOut: f.MoneyOut, Balances: f.Balances}
+	if f.Account != "" && f.Account != payment.MPESA && f.Account != payment.Till {
+		return store.Access{}, invalid("account", "Choose the till, M-PESA or both.")
+	}
+	out := store.Access{EveryNumber: f.EveryNumber, Account: f.Account, MoneyOut: f.MoneyOut, Balances: f.Balances}
 	if f.EveryNumber {
 		return out, nil
 	}

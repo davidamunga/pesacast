@@ -499,7 +499,8 @@ type business struct {
 	Color    string           `json:"color"` // empty for PesaCast's own
 	Logo     string           `json:"logo"`  // which picture it is, or empty
 	Numbers  int              `json:"numbers"`
-	Received int64            `json:"received"` // today
+	Received int64            `json:"received"` // today, in M-PESA
+	Till     int64            `json:"till"`     // and in tills
 }
 
 func (a *admin) businesses(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -510,7 +511,7 @@ func (a *admin) businesses(_ http.ResponseWriter, r *http.Request) (any, error) 
 	}
 	out := make([]business, len(all)) // never null in JSON
 	for i, b := range all {
-		out[i] = business{b.ID, b.Name, b.Color, b.Logo, b.Numbers, b.Received}
+		out[i] = business{b.ID, b.Name, b.Color, b.Logo, b.Numbers, b.Received, b.Till}
 	}
 	return out, nil
 }

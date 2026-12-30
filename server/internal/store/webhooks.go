@@ -53,7 +53,7 @@ const selectWebhooks = `SELECT ` + selectSubscriber + `, w.url, w.paused, w.prob
 func scanWebhook(r scanner) (w Webhook, sealed string, err error) {
 	var created, next int64
 	var failing, delivered *int64
-	err = r.Scan(&w.ID, &w.Name, &w.EveryNumber, &w.MoneyOut, &w.Balances, &created, &w.URL, &w.Paused, &w.Problem, &w.Status, &w.Tries,
+	err = r.Scan(&w.ID, &w.Name, &w.EveryNumber, &w.Account, &w.MoneyOut, &w.Balances, &created, &w.URL, &w.Paused, &w.Problem, &w.Status, &w.Tries,
 		&failing, &next, &delivered, &sealed, &w.Waiting, &w.Failed)
 	w.Created = time.UnixMilli(created).UTC()
 	w.FailingSince, w.DeliveredAt = instant(failing), instant(delivered)
@@ -118,8 +118,8 @@ func (s *Store) ChangeWebhook(ctx context.Context, business BusinessID, id, name
 		if err := t.mustExist(oneWebhook, id, business); err != nil {
 			return err
 		}
-		if err := t.exec(`UPDATE subscribers SET name = ?, every_number = ?, money_out = ?, balances = ? WHERE id = ? AND business_id = ?`,
-			clean(name), a.EveryNumber, a.MoneyOut, a.Balances, id, business); err != nil {
+		if err := t.exec(`UPDATE subscribers SET name = ?, every_number = ?, account = ?, money_out = ?, balances = ? WHERE id = ? AND business_id = ?`,
+			clean(name), a.EveryNumber, clean(a.Account), a.MoneyOut, a.Balances, id, business); err != nil {
 			return err
 		}
 		if err := t.setNumbers(business, id, a); err != nil {
@@ -127,6 +127,11 @@ func (s *Store) ChangeWebhook(ctx context.Context, business BusinessID, id, name
 		}
 		if !a.MoneyOut {
 			if err := t.exec(leaveQueue+` AND direction <> ?)`, id, business, received); err != nil {
+				return err
+			}
+		}
+		if a.Account != "" {
+			if err := t.exec(leaveQueue+` AND account <> ?)`, id, business, clean(a.Account)); err != nil {
 				return err
 			}
 		}
@@ -192,6 +197,7 @@ func (t tx) queue(business BusinessID, numberID, paymentID, direction string) er
 	query := `INSERT INTO deliveries (business_id, webhook_id, payment_id, seq, state)
 		SELECT p.business_id, s.id, p.id, p.seq, 'waiting' FROM payments p JOIN subscribers s ON s.business_id = p.business_id
 		WHERE p.id = ? AND p.business_id = ? AND s.kind = ?
+		AND s.account IN ('', p.account)
 		AND (s.every_number = ? OR EXISTS (SELECT 1 FROM subscriber_numbers n WHERE n.subscriber_id = s.id AND n.number_id = ?))`
 	args := []any{paymentID, business, kindWebhook, true, numberID}
 	if direction != received {
@@ -372,6 +378,7 @@ func (s *Store) SendAgain(ctx context.Context, business BusinessID, webhook, pay
 		// What it gets may have changed since it got this one.
 		if err := t.mustExist(`SELECT 1 FROM deliveries d JOIN payments p ON p.id = d.payment_id JOIN subscribers s ON s.id = d.webhook_id
 			WHERE d.webhook_id = ? AND d.payment_id = ? AND d.business_id = ? AND (s.money_out = ? OR p.direction = ?)
+			AND s.account IN ('', p.account)
 			AND (s.every_number = ? OR p.number_id IN (SELECT number_id FROM subscriber_numbers WHERE subscriber_id = ?))`,
 			webhook, paymentID, business, true, received, true, webhook); err != nil {
 			return err

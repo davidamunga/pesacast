@@ -4,8 +4,10 @@ Shared vocabulary. Use these terms exactly in code, docs and commits.
 
 | Term | Meaning |
 |---|---|
-| **Transaction** | A parsed M-PESA SMS (`MpesaTransaction`): type, direction, amount, currency, from, ref, time, balance, optional transaction cost. Identity is `(ref, time)`. |
-| **Direction** | One of `received`, `sent`, `paid`, `withdrawn`, `airtime`, `fuliza`. |
+| **Transaction** | A parsed M-PESA SMS (`MpesaTransaction`): type, direction, amount, currency, from, ref, time, balance, optional transaction cost. Identity is `(ref, time)`, and for a till `(ref, time, direction)`. |
+| **Direction** | One of `received`, `sent`, `paid`, `withdrawn`, `airtime`, `fuliza`, `deposited`, `reversed`, `settlement_in`, `settlement_out`. Only `received` is money from someone else, and only it is counted. |
+| **Account** | What a message is about: `mpesa`, the person's own M-PESA, or `till`, a Lipa na M-PESA Buy Goods till. One phone can get both. Their totals are never added. See ADR-0036. |
+| **Settlement** | A till's money on its way to a head office. M-PESA sends two messages for it, and each is an entry of its own. |
 | **Mirror / mirroring** | Relaying transactions from the phone to the desktop. Toggled by the user on Android (`mirroringEnabled`). |
 | **Transport** | A way to carry transactions from phone to desktop. Currently **BLE** and **WiFi**. Transports are independent and may run at once. |
 | **Mirror service** | The Android foreground service (`MirrorService`) that keeps transports alive in the background. |
@@ -22,9 +24,9 @@ Shared vocabulary. Use these terms exactly in code, docs and commits.
 | **Ingest** | The desktop pipeline every transaction passes through: parse, dedupe, notify, emit, broadcast. |
 | **Server** | The self-hosted part of PesaCast, in `server/`. Called "PesaCast" or "your PesaCast server" in anything people read. Not the same as a receiver, which someone else wrote. See ADR-0018. |
 | **Business** | On the server: the owner of numbers, payments, subscribers and people. Every record belongs to exactly one. |
-| **Number** | On the server: one M-PESA number or till, fed by one phone. |
+| **Number** | On the server: one phone and what it gets messages about: an M-PESA number, a till, or both. |
 | **Payment** | A transaction as stored on the server. Identity is `(business, ref, time, direction)`. |
-| **Subscriber** | On the server: a phone, computer, webhook or API key that gets a business's payments, limited to the numbers it was given. |
+| **Subscriber** | On the server: a phone, computer, webhook or API key that gets a business's payments, limited to the numbers, and if wanted the account, it was given. |
 | **Webhook** | On the server: an address of someone else's software that is sent each payment. Unlike the *phone webhook*, which the phone sends by itself. |
 | **API key** | On the server: lets a script read a business's payments under `/v1`, limited to what the owner chose. |
 | **Delivery** | On the server: one payment going to one subscriber, with its attempts and result. |

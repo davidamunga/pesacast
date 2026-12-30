@@ -19,13 +19,33 @@ import (
 type Payment struct {
 	Ref       string
 	Time      time.Time
-	Direction string // received, sent, paid, withdrawn, airtime, fuliza, or one we do not know yet
+	Direction string // received, or one of the many that are not a payment to the owner. New ones come
+	Account   string // MPESA, Till, or one we do not know yet
 	Type      string
 	Currency  string
 	Amount    int64
 	Party     string
 	Balance   *int64
 	Cost      *int64
+}
+
+// The accounts that a payment can be about (ADR-0036).
+const (
+	MPESA = "mpesa"
+	Till  = "till"
+)
+
+// Received is the only direction that is money from someone else.
+const Received = "received"
+
+// Moved says whether it is the owner's own money that went from one place to another, or came back.
+// It is neither income nor spending.
+func Moved(direction string) bool {
+	switch direction {
+	case "deposited", "reversed", "settlement_in", "settlement_out":
+		return true
+	}
+	return false
 }
 
 // Message is one request.
@@ -97,6 +117,7 @@ func readOne(item json.RawMessage) (Payment, string) {
 	var t struct {
 		Type      string
 		Direction string
+		Account   string
 		Amount    *float64
 		Currency  string
 		From      string
@@ -111,6 +132,7 @@ func readOne(item json.RawMessage) (Payment, string) {
 	p := Payment{
 		Ref:       strings.TrimSpace(t.Ref),
 		Direction: strings.TrimSpace(t.Direction),
+		Account:   strings.TrimSpace(t.Account),
 		Type:      t.Type,
 		Currency:  t.Currency,
 		Party:     strings.TrimSpace(t.From),
@@ -120,6 +142,9 @@ func readOne(item json.RawMessage) (Payment, string) {
 	}
 	if p.Currency == "" {
 		p.Currency = "KES"
+	}
+	if !plain(p.Account, maxDirection) {
+		p.Account = MPESA // apps before 0.13 do not say
 	}
 	if !plain(p.Ref, maxRef) {
 		return Payment{}, "a payment has no usable code"

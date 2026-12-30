@@ -7,26 +7,33 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/davidamunga/pesacast/server/internal/payment"
 )
 
 // Filter picks some of a business's payments. The zero value picks all.
 type Filter struct {
-	In, Out  bool // only money that came in, or that went out
+	In, Out  bool // only money that came in, or that went out. What only moved is in neither
+	Moved    bool // only that
+	Account  string
 	NumberID string
 	From, To time.Time // To is not included
 	Before   string    // the id of a payment: only older ones, to continue a list
 }
 
-const received = "received"
+const received = payment.Received
 
-const paymentColumns = `p.id, p.number_id, n.name, n.phone, p.seq, p.ref, p.time, p.direction, p.type, p.currency, p.amount, p.party, p.balance, p.cost`
+// moved are the directions of payment.Moved.
+const moved = `'deposited', 'reversed', 'settlement_in', 'settlement_out'`
+
+const paymentColumns = `p.id, p.number_id, n.name, n.phone, p.seq, p.ref, p.time, p.direction, p.account, p.type, p.currency, p.amount, p.party, p.balance, p.cost`
 
 const selectPayments = `SELECT ` + paymentColumns + `
 	FROM payments p JOIN numbers n ON n.id = p.number_id WHERE p.business_id = ? `
 
 func scanPayment(r scanner) (p StoredPayment, err error) {
 	var when int64
-	err = r.Scan(&p.ID, &p.NumberID, &p.NumberName, &p.NumberPhone, &p.Seq, &p.Ref, &when, &p.Direction, &p.Type, &p.Currency, &p.Amount, &p.Party, &p.Balance, &p.Cost)
+	err = r.Scan(&p.ID, &p.NumberID, &p.NumberName, &p.NumberPhone, &p.Seq, &p.Ref, &when, &p.Direction, &p.Account, &p.Type, &p.Currency, &p.Amount, &p.Party, &p.Balance, &p.Cost)
 	p.Time = time.UnixMilli(when).UTC()
 	return p, err
 }
@@ -42,7 +49,13 @@ func (s *Store) Payments(ctx context.Context, business BusinessID, f Filter, lim
 		and(`p.direction = ?`, received)
 	}
 	if f.Out {
-		and(`p.direction <> ?`, received)
+		and(`p.direction NOT IN (?, `+moved+`)`, received)
+	}
+	if f.Moved {
+		and(`p.direction IN (` + moved + `)`)
+	}
+	if f.Account != "" {
+		and(`p.account = ?`, clean(f.Account))
 	}
 	if f.NumberID != "" {
 		and(`p.number_id = ?`, clean(f.NumberID))
@@ -107,30 +120,53 @@ type Period struct {
 	Back  time.Duration // how much earlier the row to compare with is
 }
 
-// Totals is what came in.
+// Totals is what came in. The accounts are never added, because money can go from one to the other.
 type Totals struct {
-	Count       int
-	Sums        []int64 // one for each step
+	Accounts    []AccountTotal // those with anything in the period or the one before, a till first
+	Account     string         // the one that the rest is about
+	Sums        []int64        // one for each step
 	Before      []int64
-	BeforeSoFar int64 // of Before, up to the same moment
-	Numbers     []NumberTotal
+	BeforeSoFar int64         // of Before, up to the same moment
+	Numbers     []NumberTotal // in every account
+}
+
+type AccountTotal struct {
+	Account string
+	Amount  int64
+	Count   int
 }
 
 type NumberTotal struct {
-	ID, Name string
-	Amount   int64
+	ID, Name, Account string
+	Amount            int64
 }
 
-func (s *Store) Totals(ctx context.Context, business BusinessID, p Period, now time.Time) (t Totals, err error) {
+// Totals adds up one account, or the first that has something if account is empty.
+func (s *Store) Totals(ctx context.Context, business BusinessID, account string, p Period, now time.Time) (t Totals, err error) {
 	end, back := p.Start.Add(p.Step*time.Duration(p.Steps)), p
 	back.Start = p.Start.Add(-p.Back)
-	if t.Sums, t.Count, err = s.sums(ctx, business, p, end); err != nil {
+	t.Accounts, err = list(ctx, s, func(r scanner) (a AccountTotal, err error) {
+		return a, r.Scan(&a.Account, &a.Amount, &a.Count)
+	}, `SELECT account, CAST(SUM(CASE WHEN time >= ? THEN amount ELSE 0 END) AS BIGINT), COUNT(CASE WHEN time >= ? THEN 1 END)
+		FROM payments WHERE business_id = ? AND direction = ? AND time >= ? AND time < ? GROUP BY account ORDER BY account DESC`,
+		p.Start.UnixMilli(), p.Start.UnixMilli(), business, received, back.Start.UnixMilli(), end.UnixMilli())
+	if err != nil {
 		return t, err
 	}
-	if t.Before, _, err = s.sums(ctx, business, back, end.Add(-p.Back)); err != nil {
+	t.Account = clean(account)
+	if t.Account == "" {
+		t.Account = payment.MPESA
+		if len(t.Accounts) > 0 {
+			t.Account = t.Accounts[0].Account
+		}
+	}
+	if t.Sums, err = s.sums(ctx, business, t.Account, p, end); err != nil {
 		return t, err
 	}
-	soFar, _, err := s.sums(ctx, business, back, now.Add(-p.Back))
+	if t.Before, err = s.sums(ctx, business, t.Account, back, end.Add(-p.Back)); err != nil {
+		return t, err
+	}
+	soFar, err := s.sums(ctx, business, t.Account, back, now.Add(-p.Back))
 	if err != nil {
 		return t, err
 	}
@@ -138,29 +174,25 @@ func (s *Store) Totals(ctx context.Context, business BusinessID, p Period, now t
 		t.BeforeSoFar += amount
 	}
 	t.Numbers, err = list(ctx, s, func(r scanner) (n NumberTotal, err error) {
-		return n, r.Scan(&n.ID, &n.Name, &n.Amount)
-	}, `SELECT n.id, n.name, CAST(SUM(p.amount) AS BIGINT) AS total FROM payments p JOIN numbers n ON n.id = p.number_id
+		return n, r.Scan(&n.ID, &n.Name, &n.Account, &n.Amount)
+	}, `SELECT n.id, n.name, p.account, CAST(SUM(p.amount) AS BIGINT) AS total FROM payments p JOIN numbers n ON n.id = p.number_id
 		WHERE p.business_id = ? AND p.direction = ? AND p.time >= ? AND p.time < ?
-		GROUP BY n.id, n.name ORDER BY total DESC, n.id`, business, received, p.Start.UnixMilli(), end.UnixMilli())
+		GROUP BY n.id, n.name, p.account ORDER BY total DESC, n.id, p.account DESC`, business, received, p.Start.UnixMilli(), end.UnixMilli())
 	return t, err
 }
 
-func (s *Store) sums(ctx context.Context, business BusinessID, p Period, to time.Time) (sums []int64, count int, err error) {
-	type step struct {
-		at, sum int64
-		count   int
-	}
+func (s *Store) sums(ctx context.Context, business BusinessID, account string, p Period, to time.Time) (sums []int64, err error) {
+	type step struct{ at, sum int64 }
 	all, err := list(ctx, s, func(r scanner) (v step, err error) {
-		return v, r.Scan(&v.at, &v.sum, &v.count)
-	}, `SELECT (time - ?) / ? AS step, CAST(SUM(amount) AS BIGINT), COUNT(*) FROM payments
-		WHERE business_id = ? AND direction = ? AND time >= ? AND time < ? GROUP BY 1`,
-		p.Start.UnixMilli(), p.Step.Milliseconds(), business, received, p.Start.UnixMilli(), to.UnixMilli())
+		return v, r.Scan(&v.at, &v.sum)
+	}, `SELECT (time - ?) / ? AS step, CAST(SUM(amount) AS BIGINT) FROM payments
+		WHERE business_id = ? AND direction = ? AND account = ? AND time >= ? AND time < ? GROUP BY 1`,
+		p.Start.UnixMilli(), p.Step.Milliseconds(), business, received, account, p.Start.UnixMilli(), to.UnixMilli())
 	sums = make([]int64, p.Steps)
 	for _, v := range all {
 		sums[v.at] = v.sum
-		count += v.count
 	}
-	return sums, count, err
+	return sums, err
 }
 
 // watchers are the live pages that are open.

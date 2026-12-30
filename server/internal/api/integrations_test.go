@@ -42,7 +42,8 @@ func TestManagingKeys(t *testing.T) {
 	if len(keys()) != 0 {
 		t.Fatal("one was made")
 	}
-	made := b.want(200, "", "POST", h.path("/keys"), everyNumber().with("every_number", false).with("numbers", []string{h.number.ID}))
+	b.want(422, "invalid", "POST", h.path("/keys"), everyNumber().with("account", "bank"))
+	made := b.want(200, "", "POST", h.path("/keys"), everyNumber().with("account", "till").with("every_number", false).with("numbers", []string{h.number.ID}))
 	token, id := made["token"].(string), made["id"].(string)
 	k := keys()[0].(map[string]any)
 	if !strings.HasPrefix(token, "pck_") || !strings.HasSuffix(token, k["end"].(string)) || k["used_at"] != nil || k["numbers"].([]any)[0] != h.number.ID {
@@ -201,6 +202,8 @@ func TestThePublicAPI(t *testing.T) {
 	get("?ref=a2", "A2")
 	get("?direction=received", "A3 A1")
 	get("?number="+h.number.ID, "A3 A2 A1")
+	get("?account=mpesa", "A3 A2 A1")
+	get("?account=till", "")
 	get("?number="+other.number.ID, "")
 	get("?from=2026-12-29", "A2 A1")
 	get("?to=2026-12-29", "A3")
