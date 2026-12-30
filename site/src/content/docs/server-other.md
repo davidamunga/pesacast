@@ -43,7 +43,7 @@ This is the strongest check. It takes a few more steps, on your own computer. Fi
 1. **On your own computer**, download the package and check it. This uses GitHub's own tool, [`gh`](https://cli.github.com), after you sign in with `gh auth login`. For Ubuntu and Debian:
 
    ```bash
-   VERSION=0.2.0
+   VERSION=0.2.1
    REPO=davidamunga/pesacast
    FILE=pesacast-server_$VERSION-1_amd64.deb
    gh release download pesacast-server@$VERSION -R $REPO -p $FILE
@@ -80,7 +80,7 @@ Then [open the link](/docs/server#3-open-the-link) that it prints. To install an
 It does the same as the package, and downloads what it needs. On the server:
 
 ```bash
-VERSION=0.2.0
+VERSION=0.2.1
 SOURCE=https://github.com/davidamunga/pesacast/releases/download
 curl -fLO $SOURCE/pesacast-server@$VERSION/install.sh
 less install.sh
@@ -100,7 +100,7 @@ This runs nothing of ours as root except the server's own service. PesaCast gets
 1. On your own computer, download the program and its service file, and check them:
 
    ```bash
-   VERSION=0.2.0
+   VERSION=0.2.1
    REPO=davidamunga/pesacast
    gh release download pesacast-server@$VERSION -R $REPO \
      -p pesacast-server-linux-amd64 -p pesacast.service

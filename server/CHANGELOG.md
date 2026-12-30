@@ -1,5 +1,11 @@
 # pesacast-server
 
+## 0.2.1
+
+### Patch Changes
+
+- 3556800: The `pesacast` command and the installer say `sudo` in their hints only to people who use it. A small Debian does not have it.
+
 ## 0.2.0
 
 ### Minor Changes
