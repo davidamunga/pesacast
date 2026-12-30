@@ -4,6 +4,8 @@
 #
 #   sudo sh install.sh pay.example.co.ke
 #
+# The .deb and .rpm packages have it too, as /usr/bin/pesacast. There apt or dnf puts the files in place.
+#
 # It is plain sh, and everything runs from main on the last line, so half a download does nothing.
 set -eu
 umask 022
@@ -25,13 +27,23 @@ COMPOSE_DIR=/opt/pesacast
 CADDY_SITE=/etc/caddy/pesacast.caddy
 MARK='# Made by the PesaCast installer'
 
+PACKAGE=/usr/bin/pesacast
+PACKAGED=no
+SELF=$(readlink -f "$0" 2>/dev/null) || SELF=
+INSTALL='sudo sh install.sh'
+if [ "$SELF" = "$PACKAGE" ]; then
+  PACKAGED=yes
+  PROGRAM=/usr/bin/pesacast-server
+  INSTALL='sudo pesacast install'
+fi
+
 usage() {
-  cat <<'EOF'
+  cat <<EOF
 Install a PesaCast server:
 
-  sudo sh install.sh pay.example.co.ke [options]
+  $INSTALL pay.example.co.ke [options]
 
-  --docker          Run it with Docker, in place of an ordinary Linux service
+  --docker          Run it with Docker, in place of an ordinary Linux service. Not with the package
   --proxy <which>   How it is reached. Without this, the installer looks for itself.
                       builtin  PesaCast serves HTTPS itself. Ports 80 and 443 must be free
                       nginx    add a site to the nginx on this server
@@ -117,6 +129,8 @@ set_setting() { # file, name, value
 load() {
   [ -f "$CONF" ] || die "PesaCast was not installed with this script." "How to install it: $GUIDE"
   MODE=$(setting "$CONF" MODE)
+  [ "$PACKAGED$MODE" != yesdocker ] ||
+    die "PesaCast runs here with Docker, so this package does nothing. Remove the package, and use: sudo $HELPER"
   PROXY=$(setting "$CONF" PROXY)
   ADDRESS=$(setting "$CONF" ADDRESS)
   PORT=$(setting "$CONF" PORT)
@@ -278,7 +292,9 @@ work_folder() {
 # PESACAST_FROM is a folder with the files of a release, for a server without internet and for tests.
 fetch() { # version, file
   if [ -n "${PESACAST_FROM:-}" ]; then
-    cp "$PESACAST_FROM/$2" "$WORK/$2" || die "$PESACAST_FROM has no $2."
+    from=$PESACAST_FROM
+    [ ! -d "$from/$1" ] || from=$from/$1 # it can have a folder for each version
+    cp "$from/$2" "$WORK/$2" || die "$from has no $2."
     return
   fi
   curl -fsSL --proto '=https' --retry 3 -o "$WORK/$2" "$RELEASES/pesacast-server@$1/$2" ||
@@ -286,11 +302,11 @@ fetch() { # version, file
 }
 
 fetch_checked() { # version, file
-  [ -f "$WORK/SHA256SUMS" ] || fetch "$1" SHA256SUMS
+  fetch "$1" SHA256SUMS
   fetch "$1" "$2"
-  want=$(awk -v f="$2" '$2 == f { print $1 }' "$WORK/SHA256SUMS")
+  released=$(awk -v f="$2" '$2 == f { print $1 }' "$WORK/SHA256SUMS")
   got=$(sha256sum "$WORK/$2" | awk '{ print $1 }')
-  { [ -n "$want" ] && [ "$want" = "$got" ]; } || die "$2 is not the file that was released. Nothing was installed."
+  { [ -n "$released" ] && [ "$released" = "$got" ]; } || die "$2 is not the file that was released. Nothing was installed."
 }
 
 latest_version() {
@@ -477,9 +493,10 @@ install_program() {
     shell=$(command -v nologin || echo /bin/false)
     useradd --system --user-group --home-dir "$DATA" --no-create-home --shell "$shell" pesacast
   fi
-  mkdir -p "$DATA" "$(dirname "$PREVIOUS")"
+  mkdir -p "$DATA"
   chown -R pesacast:pesacast "$DATA"
   chmod 700 "$DATA"
+  [ "$PACKAGED" = no ] || return 0
   # A new file in place of the old one, because a running program cannot be written over.
   install -m 755 "$WORK/pesacast-server-linux-$ARCH" "$PROGRAM.new"
   mv -f "$PROGRAM.new" "$PROGRAM"
@@ -487,8 +504,82 @@ install_program() {
 }
 
 install_helper() {
+  [ "$PACKAGED" = no ] || return 0
   install -m 755 "$WORK/install.sh" "$HELPER.new"
   mv -f "$HELPER.new" "$HELPER"
+  # On Red Hat's relatives, sudo does not look in /usr/local/bin.
+  if [ ! -e "$PACKAGE" ] && grep -qs '^Defaults.*secure_path' /etc/sudoers &&
+    ! grep -q '^Defaults.*secure_path.*/usr/local/bin' /etc/sudoers; then
+    ln -s "$HELPER" "$PACKAGE"
+  fi
+}
+
+# What the script put in place, when a package or nothing comes after it.
+remove_own_files() {
+  rm -rf "$(dirname "$PREVIOUS")"
+  rm -f /usr/local/bin/pesacast-server /usr/local/bin/pesacast-server.new "$HELPER"
+  [ ! -L "$PACKAGE" ] || rm -f "$PACKAGE"
+}
+
+# ------------------------------------------------------------------------------------------------
+# The package
+
+package_is_installed() { [ -f "$PACKAGE" ] && [ ! -L "$PACKAGE" ]; }
+is_deb() { have dpkg && dpkg -s pesacast-server >/dev/null 2>&1; }
+
+package_file() { # version
+  if is_deb; then
+    echo "pesacast-server_$1-1_$ARCH.deb"
+  else
+    echo "pesacast-server-$1-1.$(uname -m).rpm"
+  fi
+}
+
+# Not with apt or dnf: everything it needs is there already, and going back must work without internet.
+put_package() { # version. The package restarts the server, with after_package
+  if is_deb; then
+    dpkg -i "$WORK/$(package_file "$1")"
+  else
+    rpm -U --oldpackage --replacepkgs "$WORK/$(package_file "$1")"
+  fi >"$WORK/package.log" 2>&1 || {
+    tail -n 12 "$WORK/package.log" >&2
+    return 1
+  }
+}
+
+update_package() { # the version that runs now
+  # The old one first, or there would be no way back.
+  fetch_checked "$1" "$(package_file "$1")"
+  fetch_checked "$want" "$(package_file "$want")"
+  ok "Downloaded version $want, and it is the released one"
+  back_up_first
+  if ! put_package "$want"; then
+    put_package "$1" || true
+    die "The package of version $want could not be installed. See: sudo pesacast status"
+  fi
+  if ! wait_until_healthy; then
+    show_problem
+    warn "Version $want did not start. Going back to $1."
+    put_package "$1" || die "Version $1 could not be put back. Install its package yourself: $GUIDE#install-it"
+    wait_until_healthy || die "Version $1 does not start either. See: sudo pesacast logs"
+    die "Version $1 runs again. No payments were lost."
+  fi
+  ok "PesaCast $want runs. Phones send what came in meanwhile"
+}
+
+# The package runs this after apt or dnf put new files in place, also over an install by the script.
+after_package() {
+  if [ "$(setting "$CONF" MODE)" = docker ]; then
+    warn "PesaCast runs here with Docker, so this package does nothing. Remove it."
+    return
+  fi
+  load
+  remove_own_files
+  set_setting "$CONF" VERSION "$VERSION"
+  [ -d /run/systemd/system ] || return 0
+  write_unit
+  start
+  say "PesaCast $VERSION starts. See: sudo pesacast status"
 }
 
 fetch_program() {
@@ -733,6 +824,7 @@ wait_for_https() {
 
 install_pesacast() {
   check_address "$ADDRESS"
+  [ "$PACKAGED$MODE" != yesdocker ] || die "The package is for a Linux service. For Docker, see $GUIDE#other-ways-to-install"
   if [ -f "$CONF" ]; then
     asked_mode=$MODE asked_proxy=$PROXY asked_port=$PORT asked_address=$ADDRESS
     load
@@ -778,8 +870,10 @@ install_pesacast() {
   say ""
   say "${BOLD}Installing${PLAIN}"
   work_folder
-  fetch_program
-  ok "Downloaded version $VERSION, and it is the released one"
+  if [ "$PACKAGED" = no ]; then
+    fetch_program
+    ok "Downloaded version $VERSION, and it is the released one"
+  fi
   mkdir -p "$CONF_DIR"
   set_setting "$CONF" MODE "$MODE"
   set_setting "$CONF" PROXY "$PROXY"
@@ -878,9 +972,22 @@ update() {
   say "PesaCast $now will become $want."
   say "What changed: https://github.com/davidamunga/pesacast/blob/main/server/CHANGELOG.md"
   confirm "Go on?" || die "Nothing was changed."
+  if [ "$PACKAGED" = yes ]; then
+    update_package "$now"
+    return
+  fi
   # The new version's own script does the rest, because it knows what the new version needs.
   fetch_checked "$want" install.sh
   sh "$WORK/install.sh" finish-update "$now"
+}
+
+back_up_first() {
+  if uses_postgres; then
+    warn "The database is Postgres, so no backup is made here."
+  else
+    server backup >/dev/null || die "Could not make a backup first, so nothing was changed."
+    ok "Made a backup"
+  fi
 }
 
 finish_update() { # the version that runs now
@@ -889,12 +996,7 @@ finish_update() { # the version that runs now
   work_folder
   fetch_program
   ok "Downloaded version $VERSION, and it is the released one"
-  if uses_postgres; then
-    warn "The database is Postgres, so no backup is made here."
-  else
-    server backup >/dev/null || die "Could not make a backup first, so nothing was changed."
-    ok "Made a backup"
-  fi
+  back_up_first
   if [ "$MODE" = docker ]; then
     cp "$COMPOSE_DIR/compose.yaml" "$WORK/compose.yaml.old"
     install_program
@@ -904,6 +1006,7 @@ finish_update() { # the version that runs now
       die "Could not download the new image. Version $1 still runs."
     }
   else
+    mkdir -p "$(dirname "$PREVIOUS")"
     cp -p "$PROGRAM" "$PREVIOUS"
     install_program
     write_unit
@@ -1084,7 +1187,7 @@ uninstall() {
     docker image rm "$image" >/dev/null 2>&1 || true
   else
     systemctl disable -q --now pesacast 2>/dev/null || true
-    rm -f "$UNIT" "$PROGRAM" "$PROGRAM.new"
+    rm -f "$UNIT"
     systemctl daemon-reload
     systemctl reset-failed pesacast 2>/dev/null || true
     if [ "$DELETE_DATA" = yes ]; then
@@ -1094,9 +1197,13 @@ uninstall() {
       left="$DATA, and its settings in $SETTINGS"
     fi
   fi
-  rm -rf "$(dirname "$PREVIOUS")"
-  rm -f "$CONF" "$HELPER"
+  remove_own_files
+  rm -f "$CONF"
   rmdir "$CONF_DIR" 2>/dev/null || true
+  if [ "$PACKAGED" = yes ] && [ "$KEEP_PACKAGE" = no ]; then
+    if is_deb; then dpkg -r pesacast-server; else rpm -e pesacast-server; fi >/dev/null ||
+      warn "The package is still there. Remove pesacast-server with apt or dnf."
+  fi
   ok "PesaCast is removed"
   if [ "$DELETE_DATA" = no ]; then
     say "Your payments are still in $left."
@@ -1110,7 +1217,10 @@ uninstall() {
 # ------------------------------------------------------------------------------------------------
 
 main() {
-  MODE='' PROXY='' PORT='' ADDRESS='' SKIP_DNS=no DELETE_DATA=no
+  MODE='' PROXY='' PORT='' ADDRESS='' SKIP_DNS=no DELETE_DATA=no KEEP_PACKAGE=no
+  if [ "$PACKAGED" = no ] && [ "$SELF" = "$HELPER" ] && package_is_installed && [ "$(setting "$CONF" MODE)" != docker ]; then
+    exec "$PACKAGE" "$@"
+  fi
   command=${1:-help}
   case $command in
     *.*) command=install ;; # an address
@@ -1147,7 +1257,12 @@ main() {
 
   need_root
   case $command in
-    install) [ -n "$ADDRESS" ] || die "Which address? Like: sudo sh install.sh pay.example.co.ke"; install_pesacast ;;
+    install)
+      [ -n "$ADDRESS" ] || die "Which address? Like: $INSTALL pay.example.co.ke"
+      [ "$PACKAGED" = yes ] || ! package_is_installed ||
+        die "PesaCast is here as a package already. Go on with it: sudo pesacast install $ADDRESS"
+      install_pesacast
+      ;;
     status) show_status ;;
     logs)
       load
@@ -1156,6 +1271,12 @@ main() {
     setup-link | reset-owner) load; server "$command" "$@" ;;
     update) update "$@" ;;
     finish-update) finish_update "$@" ;;
+    after-package) after_package ;;
+    before-removal) # apt or dnf removes the rest
+      [ "$(setting "$CONF" MODE)" = service ] || return 0
+      YES=yes KEEP_PACKAGE=yes
+      uninstall
+      ;;
     backup) backup "$@" ;;
     key) load; read_data secret.key ;;
     restore) restore "$@" ;;

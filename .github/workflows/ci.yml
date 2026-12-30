@@ -141,7 +141,7 @@ jobs:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
       - run: pnpm install --frozen-lockfile
-      - run: shellcheck -S warning server/deploy/install.sh server/test-install.sh server/test-install/steps.sh
+      - run: shellcheck -S warning server/deploy/install.sh server/deploy/package/*.sh server/test-install.sh server/test-install/steps.sh
       - run: pnpm --filter pesacast-server build:ui
       - run: pnpm --filter pesacast-server test:install
 

@@ -19,6 +19,26 @@ typing() { # answer, command
   (sleep 1; echo "$answer"; sleep 1) | script -qec "$*" /dev/null
 }
 installs() { sh /release/9.1.0/install.sh "$ADDRESS" --yes "$@"; }
+BIN=/usr/local/bin
+kind() { if command -v dpkg >/dev/null; then echo deb; else echo rpm; fi; }
+# As the guide says, with apt or dnf.
+adds_package() { # version
+  if [ "$(kind)" = deb ]; then
+    apt-get install -y -qq --allow-downgrades /release/"$1"/*.deb
+  else
+    dnf install -y -q /release/"$1"/*.rpm
+  fi
+}
+removes_package() { if [ "$(kind)" = deb ]; then apt-get purge -y -qq pesacast-server; else dnf remove -y -q pesacast-server; fi; }
+has_package() { if [ "$(kind)" = deb ]; then dpkg -s pesacast-server 2>/dev/null | grep -q '^Status: install ok'; else rpm -q pesacast-server; fi >/dev/null 2>&1; }
+with_packages() {
+  BIN=/usr/bin
+  export PESACAST_FROM=/release # with all versions in it
+  installs() {
+    has_package || adds_package 9.1.0
+    sudo --preserve-env=PESACAST_FROM,PESACAST_ACME_DIRECTORY,REQUESTS_CA_BUNDLE pesacast install "$ADDRESS" --yes "$@"
+  }
+}
 page() { curl -fsS -m 15 "https://$1/healthz" >/dev/null; }
 numbers() { sqlite3 /var/lib/pesacast/pesacast.db 'select count(*) from numbers'; }
 add_number() {
@@ -77,7 +97,7 @@ life() { # everything that somebody does with it, in the order in which they cou
     ufw status | grep -q '^80,443/tcp *ALLOW' || fail "the firewall was not opened"
   fi
   [ "$(ps -o user= -C pesacast-server | sort -u)" = pesacast ] || fail "it runs as another user"
-  pesacast status || fail "status sees a problem"
+  sudo pesacast status || fail "status sees a problem"
   add_number 1
   [ "$(numbers)" = 1 ] || fail "the number is not there"
 
@@ -85,7 +105,15 @@ life() { # everything that somebody does with it, in the order in which they cou
   rm /etc/systemd/system/pesacast.service
   installs >/dev/null
   page "$ADDRESS" && [ "$(numbers)" = 1 ] || fail "the second run broke it"
-  refuses "already installed here, at" sh /release/9.1.0/install.sh "$NEW" --yes
+  if [ $BIN = /usr/bin ]; then
+    refuses "already installed here, at" pesacast install "$NEW" --yes
+    refuses "as a package already" sh /release/9.1.0/install.sh "$ADDRESS" --yes
+    refuses "For Docker, see" pesacast install "$ADDRESS" --yes --docker
+  else
+    refuses "already installed here, at" sh /release/9.1.0/install.sh "$NEW" --yes
+    settings() { grep -v '^#\|^Ambient\|^Capability' "$1"; }
+    [ "$(settings /etc/systemd/system/pesacast.service)" = "$(settings /release/9.1.0/pesacast.service)" ] || fail "the service file for doing it by hand is another"
+  fi
 
   step "it comes back after a crash"
   pkill -9 -x pesacast-server
@@ -101,13 +129,13 @@ life() { # everything that somebody does with it, in the order in which they cou
   [ "$(cat /root/copies/secret.key)" = "$(cat /var/lib/pesacast/secret.key)" ] || fail "the key is another"
 
   step "update, and go back when the new version does not start"
-  PESACAST_FROM=/release/9.2.0 pesacast update --yes
+  [ $BIN = /usr/bin ] || export PESACAST_FROM=/release/9.2.0
+  pesacast update 9.2.0 --yes
   pesacast-server version | grep -q ' 9.2.0 ' || fail "it was not updated"
-  grep -q '^VERSION=9.2.0' /usr/local/bin/pesacast || fail "the command was not updated"
-  if PESACAST_FROM=/release/9.3.0 pesacast update --yes; then fail "a broken version was accepted"; fi
+  grep -q '^VERSION=9.2.0' $BIN/pesacast || fail "the command was not updated"
+  if PESACAST_FROM=/release/$([ $BIN = /usr/bin ] || echo 9.3.0) pesacast update 9.3.0 --yes; then fail "a broken version was accepted"; fi
   pesacast-server version | grep -q ' 9.2.0 ' || fail "it did not go back"
   page "$ADDRESS" && [ "$(numbers)" = 1 ] || fail "it does not work after going back"
-  export PESACAST_FROM=/release/9.2.0
 
   step restore
   add_number 2
@@ -133,7 +161,7 @@ life() { # everything that somebody does with it, in the order in which they cou
 
   step uninstall
   pesacast uninstall --yes
-  [ ! -e /usr/local/bin/pesacast ] && [ ! -e /usr/local/bin/pesacast-server ] && [ ! -e /etc/systemd/system/pesacast.service ] || fail "something was left"
+  [ ! -e $BIN/pesacast ] && [ ! -e $BIN/pesacast-server ] && [ ! -e /usr/bin/pesacast ] && ! has_package && [ ! -e /etc/systemd/system/pesacast.service ] || fail "something was left"
   [ "$(numbers)" = 1 ] || fail "the payments are gone"
   if pgrep -x pesacast-server; then fail "it still runs"; fi
 
@@ -145,7 +173,65 @@ life() { # everything that somebody does with it, in the order in which they cou
   if getent passwd pesacast; then fail "the user was left"; fi
 }
 
+by_apt_or_dnf() {
+  step "from the script to the package, with nothing but apt or dnf"
+  installs >/dev/null
+  add_number 1
+  with_packages
+  adds_package 9.1.0
+  [ ! -e /usr/local/bin/pesacast ] && [ ! -e /usr/local/bin/pesacast-server ] || fail "the script's files were left"
+  for _ in $(seq 30); do page "$ADDRESS" 2>/dev/null && break; sleep 1; done
+  sudo pesacast status || fail "status sees a problem"
+  [ "$(numbers)" = 1 ] || fail "the payments are gone"
+
+  step "a newer package"
+  adds_package 9.2.0
+  for _ in $(seq 30); do page "$ADDRESS" 2>/dev/null && break; sleep 1; done
+  sudo pesacast status | grep "PesaCast 9.2.0 at" || fail "it was not updated"
+  [ "$(readlink -f "/proc/$(pgrep -x pesacast-server)/exe")" = /usr/bin/pesacast-server ] || fail "the old program still runs"
+
+  step "removing the package keeps the payments"
+  removes_package
+  if pgrep -x pesacast-server; then fail "it still runs"; fi
+  [ ! -e /etc/systemd/system/pesacast.service ] && [ ! -e /etc/pesacast/install.conf ] || fail "something was left"
+  [ "$(numbers)" = 1 ] || fail "the payments are gone"
+
+  step "a package that nobody set up"
+  adds_package 9.1.0 | tee /tmp/said
+  [ "$(kind)" = rpm ] || grep -q "sudo pesacast install" /tmp/said || fail "it does not say what is next"
+  removes_package
+  rm -rf /var/lib/pesacast /etc/pesacast # as before the test
+  userdel pesacast
+}
+
+# The commands in the guide, as people would paste them.
+by_hand() {
+  sed -n '/^### By hand/,/^## /p' /release/setup.md | sed -n '/```bash/,/```/p' | sed 's/^   //' |
+    awk '/^```bash/ { block = ""; next } /^```/ { if (block !~ /gh release/) printf "%s", block; next } { block = block $0 "\n" }' |
+    sed "s/pay.example.co.ke/$ADDRESS/; s/linux-amd64/linux-$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')/; s|^PESACAST_HTTPS=true|&\nPESACAST_ACME_DIRECTORY=$PEBBLE|" >/tmp/guide.sh
+  grep -c systemctl /tmp/guide.sh
+  cd /release/9.1.0
+  bash -e /tmp/guide.sh
+  for _ in $(seq 30); do page "$ADDRESS" 2>/dev/null && break; sleep 1; done
+  page "$ADDRESS" || fail "https does not work"
+  journalctl -u pesacast -o cat | grep -q "https://$ADDRESS/setup#" || fail "no setup link"
+  [ "$(ps -o user= -C pesacast-server | sort -u)" = pesacast ] || fail "it runs as another user"
+  [ "$(stat -c %U:%a /var/lib/pesacast)" = pesacast:700 ] || fail "others can read the data"
+}
+
 case ${1#*-} in
+  hand) by_hand ;;
+  package)
+    by_apt_or_dnf
+    life
+    ;;
+  package-nginx)
+    start_nginx
+    with_packages
+    life
+    other_site_works
+    [ ! -e /etc/nginx/conf.d/pesacast.conf ] || fail "the site was left"
+    ;;
   builtin)
     if command -v ufw >/dev/null; then
       ufw --force enable >/dev/null

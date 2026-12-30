@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-ALL="debian-builtin ubuntu-builtin alma-builtin debian-nginx alma-nginx debian-caddy ubuntu-docker debian-refusals"
+ALL="debian-builtin ubuntu-builtin alma-builtin debian-nginx alma-nginx debian-caddy ubuntu-docker debian-refusals debian-package alma-package ubuntu-package-nginx debian-hand alma-hand"
 RUN=pesacast-install-$$
 OUT=$(mktemp -d)
 FILES=$OUT/files
@@ -26,7 +26,7 @@ case $(docker version -f '{{.Server.Arch}}') in arm64) arch=arm64 ;; *) arch=amd
 release() { # version
   mkdir -p "$FILES/$1"
   sed "s/^VERSION=.*/VERSION=$1/" deploy/install.sh >"$FILES/$1/install.sh"
-  cp deploy/compose.yaml "$FILES/$1/"
+  cp deploy/compose.yaml deploy/pesacast.service "$FILES/$1/"
   sed "s/^PESACAST_VERSION=.*/PESACAST_VERSION=$1/" deploy/.env.example >"$FILES/$1/env.example"
   if [ "$1" = 9.3.0 ]; then
     printf '#!/bin/sh\necho broken >&2\nexit 1\n' >"$FILES/$1/pesacast-server-linux-$arch"
@@ -34,10 +34,11 @@ release() { # version
     CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$1" \
       -o "$FILES/$1/pesacast-server-linux-$arch" ./cmd/pesacast-server
   fi
+  sh deploy/package/package.sh "$1" "$arch" "$FILES/$1/pesacast-server-linux-$arch" "$FILES/$1/install.sh" "$FILES/$1"
   (cd "$FILES/$1" && shasum -a 256 -- * >"$OUT/sums-$1" && mv "$OUT/sums-$1" SHA256SUMS)
 }
 release 9.1.0 & release 9.2.0 & release 9.3.0 & wait
-cp test-install/steps.sh "$FILES/"
+cp test-install/steps.sh ../docs/server/setup.md "$FILES/"
 
 which=${*:-$ALL}
 docker network create "$RUN" >/dev/null

@@ -82,21 +82,38 @@ jobs:
           build-args: VERSION=${{ steps.version.outputs.version }}
           outputs: type=local,dest=/tmp/programs
 
-      # The names that server/deploy/install.sh asks for.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      # The names that server/deploy/install.sh and the guide ask for.
       - name: Collect the downloads
         run: |
           mkdir /tmp/release
           for arch in amd64 arm64; do
             install -m 755 "/tmp/programs/linux_$arch/pesacast-server" "/tmp/release/pesacast-server-linux-$arch"
+            sh server/deploy/package/package.sh "${{ steps.version.outputs.version }}" "$arch" \
+              "/tmp/release/pesacast-server-linux-$arch" deploy/install.sh /tmp/release
           done
           /tmp/release/pesacast-server-linux-amd64 version | grep -F " ${{ steps.version.outputs.version }} "
-          cp server/deploy/install.sh server/deploy/compose.yaml /tmp/release/
+          sudo dpkg -i /tmp/release/*_amd64.deb
+          pesacast-server version | grep -F " ${{ steps.version.outputs.version }} "
+          pesacast help | grep -F "sudo pesacast install"
+          cp server/deploy/install.sh server/deploy/compose.yaml server/deploy/pesacast.service /tmp/release/
           cp server/deploy/.env.example /tmp/release/env.example
           cd /tmp/release && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS .
 
       - uses: actions/attest-build-provenance@v4
         with:
           subject-path: /tmp/release/*
+
+      # What the guide tells people to run. If it does not work, there is no release.
+      - name: Check the proof of each download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in /tmp/release/*; do gh attestation verify "$file" -R "$GITHUB_REPOSITORY"; done
 
       - uses: actions/attest-build-provenance@v4
         with:
@@ -108,7 +125,7 @@ jobs:
         run: |
           awk -v v="${{ steps.version.outputs.version }}" \
             '/^## /{ if (found) exit; found = ($2 == v); next } found' server/CHANGELOG.md > /tmp/notes.md
-          printf '\nHow to update: https://github.com/%s/blob/main/docs/server/setup.md#update\n' "$GITHUB_REPOSITORY" >> /tmp/notes.md
+          printf '\nHow to update: https://github.com/%s/blob/main/docs/server/setup.md#update-it\n' "$GITHUB_REPOSITORY" >> /tmp/notes.md
 
       # Never the "latest" release: the desktop app looks for its updates there, and the phone setup
       # script for the Android app.
