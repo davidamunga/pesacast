@@ -3,7 +3,7 @@
 
     python3 site/live.py                          # https://pesacast.com
     python3 site/live.py http://localhost:8787    # `pnpm --filter pesacast-site host`
-    python3 site/live.py --wait                   # keep trying for ten minutes, for a new certificate
+    python3 site/live.py --wait                   # try again for a minute, or ten for a new certificate
 
 A host can change pages on their way out: hide email addresses, add scripts, rewrite robots.txt.
 So every file has to arrive exactly as it was built, with the headers and redirects we asked for.
@@ -62,6 +62,15 @@ def address(file):
 HEADERS = rules()
 
 
+def changed(path, built, served):
+    """What the host did to a page, and the setting that stops it, if we know it."""
+    if b"static.cloudflareinsights.com" in served and b"static.cloudflareinsights.com" not in built:
+        return f"{path}: Cloudflare adds the script of its Web Analytics. Turn that off: site/README.md, Set up once"
+    if b"/cdn-cgi/" in served and b"/cdn-cgi/" not in built:
+        return f"{path}: Cloudflare rewrites it, for Email Address Obfuscation or Bot Fight Mode. Turn those off: site/README.md, Set up once"
+    return f"{path}: is not what was built. Does the host change pages?"
+
+
 def check_file(file):
     path = address(file)
     status, headers, body = get(home + path)
@@ -71,7 +80,7 @@ def check_file(file):
             return [f"{path}: answered {status}, not 404"]
     elif status != 200:
         return [f"{path}: answered {status}"]
-    problems = [] if body == file.read_bytes() else [f"{path}: is not what was built. Does the host change pages?"]
+    problems = [] if body == file.read_bytes() else [changed(path, file.read_bytes(), body)]
     for pattern, wanted in HEADERS:
         for name, value in wanted.items():
             if pattern.match(path) and headers.get(name) != value:
@@ -84,17 +93,26 @@ def check_file(file):
 def check_redirect(source, target):
     status, headers, _ = get(source)
     went = urljoin(source, headers.get("Location", ""))
-    return [] if status in (301, 308) and went == target else [f"{source}: answered {status} to {went}, not 301 to {target}"]
+    if status in (301, 308) and went == target:
+        return []
+    if status == 200 and source.startswith("http://") and target.startswith("https://"):
+        return [f"{source}: does not lead to https. Turn on Always Use HTTPS: site/README.md, Set up once"]
+    return [f"{source}: answered {status} to {went}, not 301 to {target}"]
+
+
+unreachable = []
 
 
 def safely(check, *a):
     try:
         return check(*a)
     except (OSError, http.client.HTTPException) as e:
+        unreachable.append(a[0])
         return [f"{a[0]}: {type(e).__name__}: {e}"]
 
 
 def check_all():
+    unreachable.clear()
     jobs = [(check_file, f) for f in DIST.rglob("*") if f.is_file() and f.name not in ("_headers", "_redirects")]
     for line in (DIST / "_redirects").read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.startswith("#"):
@@ -108,9 +126,10 @@ def check_all():
         return len(jobs), sorted(p for problems in results for p in problems)
 
 
-end = time.monotonic() + 600
+start = time.monotonic()
 count, problems = check_all()
-while problems and wait and time.monotonic() < end:
+# A new certificate can take minutes, and new files some seconds. Nothing else gets better by waiting.
+while problems and wait and time.monotonic() - start < (600 if unreachable else 60):
     print(f"{len(problems)} not right yet, trying again in 20 seconds", flush=True)
     time.sleep(20)
     count, problems = check_all()

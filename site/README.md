@@ -73,12 +73,13 @@ In Cloudflare, for `pesacast.com`:
 3. **Rules, Templates, Redirect from WWW to root.** Keep it as it is, and deploy it.
 4. **SSL/TLS, Edge Certificates.** Turn on **Always Use HTTPS**.
 5. **Security, Settings.** Turn off **Email Address Obfuscation** and **Bot Fight Mode**. The first rewrites pages. The second can block the assistants that the docs are also written for.
-6. **AI Crawl Control.** Allow Search, Agent and Training, unless you don't want the docs used for training. A block there also changes `robots.txt`.
+6. **Analytics & Logs, [Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics), Manage site** at `pesacast.com`. Choose **Disable**. Cloudflare can turn it on by itself, and then adds its script to every page. Our security policy stops the script, but the pages promise no tracking.
+7. **AI Crawl Control.** Allow Search, Agent and Training, unless you don't want the docs used for training. A block there also changes `robots.txt`.
 
 For the workflow:
 
-7. **Manage Account, Account API tokens, Create Token.** Choose **Edit Cloudflare Workers**, limited to this account and to the zone `pesacast.com`.
-8. On GitHub, **Settings, Secrets and variables, Actions**: add the token as `CLOUDFLARE_API_TOKEN`, and the account's ID as `CLOUDFLARE_ACCOUNT_ID`.
+8. **Manage Account, Account API tokens, Create Token.** Choose **Edit Cloudflare Workers**, limited to this account and to the zone `pesacast.com`.
+9. On GitHub, **Settings, Secrets and variables, Actions**: add the token as `CLOUDFLARE_API_TOKEN`, and the account's ID as `CLOUDFLARE_ACCOUNT_ID`.
 
 ### After the first time
 
