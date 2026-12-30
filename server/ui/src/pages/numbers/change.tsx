@@ -7,7 +7,7 @@ import { Heading, Line, Lines, Panel, Up } from "../../components/frame"
 import { Check, Phone, Stop, Warning } from "../../components/icons"
 import { ButtonLink } from "../../components/ui/button"
 import { changed } from "../../payments"
-import { Connect, onThePhone } from "./connect"
+import { Connect, GetApp, onThePhone } from "./connect"
 import { ForNumber, type Details } from "./one"
 
 const fields = (now?: Details) => [
@@ -44,6 +44,7 @@ export function AddNumber({ business: { id: business } }: { business: Business }
             </div>
           </Panel>
           <p className="px-1 text-[13px] text-muted">{onThePhone}</p>
+          <GetApp />
         </>
       )}
     </main>
@@ -97,6 +98,7 @@ export function ConnectPhone({ business }: { business: Business }) {
               )}
               <li><Line icon={<Phone />} title="Have the phone that gets the M-PESA messages ready" text={onThePhone} /></li>
             </Lines>
+            <GetApp />
             <div className="flex flex-wrap gap-2.5 *:w-auto">
               <Act act={async () => setTo(await ask("post", "/api/businesses/{business}/numbers/{number}/replace", undefined, { in: at }))}>{n.heard_at ? "Connect new phone" : "Continue"}</Act>
               <ButtonLink look="raised">

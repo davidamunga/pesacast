@@ -69,6 +69,7 @@ life() { # everything that somebody does with it, in the order in which they cou
   step install
   installs | tee /tmp/said
   grep -q "https://$ADDRESS/setup#" /tmp/said || fail "no setup link"
+  grep -q "https://pesacast.com/docs/phone" /tmp/said || fail "it does not say where the app is"
   page "$ADDRESS" || fail "https does not work"
   [ "$(stat -c %U:%a /var/lib/pesacast)" = pesacast:700 ] || fail "others can read the data"
   [ "$(stat -c %a /etc/pesacast/pesacast.env)" = 640 ] || fail "others can read the settings"

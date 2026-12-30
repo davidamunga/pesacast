@@ -72,4 +72,17 @@ export function Connect({ business, name, to }: { business: string; name: string
   )
 }
 
+/** Shown before the secrets are made: whoever leaves to install the app would lose them. */
+export function GetApp() {
+  return (
+    <p className="px-1 text-muted">
+      No PesaCast on that phone yet?{" "}
+      <a href="https://pesacast.com/docs/phone" target="_blank" rel="noreferrer" className="font-medium text-green underline underline-offset-2">
+        Get the Android app
+      </a>{" "}
+      first.
+    </p>
+  )
+}
+
 export const onThePhone = "Easiest on that phone itself: open this page there, so you can copy instead of type."

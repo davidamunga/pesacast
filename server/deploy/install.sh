@@ -806,6 +806,9 @@ install_pesacast() {
   say ""
   if link=$(server setup-link 2>/dev/null) && [ -n "$link" ]; then
     say "$link"
+    say ""
+    say "Next, you need the PesaCast app on the phone that gets the M-PESA messages:"
+    say "  https://pesacast.com/docs/phone"
   else
     say "PesaCast is already set up. Sign in at https://$ADDRESS"
   fi
