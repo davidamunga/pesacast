@@ -11,7 +11,7 @@ The self-hosted server: receives payments from phones, stores them and passes th
 
 ## Run it with Docker
 
-Follow the [setup guide](../docs/server/setup.md). Its installer sets PesaCast up as a Linux service or with Docker, and adds the `pesacast` command. The commands below are for Docker by hand. To build the image from this repository instead:
+Follow the [setup guide](../docs/server/setup.md). PesaCast installs from a `.deb` or `.rpm` package or with a script, and has the `pesacast` command to look after it. The commands below are for Docker by hand. To build the image from this repository instead:
 
 ```bash
 cd server/deploy

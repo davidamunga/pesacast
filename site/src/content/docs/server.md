@@ -1,7 +1,7 @@
 ---
 title: Server
 search: Self-hosted server for M-PESA payments
-description: Set up your own PesaCast server with one command. It gets M-PESA payments from all your phones, keeps them and shows them in a browser.
+description: Set up your own PesaCast server on Linux. It gets M-PESA payments from all your phones, keeps them and shows them in a browser.
 intro: Your server gets payments from all your phones, keeps them, shows them in a browser and passes them on to your software.
 ---
 
@@ -19,22 +19,48 @@ It doesn't work on Cloudflare Workers, Cloudflare Containers, or other places th
 
 ## Install it
 
+You install a package, like other software on Linux. Before that, you check that it really comes from PesaCast's public source code.
+
 1. Where you manage your domain, add an `A` record from the name to the server's IP address. At Cloudflare, set it to **DNS only**.
 2. If the company you rent from has a firewall in its dashboard, let in ports 80 and 443.
-3. Sign in to the server, and run this with your own address in the last line:
+3. **On your own computer**, download the package and check it. This uses GitHub's own tool, [`gh`](https://cli.github.com), after you sign in with `gh auth login`. For Ubuntu and Debian:
 
    ```bash
    VERSION=0.1.1
-   SOURCE=https://github.com/davidamunga/pesacast/releases/download
-   curl -fLO $SOURCE/pesacast-server@$VERSION/install.sh
-   sudo sh install.sh pay.example.co.ke
+   REPO=davidamunga/pesacast
+   FILE=pesacast-server_$VERSION-1_amd64.deb
+   gh release download pesacast-server@$VERSION -R $REPO -p $FILE
+   gh attestation verify $FILE -R $REPO
    ```
 
-4. It says what it will do, and asks before it changes anything. At the end it prints a link. Open it, make your account, and [connect your first phone](#connect-your-first-phone).
+   For AlmaLinux, Rocky, Red Hat and Fedora, use this name in the third line:
+
+   ```bash
+   FILE=pesacast-server-$VERSION-1.x86_64.rpm
+   ```
+
+   On a server with an ARM processor, write `arm64` for `amd64`, or `aarch64` for `x86_64`.
+
+4. **Go on only if it says that the verification succeeded.** Then copy the package to your server:
+
+   ```bash
+   scp $FILE root@pay.example.co.ke:
+   ```
+
+5. **On the server**, install it. On AlmaLinux and the others, the first line is `sudo dnf install ./pesacast-server-*.rpm`:
+
+   ```bash
+   sudo apt install ./pesacast-server_*.deb
+   sudo pesacast install pay.example.co.ke
+   ```
+
+6. It says what it will do, and asks before it changes anything. At the end it prints a link. Open it, make your account, and [connect your first phone](#connect-your-first-phone).
 
 The link makes its first visitor the owner, so don't share it. If something goes wrong, correct what it says and run the last line again. It repairs what is there and keeps your data.
 
-## What the installer does
+**What the check proves:** GitHub built this file from PesaCast's public code, and nobody changed it since. It doesn't prove that the code has no mistakes. You can [read it](https://github.com/davidamunga/pesacast/tree/main/server).
+
+## What it does on your server
 
 It looks at what already uses ports 80 and 443, and fits in:
 
@@ -49,14 +75,85 @@ Your other sites stay as they are. If nginx or Caddy doesn't accept the new site
 
 PesaCast runs as a Linux service under a user of its own, which can write only its own data. It starts again after a crash or a restart. Certificates come from Let's Encrypt, so installing means accepting [its terms](https://letsencrypt.org/repository/).
 
-**Do you prefer Docker?** Add `--docker`. The commands below stay the same. For all options, run `sh install.sh --help`.
+## Other ways to install
+
+| Way | Good when |
+|---|---|
+| [With the script](#with-the-script) | You want the fewest steps, or Docker, or your Linux has no `.deb` or `.rpm` packages |
+| [By hand](#by-hand) | You want to run every step yourself |
+| [With Docker by hand](#with-docker-by-hand) | You use Cloudflare Tunnel, or your proxy runs in a container |
+
+### With the script
+
+It does the same as the package, and downloads what it needs. On the server:
+
+```bash
+VERSION=0.1.1
+SOURCE=https://github.com/davidamunga/pesacast/releases/download
+curl -fLO $SOURCE/pesacast-server@$VERSION/install.sh
+less install.sh
+sudo sh install.sh pay.example.co.ke
+```
+
+`less` shows the script before you run it. Press **q** to leave it. The script checks its other downloads against the release's list of checksums. That finds a damaged file, but it is not the proof above. To have that for the script too, download it on your own computer and run `gh attestation verify install.sh -R davidamunga/pesacast`.
+
+**For Docker,** add `--docker` to the last line. The `pesacast` commands stay the same. For all options, run `sh install.sh --help`.
+
+To change to the package later, install it over this. Your data and settings stay.
+
+### By hand
+
+This runs nothing of ours as root except the server's own service. PesaCast gets its certificate itself, so ports 80 and 443 must be free. The `pesacast` command isn't there in this case.
+
+1. On your own computer, download the program and its service file, and check them:
+
+   ```bash
+   VERSION=0.1.1
+   REPO=davidamunga/pesacast
+   gh release download pesacast-server@$VERSION -R $REPO \
+     -p pesacast-server-linux-amd64 -p pesacast.service
+   gh attestation verify pesacast-server-linux-amd64 -R $REPO
+   gh attestation verify pesacast.service -R $REPO
+   scp pesacast-server-linux-amd64 pesacast.service root@pay.example.co.ke:
+   ```
+
+2. On the server, put them in place, and make a user that only runs PesaCast:
+
+   ```bash
+   sudo install -m 755 pesacast-server-linux-amd64 \
+     /usr/local/bin/pesacast-server
+   sudo install -m 644 pesacast.service /etc/systemd/system/
+   sudo useradd --system --user-group --no-create-home \
+     --home-dir /var/lib/pesacast --shell /usr/sbin/nologin pesacast
+   ```
+
+3. Write the settings, with your own address:
+
+   ```bash
+   sudo mkdir -p /etc/pesacast
+   sudo tee /etc/pesacast/pesacast.env <<'END'
+   PESACAST_PUBLIC_URL=https://pay.example.co.ke
+   PESACAST_HTTPS=true
+   PESACAST_DATA_DIR=/var/lib/pesacast
+   END
+   ```
+
+4. Start it. The last line shows the setup link:
+
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now pesacast
+   sudo journalctl -u pesacast -n 20 -o cat
+   ```
+
+To update, put the new program in place as in step 2 and run `sudo systemctl restart pesacast`. The server backs itself up first if its database changes.
 
 ## Beside another web server
 
 For Apache, HAProxy, a tunnel or anything else, let PesaCast listen on the server only:
 
 ```bash
-sudo sh install.sh pay.example.co.ke --proxy none
+sudo pesacast install pay.example.co.ke --proxy none
 ```
 
 It says which port it uses, most often 8080. Then send your address there. Whatever you use must:
@@ -130,12 +227,14 @@ The server never updates by itself. [What changed](https://github.com/davidamung
 sudo pesacast update
 ```
 
+It makes a backup, checks the download against the release's checksums, and goes back if the new version doesn't start. To check the proof as well, download the new package as in [Install it](#install-it), and install it over the old one with `apt` or `dnf`. That way it doesn't go back by itself.
+
 Phones keep their payments during the few seconds that it is off, and send them after it.
 
 ## Reset or remove it
 
 - **Start again:** `sudo pesacast reset` gives you an empty PesaCast. The old data goes to a folder that it names, and you delete that yourself.
-- **Remove it, and keep the payments:** `sudo pesacast uninstall`. Install it again later, and they are back.
+- **Remove it, and keep the payments:** `sudo pesacast uninstall`. Install it again later, and they are back. Removing the package with `apt` or `dnf` does the same.
 - **Remove everything:** `sudo pesacast uninstall --delete-data` also deletes every payment, backup and key on the server. It asks you to type the address first.
 
 Removing it also takes its site and certificate out of nginx or Caddy, and closes the ports that it opened in the firewall. Certbot stays if it was installed.
@@ -194,7 +293,7 @@ Phones keep their payments while you do this. In the folder with your `compose.y
    sudo pesacast restore ./backups/pesacast-DATE.db --key ./secret.key
    ```
 
-The old data stays in Docker, in the volume `pesacast_data`. Delete it when you have seen your payments in the new one. To stay with Docker, install with `--docker` in step 2 and skip step 3: it goes on with that volume.
+The old data stays in Docker, in the volume `pesacast_data`. Delete it when you have seen your payments in the new one. To stay with Docker, use [the script](#with-the-script) with `--docker` in step 2 and skip step 3: it goes on with that volume.
 
 ## Postgres
 

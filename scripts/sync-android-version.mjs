@@ -48,8 +48,8 @@ if (server !== '0.0.0') {
   ]) {
     const file = resolve(root, path);
     const text = readFileSync(file, 'utf8');
-    const line = new RegExp(`^( *${name}=).*$`, 'm'); // indented in the guides
-    if (!line.test(text)) throw new Error(`Could not find ${name} in ${path}`);
+    const line = new RegExp(`^( *${name}=).*$`, 'gm'); // indented in the guides
+    if (text.search(line) < 0) throw new Error(`Could not find ${name} in ${path}`);
     writeFileSync(file, text.replace(line, `$1${server}`));
     console.log(`Synced version ${server} → ${path}`);
   }
