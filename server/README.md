@@ -128,8 +128,8 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
 
 *Release server* puts the `.deb` and `.rpm` files on GitHub. It also puts them on [Cloudsmith](https://cloudsmith.com), for apt and dnf, once this is done. See [ADR-0028](../docs/adr/0028-server-installer.md).
 
-1. Make an account, and a workspace named `pesacast`.
-2. Under **Repositories**, make one named `server`. Turn on **Broadcast**, choose **Open source** and the MIT license, and give the address of this repository.
+1. Make an account. The workspace is `davidamunga`, so that the address is the same as on GitHub.
+2. Under **Repositories**, make one named `pesacast`. Turn on **Broadcast**, choose **Open source** and the MIT license, and give the address of this repository.
 3. Under **Accounts**, then **Services**, make a service named `release-server`. In the repository's access settings, let it write there, and nowhere else.
 4. In the workspace's settings, under **Authentication**, then **OpenID Connect**, make a provider for that service:
 
@@ -144,8 +144,8 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
 
    | Variable | Value |
    |---|---|
-   | `CLOUDSMITH_WORKSPACE` | `pesacast` |
-   | `CLOUDSMITH_REPOSITORY` | `server` |
+   | `CLOUDSMITH_WORKSPACE` | `davidamunga` |
+   | `CLOUDSMITH_REPOSITORY` | `pesacast` |
    | `CLOUDSMITH_SERVICE` | the service's slug, as Cloudsmith shows it |
 
 6. Run *Release server*. Then add the repository to the guide, with the commands and the key's fingerprint that Cloudsmith shows under **Set Me Up**, and credit Cloudsmith for the free hosting, as [its rules](https://docs.cloudsmith.com/resources/open-source-hosting-policy) ask.
