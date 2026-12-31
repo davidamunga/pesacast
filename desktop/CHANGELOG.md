@@ -1,5 +1,15 @@
 # pesacast
 
+## 0.14.0
+
+### Minor Changes
+
+- 99584de: The phone no longer gives up on a payment because of a redirect, a login page or a wrong address in front of your server. It keeps trying, and holds up to 1,000 unsent payments for 90 days instead of 500 for 7 days. A payment that was saved but not queued when the app stopped is now sent after a restart. A server's screen shows how many payments were not sent, with one button to send them all again.
+
+### Patch Changes
+
+- b18db07: The Android app starts again by itself after an update. Before, it stayed off until you opened it or a payment arrived, so desktops got nothing and unsent payments waited.
+
 ## 0.13.0
 
 ### Minor Changes

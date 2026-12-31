@@ -1,5 +1,13 @@
 # pesacast-server
 
+## 0.5.0
+
+### Minor Changes
+
+- 3fcbf17: Settings has an activity log. It shows who signed in, wrong passwords, who changed a number, key, webhook or setting and what a key or webhook can see, and who exported payments or downloaded a backup. It starts with this version, and has no customer names or amounts. The server makes a backup before this update, because it adds a table.
+- f68289d: Invite the people you work with. In Settings, Staff makes a link that works once, for an owner, a manager, finance or a viewer, and only for the businesses and numbers you choose. A viewer sees the payments that came in over the last 7 days, without totals. You can change what someone sees, make them a new password link, sign them out or remove them, and it counts at once. After you remove someone, the Staff page shows which phones they connected, until you connect each one again. On a shared device, a sign-in can now end after 12 hours, or another time that an owner chooses. Owners also choose how long everyone else stays signed in, from 1 to 90 days.
+- 7d15635: Sign in with more than a password. Under your name you can turn on two-step sign-in, which asks for a code from an authenticator app and gives you 10 recovery codes, or add a passkey and sign in with your fingerprint, face or screen lock. Passkeys need your server's own web address, so they do not work on an IP address. An owner can require one of the two from owners and managers in Settings, Staff, and can reset it for someone who lost their phone. `reset-owner` also turns it off for the owner. The server makes a backup before this update, because it adds tables.
+
 ## 0.4.0
 
 ### Minor Changes
