@@ -21,7 +21,7 @@ jobs:
       id-token: write # proof of where the image was built
       attestations: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Read the version
         id: version
@@ -121,7 +121,7 @@ jobs:
 
       # Never the "latest" release: the desktop app looks for its updates there, and the phone setup
       # script for the Android app.
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
