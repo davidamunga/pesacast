@@ -145,6 +145,8 @@ Added to `docs/protocol.md`. JSON messages, one object each. Unknown types are i
 
 ### QR codes
 
+For a phone that sends payments, built as [setup links](../adr/0044-setup-links.md) instead: the code is longer, and the page is on pesacast.com, so that the app can open it. The rest of this section is still the plan for computers.
+
 The code holds `https://pay.example.co.ke/pair#K7QF2M9D`. Eight characters, no look-alikes, works once, ends after 10 minutes, wrong tries slowed per address. Opened in an ordinary camera app, that page explains how to use it. The part after `#` never reaches a log.
 
 ### Settings

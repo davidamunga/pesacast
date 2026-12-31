@@ -18,7 +18,7 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0012](0012-remove-wifi-v1-plaintext.md) | Remove the unencrypted WiFi v1 protocol | Accepted |
 | [0013](0013-phone-webhook-delivery.md) | Deliver transactions to a webhook directly from the phone | Accepted (retries amended by 0037) |
 | [0014](0014-android-hardening.md) | Android hardening: no backup, minimal permissions, secrets encrypted at rest | Accepted |
-| [0015](0015-setup-checklist-and-provisioning.md) | Guide phone setup from inside the app, and provision it from outside | Accepted |
+| [0015](0015-setup-checklist-and-provisioning.md) | Guide phone setup from inside the app, and provision it from outside | Accepted (links amended by 0044) |
 | [0016](0016-payment-history-on-the-phone.md) | Keep a payment history on the phone, with the delivery result of each payment | Accepted |
 | [0017](0017-destinations-and-setup-screens.md) | Treat the desktop and the server as destinations, and open setup one step at a time | Accepted (one server changed by 0034) |
 | [0018](0018-self-hosted-server.md) | Add a self-hosted server | Accepted (HTTPS amended by 0032) |
@@ -45,3 +45,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0041](0041-server-shared-devices.md) | End sign-ins on shared devices, and remind owners about phones | Accepted |
 | [0042](0042-server-more-than-a-password.md) | Ask for more than a password: codes from an app, and passkeys | Accepted |
 | [0043](0043-owners-decide-how-long-sign-ins-last.md) | Let owners decide how long sign-ins last | Accepted |
+| [0044](0044-setup-links.md) | Connect a phone to a server with a link that holds a one-time code | Accepted |

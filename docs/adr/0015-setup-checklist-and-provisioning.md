@@ -1,6 +1,6 @@
 # ADR-0015: Guide phone setup from inside the app, and provision it from outside
 
-- **Status:** Accepted (maintainer approved the approach; the provisioning part is built in a follow-up PR)
+- **Status:** Accepted (maintainer approved the approach; the provisioning part is built in a follow-up PR). Links to add a server are decided in [ADR-0044](0044-setup-links.md); they do not open the screen described here
 - **Date:** 2026-10-25
 
 ## Context
