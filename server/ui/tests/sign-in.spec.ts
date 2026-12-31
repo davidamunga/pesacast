@@ -294,6 +294,8 @@ test("an owner decides how long sign-ins last", async ({ page, server }) => {
 // Only Chromium has a made-up fingerprint reader for tests.
 test.describe("passkeys", () => {
   test.skip(({ browserName }) => browserName !== "chromium")
+  // They need https, and the test's own certificate is one that no browser knows.
+  test.use({ ignoreHTTPSErrors: true })
 
   async function reader(page: Page) {
     const cdp = await page.context().newCDPSession(page)
