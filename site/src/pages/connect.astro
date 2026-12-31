@@ -1,0 +1,43 @@
+---
+// Where a setup link leads when the app does not open it (ADR-0044). Such a link is made by other
+// people. What is after its # never reaches us, and this page sends it nowhere either.
+import Icon from "../components/Icon.astro";
+import Base from "../layouts/Base.astro";
+import { APK } from "../links";
+import "../styles/prose.css";
+import "../styles/connect.css";
+---
+<Base title="Connect a phone - PesaCast" description="Connect the phone that gets your M-PESA messages to your shop's software." hidden>
+  <main id="content" tabindex="-1" class="plain wrap connect">
+    <h1 data-title tabindex="-1">Connect PesaCast</h1>
+    <p class="intro no-js">Open your link on the Android phone that gets the <span class="nb">M-PESA</span> messages, with the PesaCast app on it. In this browser, the page needs JavaScript to read the link.</p>
+    <p class="intro" data-for="phone" hidden>Use the phone that gets the <span class="nb">M-PESA</span> messages.</p>
+    <p class="intro" data-for="computer" hidden>Point its camera at the code. Use the phone that gets the <span class="nb">M-PESA</span> messages.</p>
+    <p class="intro" data-for="broken" hidden>Part of it is missing, so it can’t connect a phone. Copy the whole link, or ask for a new one.</p>
+
+    <div class="panel" data-for="phone" hidden>
+      <p class="to">Connects this phone to <b data-host></b></p>
+      <hr>
+      <p>Already have the app?</p>
+      <a class="btn" data-open href="/docs/phone">Open in PesaCast</a>
+      <p>If not, install it, then come back here</p>
+      <a class="btn soft" href={APK}>Download for Android</a>
+    </div>
+
+    <div class="panel" data-for="computer" hidden>
+      <svg class="scan" data-code role="img" aria-label="Setup link to scan with the phone" shape-rendering="crispEdges"><path></path></svg>
+      <hr>
+      <p class="to">Connects the phone to <b data-host></b></p>
+      <button type="button" class="btn soft" data-here>This is that phone</button>
+    </div>
+
+    <div data-for="broken" hidden><a class="btn soft" href="/docs/setup-link">How setup links work</a></div>
+    <noscript><a class="btn soft" href="/docs/phone">Get the app</a></noscript>
+
+    <div class="note" data-warning hidden>
+      <Icon name="warn" size={20} />
+      <p>PesaCast didn’t make this link. Only go on if you know this address.</p>
+    </div>
+  </main>
+</Base>
+<script src="../scripts/connect.ts"></script>

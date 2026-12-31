@@ -11,6 +11,7 @@ Checks the built site in site/dist, which is what gets published.
 - the sitemap has every page, and nothing else;
 - no line of code in the docs is longer than 80 characters;
 - the code samples are the same as in docs/server/integrate.md;
+- setup links open our app, and their page sends nothing;
 - the files for apt and dnf have the same signing key.
 """
 import json
@@ -228,9 +229,16 @@ if "unsafe" in headers or "http" in headers.replace("https://static.cloudflarein
 if "/docs/*.md\n  X-Robots-Tag: noindex" not in headers:
     fail("_headers", "lets search engines list the plain-text copies")
 
+if "\n/connect\n  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'none';" not in headers:
+    fail("_headers", "lets /connect count visits or send something: ADR-0044")
+links = json.loads((ROOT / ".well-known/assetlinks.json").read_text(encoding="utf-8"))
+if [(l["target"]["package_name"], len(l["target"]["sha256_cert_fingerprints"][0])) for l in links] != [("com.pesacast.android", 95)]:
+    fail("assetlinks.json", "does not name our app, so Android would not open setup links with it")
+
 # Vercel ignores _headers and _redirects and reads vercel.json, so they must say the same.
 vercel = (SITE / "vercel.json").read_text(encoding="utf-8")
-if re.search(r"Content-Security-Policy: (.+)", headers).group(1).strip() not in vercel:
+policies = re.findall(r"Content-Security-Policy: (.+)", headers)
+if not all(p.strip() in vercel for p in policies):
     fail("vercel.json", "Content-Security-Policy differs from public/_headers")
 for line in (ROOT / "_redirects").read_text(encoding="utf-8").splitlines():
     if line and not line.startswith("#"):
@@ -241,7 +249,7 @@ for line in (ROOT / "_redirects").read_text(encoding="utf-8").splitlines():
 
 # The guide on GitHub has the same samples. Someone copies one of them into a program that counts money.
 guide = (SITE.parent / "docs/server/integrate.md").read_text(encoding="utf-8")
-for page in ("webhook", "api"):
+for page in ("webhook", "api", "setup-link"):
     text = (SITE / f"src/content/docs/{page}.md").read_text(encoding="utf-8")
     for language, sample in re.findall(r"^```(js|python|php) .*?\n(.*?)^```", text, re.M | re.S):
         if f"```{language}\n{sample}```" not in guide:

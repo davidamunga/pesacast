@@ -5,7 +5,7 @@ import { APK } from "./links";
 const groups: [string, string[]][] = [
   ["Start here", ["index", "choose", "daraja", "try-it"]],
   ["Set up", ["phone", "desktop", "server", "server-care", "server-other", "cloudflare-tunnel", "server-database"]],
-  ["Build", ["webhook", "from-the-phone", "api", "api-reference", "ai-assistant", "go-live"]],
+  ["Build", ["webhook", "from-the-phone", "setup-link", "api", "api-reference", "ai-assistant", "go-live"]],
   ["Help", ["troubleshooting"]],
 ];
 

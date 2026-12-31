@@ -22,7 +22,7 @@ This is the shortest way for one phone. A [PesaCast server](/docs/server) also k
 
 You can add up to 5 addresses, for example your till system and a PesaCast server. Each gets every payment, and one that is down doesn't hold up the others.
 
-It is easier to send these [from a computer](https://github.com/davidamunga/pesacast/blob/main/docs/phone-setup.md) than to type them on the phone.
+With a [setup link](/docs/setup-link), nobody types any of this: they tap a link in your software. For one phone, you can also send these [from a computer](https://github.com/davidamunga/pesacast/blob/main/docs/phone-setup.md).
 
 ## What you get
 

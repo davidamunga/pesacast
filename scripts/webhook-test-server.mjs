@@ -1,11 +1,12 @@
 // A tiny receiver for testing the PesaCast phone webhook (docs/webhooks.md). No dependencies.
 //
-//   node scripts/webhook-test-server.mjs [--port 3000] [--secret S] [--token T]
+//   node scripts/webhook-test-server.mjs [--port 3000] [--secret S] [--token T] [--site https://…]
 //
 // It verifies the bearer token and HMAC signature when you pass them, ignores test pings, flags
 // duplicates by Idempotency-Key, and lets you change its answer while it runs by typing a status
 // code and pressing Enter ("500", "429", "401", "400", "302", "200"), or "slow" / "ok".
-// The phone needs an HTTPS URL, so put a tunnel in front (see docs/webhooks.md).
+// The phone needs an HTTPS URL, so put a tunnel in front (see docs/webhooks.md). Give the tunnel's
+// address as --site to get a setup link too, which connects a phone without typing (ADR-0044).
 import http from "node:http";
 import crypto from "node:crypto";
 import readline from "node:readline";
@@ -16,8 +17,15 @@ const opt = (name, fallback) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
 const PORT = Number(opt("port", process.env.PORT ?? 3000));
-const SECRET = opt("secret", process.env.PESACAST_SECRET);
-const TOKEN = opt("token", process.env.PESACAST_TOKEN);
+const SITE = opt("site")?.replace(/\/$/, "");
+if (SITE && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(SITE)) {
+  console.error("--site must be like https://shop.example.com");
+  process.exit(1);
+}
+const random = () => crypto.randomBytes(24).toString("base64url");
+const SECRET = opt("secret", process.env.PESACAST_SECRET ?? (SITE && random()));
+const TOKEN = opt("token", process.env.PESACAST_TOKEN ?? (SITE && random()));
+const setup = SITE && { code: random(), ends: Date.now() + 10 * 60_000, claim: null };
 
 let forced = null; // status code forced by the operator, or "slow"
 const seen = new Set();
@@ -42,6 +50,21 @@ const server = http
         res.writeHead(code);
         res.end();
       };
+
+      if (setup && req.url === "/connect") {
+        let asked = {};
+        try {
+          asked = JSON.parse(body.toString("utf8")) ?? {};
+        } catch {
+          return reply(400, "body is not JSON");
+        }
+        const mine = asked.code === setup.code && Date.now() < setup.ends && typeof asked.claim === "string" && asked.claim;
+        if (!mine || (setup.claim && setup.claim !== asked.claim)) return reply(410, "setup link was used, or is too old");
+        setup.claim = asked.claim;
+        log(`#${n} SETUP LINK used`);
+        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+        return res.end(JSON.stringify({ address: `${SITE}/hook`, token: TOKEN, secret: SECRET }));
+      }
 
       if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return reply(401, "bad or missing bearer token");
 
@@ -81,6 +104,10 @@ const server = http
   .listen(PORT, () => {
     log(`listening on http://localhost:${PORT}/hook`);
     log(`token check: ${TOKEN ? "on" : "off"}   signature check: ${SECRET ? "on" : "off"}`);
+    if (setup) {
+      const link = new URLSearchParams({ to: `${SITE}/connect`, code: setup.code });
+      log(`setup link, for one phone and 10 minutes:\n\n  https://pesacast.com/connect#${link}\n`);
+    }
     log(`type a status code (500, 429, 401, 400, 302), "slow", or "ok" + Enter to change the answer`);
   });
 

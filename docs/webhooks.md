@@ -16,6 +16,10 @@ Safaricom's Daraja API can't confirm payments to a phone number. It covers [tran
 - **Reference receiver:** [examples/webhook-receiver](../examples/webhook-receiver/README.md) is a small Python service (standard library plus SQLite) that verifies requests, answers test pings, de-duplicates in the database, and keeps the raw events. Its tests include the same signature vector the Android tests use.
 - **Telling senders apart:** every request carries `device_id` (also as the `X-PesaCast-Device-Id` header) and `source` (`android` or `desktop`).
 
+## Let people connect with a link
+
+Instead of typing your URL, token and secret, people can tap a link or scan a QR code in your software. The link holds only a one-time code, which the phone changes for the credentials after the person agreed: [the guide](https://pesacast.com/docs/setup-link), with an example, and [ADR-0044](adr/0044-setup-links.md).
+
 ## What to do on every request
 
 1. **Verify the signature** (if you set a signing secret in the app).

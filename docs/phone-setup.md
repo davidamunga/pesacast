@@ -30,6 +30,8 @@ adb shell pm grant com.pesacast.android android.permission.RECEIVE_SMS
 
 ## 3. Send the webhook settings from the computer (optional)
 
+If your software or PesaCast server shows a [setup link](https://pesacast.com/docs/setup-link), scan that instead: nothing has to be sent from the computer.
+
 Typing a URL, token and secret on a small keypad is slow and error-prone. Start the provisioning screen with them instead:
 
 ```bash

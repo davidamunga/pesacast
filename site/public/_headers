@@ -8,6 +8,11 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: DENY
 
+# Setup links are not counted and send nothing anywhere: ADR-0044. A host adds this to the policy above,
+# and a browser then keeps to both.
+/connect
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+
 # The plain-text copies are for AI assistants. In a search engine they would double the docs.
 /docs/*.md
   X-Robots-Tag: noindex
