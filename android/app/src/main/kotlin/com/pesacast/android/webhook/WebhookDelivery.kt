@@ -47,9 +47,9 @@ sealed class TestResult {
 /**
  * Delivers queued transactions to the webhook, one at a time and in order (ADR-0013).
  *
- * Semantics: at-least-once. 2xx removes the item. 408/429/5xx and network errors retry with
- * exponential backoff. 401/403 or a disallowed URL pause delivery and keep the queue. Redirects
- * and other 4xx drop that item and record the error. A [kick] retries immediately.
+ * Semantics: at-least-once. 2xx removes the item. Network errors, 5xx, redirects (never followed)
+ * and the 4xx in [mayPass] retry with exponential backoff. 401/403 or a disallowed URL pause delivery
+ * and keep the queue. Other 4xx drop that item and record the error. A [kick] retries immediately.
  */
 class WebhookDelivery(
     private val queue: WebhookQueue,
@@ -75,11 +75,18 @@ class WebhookDelivery(
     }
 
     /** Persists [txnJson] and wakes the worker. No-op while the webhook is disabled. */
-    fun enqueue(txnJson: String) {
+    fun enqueue(txnJson: String) = enqueueAll(listOf(txnJson))
+
+    /** The same for several, in this order. */
+    fun enqueueAll(txnJsons: List<String>) {
         val cfg = config()
         if (cfg == null || !cfg.enabled) return
-        val key = WebhookPayload.idempotencyKey(txnJson) ?: UUID.randomUUID().toString()
-        queue.add(QueuedWebhook(UUID.randomUUID().toString(), key, txnJson, clock()))
+        queue.addAll(
+            txnJsons.map {
+                val key = WebhookPayload.idempotencyKey(it) ?: UUID.randomUUID().toString()
+                QueuedWebhook(UUID.randomUUID().toString(), key, it, clock())
+            },
+        )
         publish()
         kick()
     }
@@ -173,9 +180,8 @@ class WebhookDelivery(
             when (val code = response.code) {
                 in 200..299 -> Outcome.Delivered
                 401, 403 -> Outcome.Pause(describe(response))
-                408, 429, in 500..599 -> Outcome.Retry(describe(response))
-                in 300..399 -> Outcome.Drop("The server redirected (HTTP $code); redirects are not followed")
-                else -> Outcome.Drop(describe(response))
+                in 300..399 -> Outcome.Retry("The server redirected (HTTP $code); redirects are not followed")
+                else -> if (code >= 500 || mayPass(code)) Outcome.Retry(describe(response)) else Outcome.Drop(describe(response))
             }
         } catch (e: IOException) {
             Outcome.Retry("Could not reach the server: ${e.javaClass.simpleName}")
@@ -187,6 +193,12 @@ class WebhookDelivery(
     }
 
     companion object {
+        /**
+         * Refusals that are about the address or the moment, not about the payment: a tunnel that is
+         * off answers 404, for example (ADR-0037). The server's webhooks use the same list.
+         */
+        private fun mayPass(code: Int) = code in setOf(404, 405, 408, 410, 425, 429)
+
         /** Sends a payload with no transaction to check a URL, token and secret, saved or not. Blocking. */
         fun sendTest(
                 cfg: WebhookConfig,

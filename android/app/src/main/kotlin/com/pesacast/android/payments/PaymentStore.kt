@@ -15,8 +15,8 @@ import java.io.File
  */
 class PaymentStore(
     private val file: File,
-    private val maxItems: Int = 1_000,
-    private val maxAgeMs: Long = 90L * 24 * 60 * 60 * 1000,
+    private val maxItems: Int = MAX_ITEMS,
+    private val maxAgeMs: Long = MAX_AGE_MS,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val gson = GsonBuilder().registerTypeAdapter(Destination::class.java, Destination.Adapter()).create()
@@ -24,6 +24,10 @@ class PaymentStore(
     val state: StateFlow<PaymentsState> = _state.asStateFlow()
 
     fun find(key: String): Payment? = _state.value.payments.firstOrNull { it.key == key }
+
+    /** The payments whose delivery to [destination] is in [state], oldest first. */
+    fun inState(destination: Destination, state: DeliveryState): List<Payment> =
+        _state.value.payments.filter { it.deliveries[destination]?.state == state }.asReversed()
 
     /** Saves a payment as waiting for each of [destinations]. False if it is already in the history. */
     @Synchronized
@@ -39,6 +43,20 @@ class PaymentStore(
     @Synchronized
     fun markWaiting(key: String, destination: Destination) =
         setDelivery(key, destination) { Delivery(DeliveryState.Waiting, now()) }
+
+    /** The same for several, with one write. */
+    @Synchronized
+    fun markWaiting(keys: Set<String>, destination: Destination) {
+        if (keys.isEmpty()) return
+        val waiting = Delivery(DeliveryState.Waiting, now())
+        commit(
+            _state.value.copy(
+                payments = _state.value.payments.map { p ->
+                    if (p.key in keys) p.copy(deliveries = p.deliveries + (destination to waiting)) else p
+                },
+            ),
+        )
+    }
 
     @Synchronized
     fun markSent(key: String, destination: Destination) =
@@ -131,6 +149,8 @@ class PaymentStore(
     }
 
     companion object {
+        const val MAX_ITEMS = 1_000
+        const val MAX_AGE_MS = 90L * 24 * 60 * 60 * 1000
         private const val MAX_UNREAD = 50
 
         @Volatile

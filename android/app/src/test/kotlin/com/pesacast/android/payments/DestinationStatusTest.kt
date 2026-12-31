@@ -85,6 +85,18 @@ class DestinationStatusTest {
     }
 
     @Test
+    fun `payments given up on are counted for their own server`() {
+        val payments = PaymentsState(
+            listOf(
+                payment("A", SERVER, DeliveryState.NotSent, 1),
+                payment("B", SERVER, DeliveryState.Waiting, 2),
+                payment("C", Destination("server-2"), DeliveryState.NotSent, 3),
+            ),
+        )
+        assertEquals(1, server(payments = payments).notSent)
+    }
+
+    @Test
     fun `lost credentials are shown as lost, not just as off`() {
         assertEquals(ServerKind.CredentialsLost, server(unreadable = true, on = false).kind)
     }

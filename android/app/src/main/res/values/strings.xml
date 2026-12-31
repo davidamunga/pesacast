@@ -192,6 +192,7 @@
     </plurals>
     <string name="field_last_sent">Last sent</string>
     <string name="field_waiting">Waiting to send</string>
+    <string name="field_not_sent">Not sent</string>
     <string name="field_next_try">Next try</string>
     <string name="field_never">Never</string>
     <string name="field_saved">Saved</string>
@@ -266,7 +267,11 @@
     <string name="server_credentials_lost">Switched off: enter the token again</string>
     <string name="server_credentials_lost_detail">Android reset its secure storage, so the saved access token or signing secret can\'t be read. Enter them again to start sending.</string>
     <string name="server_paused_detail">%1$s. PesaCast has stopped trying until you fix this.</string>
-    <string name="server_kept_note">Waiting payments are kept on this phone for 7 days, then dropped.</string>
+    <string name="server_kept_note">Waiting payments are kept on this phone for up to 90 days, and sent when your server accepts them. It holds the last 1,000.</string>
+    <plurals name="server_send_unsent">
+        <item quantity="one">Send %d unsent payment</item>
+        <item quantity="other">Send %d unsent payments</item>
+    </plurals>
     <string name="server_try_again">Try again now</string>
     <string name="server_change">Change this server</string>
     <string name="server_remove">Remove this server</string>

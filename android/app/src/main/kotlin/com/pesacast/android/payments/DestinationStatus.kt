@@ -68,6 +68,8 @@ data class ServerStatus(
     val kind: ServerKind,
     val lastSentAt: Long? = null,
     val waiting: Int = 0,
+    /** Given up on, but still in the history, so they can be sent again. */
+    val notSent: Int = 0,
     val since: Long? = null,
     val nextTryAt: Long? = null,
     val error: String? = null,
@@ -98,6 +100,7 @@ data class ServerStatus(
                 },
                 lastSentAt = lastSent,
                 waiting = webhook.pending,
+                notSent = payments.payments.count { it.deliveries[destination]?.state == DeliveryState.NotSent },
                 since = webhook.failingSince,
                 nextTryAt = webhook.nextTryAt,
                 error = webhook.lastError,

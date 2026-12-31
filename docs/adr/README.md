@@ -16,7 +16,7 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0010](0010-mdns-discovery-on-desktop.md) | Discover the phone over mDNS on the desktop | Accepted |
 | [0011](0011-encrypt-wifi-transport.md) | Encrypt the WiFi transport with a PSK-authenticated key exchange | Accepted (timeline superseded by 0012) |
 | [0012](0012-remove-wifi-v1-plaintext.md) | Remove the unencrypted WiFi v1 protocol | Accepted |
-| [0013](0013-phone-webhook-delivery.md) | Deliver transactions to a webhook directly from the phone | Accepted |
+| [0013](0013-phone-webhook-delivery.md) | Deliver transactions to a webhook directly from the phone | Accepted (retries amended by 0037) |
 | [0014](0014-android-hardening.md) | Android hardening: no backup, minimal permissions, secrets encrypted at rest | Accepted |
 | [0015](0015-setup-checklist-and-provisioning.md) | Guide phone setup from inside the app, and provision it from outside | Accepted |
 | [0016](0016-payment-history-on-the-phone.md) | Keep a payment history on the phone, with the delivery result of each payment | Accepted |
@@ -38,3 +38,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0034](0034-several-servers-on-the-phone.md) | Send payments from the phone to several servers | Accepted |
 | [0035](0035-android-app-checks-for-updates.md) | Let the Android app ask GitHub for a newer version | Accepted |
 | [0036](0036-till-messages.md) | Read till messages, and keep the till apart from M-PESA | Accepted |
+| [0037](0037-phone-keeps-unsent-payments.md) | Keep a payment on the phone until the server takes it | Accepted |

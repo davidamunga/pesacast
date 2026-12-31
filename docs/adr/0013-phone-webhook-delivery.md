@@ -1,6 +1,6 @@
 # ADR-0013: Deliver transactions to a webhook directly from the phone
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-0037](0037-phone-keeps-unsent-payments.md) amends the limits of the queue, and what redirects and some `4xx` answers do
 - **Date:** 2026-10-24
 
 ## Context

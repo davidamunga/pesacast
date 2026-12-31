@@ -27,4 +27,4 @@ Can you get Safaricom's own API? [Compare it with PesaCast](/docs/daraja) first.
 
 ## How long payments wait
 
-When a server can't be reached, the phone keeps up to 500 payments for 7 days, and sends them when the server is back. A payment that waits longer is dropped from the queue. It is still in your M-PESA messages.
+When a server can't be reached, the phone keeps up to 1,000 payments for 90 days, and sends them when the server is back. A payment that waits longer is dropped. It is still in your M-PESA messages.

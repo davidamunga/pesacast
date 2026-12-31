@@ -124,10 +124,14 @@ class DestinationActivity : AppCompatActivity() {
         showAction(binding.btnPrimary, s.destination, change = fixFirst)
         showAction(binding.btnChange, s.destination, change = !fixFirst)
         binding.keptNote.isVisible = s.waiting > 0
+        binding.btnSendUnsent.isVisible = !s.off && s.notSent > 0
+        binding.btnSendUnsent.text = resources.getQuantityString(R.plurals.server_send_unsent, s.notSent, s.notSent)
+        binding.btnSendUnsent.setOnClickListener { transport.servers.sendUnsent(s.destination.id) }
         fun saved(value: String) = getString(if (value.isEmpty()) R.string.field_none else R.string.field_saved)
         showFields(
             buildList {
                 if (s.waiting > 0) add(Field(R.string.field_waiting, payments(s.waiting)))
+                if (s.notSent > 0) add(Field(R.string.field_not_sent, payments(s.notSent)))
                 s.nextTryAt?.let { add(Field(R.string.field_next_try, DestinationText.at(this@DestinationActivity, it))) }
                 add(Field(R.string.field_last_sent, timeOrNever(s.lastSentAt)))
                 add(Field(R.string.server_address, settings.url, wide = true))

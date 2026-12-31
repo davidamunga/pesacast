@@ -20,7 +20,7 @@ It can't send messages, and it can't see your contacts or files. It never writes
 
 ## What is kept on the phone
 
-The payments, so that the app can show them. Payments that wait to be sent are kept for 7 days at most. Your tokens and secrets are encrypted with a key in Android's secure storage. Android's backups are turned off for the app, so none of this is copied off the phone.
+The payments, so that the app can show them. Payments that wait to be sent are kept for 90 days at most. Your tokens and secrets are encrypted with a key in Android's secure storage. Android's backups are turned off for the app, so none of this is copied off the phone.
 
 ## What is kept on a server
 

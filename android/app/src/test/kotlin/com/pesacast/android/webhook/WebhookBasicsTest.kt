@@ -132,6 +132,16 @@ class WebhookQueueTest {
     }
 
     @Test
+    fun `several are added in order, without repeats and within the limit`() {
+        val file = File(folder.root, "q.json")
+        val q = queue(file, max = 3)
+        q.add(item(1))
+        q.addAll(listOf(item(2), item(1), item(2), item(3), item(4)))
+        val again = queue(file, max = 3)
+        assertEquals(listOf("id2", "id3", "id4"), List(3) { again.peek()!!.id.also(again::remove) })
+    }
+
+    @Test
     fun `an item with the same key is not queued twice`() {
         val q = queue()
         q.add(item(1))
