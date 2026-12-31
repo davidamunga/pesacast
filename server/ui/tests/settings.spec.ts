@@ -188,3 +188,58 @@ test("checks for updates, and can stop doing that", async ({ page, server }) => 
   await page.reload()
   await expect(box).not.toBeChecked()
 })
+
+test("shows who did what", async ({ page, server }) => {
+  await server.addNumber("Till").test()
+  await page.goto(server.url)
+  await field(page, "Email").fill(owner.email)
+  await field(page, "Password").fill("not this one at all")
+  await press(page, "Sign in")
+  await expect(page.getByText("The email or password is wrong.").first()).toBeVisible()
+  await open(page, server.url)
+  await page.getByRole("link", { name: "View the activity log" }).click()
+  await title(page, "Activity")
+  const today = page.getByRole("region", { name: "Today" }).getByRole("listitem")
+  await expect(today.first()).toContainText("Signed in")
+  await expect(today.first()).toContainText(owner.name)
+  await expect(today.nth(1)).toContainText(`Wrong password for ${owner.name}`)
+  await expect(today.filter({ hasText: "Added the number Till" })).toContainText("A command on the server")
+  await expect(today.filter({ hasText: "Set up PesaCast" })).toHaveCount(1)
+  await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0)
+  await look(page, "activity")
+})
+
+test("shows older activity when asked", async ({ page, server }) => {
+  const entry = (n: number) => ({ id: `act_${n}`, at: `2026-12-${28 - Math.floor(n / 20)}T09:00:00Z`, action: "person.sign_in_failed", item: "Njeri Wambui", times: n + 1, ...(n && { last_at: `2026-12-${28 - Math.floor(n / 20)}T09:42:00Z` }) })
+  await page.route("**/api/activity*", (route) => {
+    const from = route.request().url().includes("before=act_24") ? 25 : 0
+    return route.fulfill({ json: { entries: Array.from({ length: from ? 5 : 25 }, (_, i) => entry(from + i)), more: !from } })
+  })
+  await open(page, server.url)
+  await page.getByRole("link", { name: "View the activity log" }).click()
+  const all = page.getByRole("main").getByRole("listitem")
+  await expect(all).toHaveCount(25)
+  await expect(all.nth(1)).toContainText("Not signed in · 2 times · 12:00 PM to 12:42 PM")
+  await press(page, "Show more")
+  await expect(all).toHaveCount(30)
+  await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0)
+})
+
+test("says what a key can see, and what was changed", async ({ page, server }) => {
+  const entry = (id: string, more: object) => ({ id, at: "2026-12-28T09:00:00Z", by: { id: "per_1", name: "Njeri Wambui" }, business: { id: "biz_1", name: "New name" }, times: 1, ...more })
+  const entries = [
+    entry("act_1", { action: "business.renamed", item: "Old name", detail: "New name" }),
+    entry("act_2", { action: "key.added", item: "Online shop", changes: ["every_number", "money_out_on", "balances_on"] }),
+    entry("act_3", { action: "webhook.redirected", item: "Till system", detail: "Stock", changes: ["till_only", "name"] }),
+    entry("act_4", { action: "person.sign_in_failed", by: undefined, business: undefined, times: 3, at: "2026-12-28T20:50:00Z", last_at: "2026-12-28T21:10:00Z" }),
+  ]
+  await page.route("**/api/activity", (route) => route.fulfill({ json: { entries, more: false } }))
+  await open(page, server.url)
+  await page.getByRole("link", { name: "View the activity log" }).click()
+  const all = page.getByRole("main").getByRole("listitem")
+  await expect(all.nth(0)).toHaveText("Renamed Old name to New nameNjeri Wambui · 12:00 PM")
+  await expect(all.nth(1)).toContainText("Every number, sees money out, sees balances")
+  await expect(all.nth(2)).toContainText("Changed the address of the webhook Till systemOnly the till, new name Stock")
+  await expect(all.nth(3)).toContainText(/3 times · 11:50 PM to .+, 12:10 AM/)
+  await look(page, "activity-changes")
+})

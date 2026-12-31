@@ -209,6 +209,25 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/SlowDown" }
         "503": { $ref: "#/components/responses/Refused" }
+  /api/activity:
+    get:
+      operationId: listActivity
+      summary: Who did what, newest first, 25 at a time
+      description: Sign-ins, wrong passwords, changes, exports and downloads of backups. It has no customers, amounts, emails or secrets. Nothing can change or delete an entry.
+      parameters:
+        - name: before
+          in: query
+          description: The last entry of the page before.
+          schema: { type: string }
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Activity" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
   /api/settings:
     get:
       operationId: getSettings
@@ -1165,6 +1184,72 @@ components:
         name: { type: string }
         email: { type: string }
         role: { enum: [owner, manager, viewer] }
+    Activity:
+      type: object
+      required: [entries, more]
+      additionalProperties: false
+      properties:
+        entries: { type: array, items: { $ref: "#/components/schemas/Entry" } }
+        more: { type: boolean, description: Whether there are older ones. }
+    Entry:
+      type: object
+      required: [id, at, action, times]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        action:
+          enum:
+            - server.set_up
+            - server.restored
+            - server.address_changed
+            - server.updates_on
+            - server.updates_off
+            - backup.downloaded
+            - person.signed_in
+            - person.sign_in_failed
+            - person.password_wrong
+            - person.session_ended
+            - person.renamed
+            - person.email_changed
+            - person.password_changed
+            - person.reset_link_made
+            - person.password_reset
+            - business.added
+            - business.renamed
+            - business.look_changed
+            - business.payments_exported
+            - number.added
+            - number.changed
+            - number.removed
+            - number.phone_replaced
+            - key.added
+            - key.removed
+            - webhook.added
+            - webhook.changed
+            - webhook.redirected
+            - webhook.removed
+            - webhook.secret_replaced
+            - webhook.started
+            - webhook.paused
+            - webhook.sent_again
+        by:
+          type: object
+          description: Who did it, with the name they had then. Missing for a command on the server, and for someone who could not sign in.
+          required: [id, name]
+          additionalProperties: false
+          properties:
+            id: { type: string }
+            name: { type: string }
+        business: { $ref: "#/components/schemas/NumberName", description: "The business it is about, with the name it has now." }
+        item: { type: string, description: "The name of what it was done to, as it was then." }
+        detail: { type: string, description: "A new name or address, or which browser." }
+        changes:
+          type: array
+          description: What a new key or webhook can see, or what is different about a number or webhook that was changed.
+          items: { enum: [name, phone, money_out_on, money_out_off, balances_on, balances_off, every_number, some_numbers, other_numbers, till_only, mpesa_only, both_accounts] }
+        times: { type: integer, minimum: 1, description: "How many wrong passwords there were within an hour, or in a day with emails that nobody has. 1 for everything else." }
+        last_at: { type: string, format: date-time, description: "When the last of them was, if there were several." }
     Business:
       type: object
       required: [id, name, color, logo, numbers, received, till]

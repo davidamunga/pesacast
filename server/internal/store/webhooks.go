@@ -99,8 +99,11 @@ func (s *Store) AddWebhook(ctx context.Context, business BusinessID, name, url s
 		if err := t.addSubscriber(business, id, kindWebhook, name, a); err != nil {
 			return err
 		}
-		return t.exec(`INSERT INTO webhooks (id, business_id, url, sealed_secret, paused) VALUES (?, ?, ?, ?, ?)`,
-			id, business, clean(url), s.key.Seal("webhook:"+id, signing), PausedNew)
+		if err := t.exec(`INSERT INTO webhooks (id, business_id, url, sealed_secret, paused) VALUES (?, ?, ?, ?, ?)`,
+			id, business, clean(url), s.key.Seal("webhook:"+id, signing), PausedNew); err != nil {
+			return err
+		}
+		return t.note(didAddWebhook, business, "subscribers", id, "", a.sees()...)
 	})
 	if err != nil {
 		return "", "", err
@@ -115,7 +118,19 @@ const oneWebhook = `SELECT 1 FROM webhooks WHERE id = ? AND business_id = ?`
 func (s *Store) ChangeWebhook(ctx context.Context, business BusinessID, id, name, url string, a Access) error {
 	id, url = clean(id), clean(url)
 	return s.write(ctx, func(t tx) error {
+		// Not the address itself: people put secrets in them.
+		action := didRedirectWebhook
+		switch err := t.mustExist(oneWebhook+` AND url = ?`, id, business, url); {
+		case err == nil:
+			action = didChangeWebhook
+		case !errors.Is(err, ErrNotFound):
+			return err
+		}
 		if err := t.mustExist(oneWebhook, id, business); err != nil {
+			return err
+		}
+		oldName, old, err := t.accessOf(business, id)
+		if err != nil {
 			return err
 		}
 		if err := t.exec(`UPDATE subscribers SET name = ?, every_number = ?, account = ?, money_out = ?, balances = ? WHERE id = ? AND business_id = ?`,
@@ -124,6 +139,19 @@ func (s *Store) ChangeWebhook(ctx context.Context, business BusinessID, id, name
 		}
 		if err := t.setNumbers(business, id, a); err != nil {
 			return err
+		}
+		changedName, next, err := t.accessOf(business, id)
+		if err != nil {
+			return err
+		}
+		detail, changes := "", next.since(old)
+		if changedName != oldName {
+			detail, changes = changedName, append(changes, newName)
+		}
+		if action == didRedirectWebhook || len(changes) > 0 {
+			if err := t.noteNamed(action, business, id, oldName, detail, changes...); err != nil {
+				return err
+			}
 		}
 		if !a.MoneyOut {
 			if err := t.exec(leaveQueue+` AND direction <> ?)`, id, business, received); err != nil {
@@ -155,6 +183,9 @@ func (s *Store) NewWebhookSecret(ctx context.Context, business BusinessID, id st
 		if err := t.mustExist(oneWebhook, id, business); err != nil {
 			return err
 		}
+		if err := t.note(didReplaceSecret, business, "subscribers", id, ""); err != nil {
+			return err
+		}
 		return t.exec(`UPDATE webhooks SET sealed_secret = ?, paused = ? WHERE id = ? AND business_id = ?`,
 			s.key.Seal("webhook:"+id, signing), PausedNew, id, business)
 	})
@@ -174,7 +205,15 @@ func (s *Store) PauseWebhook(ctx context.Context, business BusinessID, id string
 			return err
 		}
 		// One that already waits for something else keeps saying what.
-		return t.exec(`UPDATE webhooks SET paused = ? WHERE id = ? AND business_id = ? AND paused = ''`, PausedPerson, clean(id), business)
+		var paused string
+		err := t.queryRow(`UPDATE webhooks SET paused = ? WHERE id = ? AND business_id = ? AND paused = '' RETURNING id`, PausedPerson, clean(id), business).Scan(&paused)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return t.note(didPauseWebhook, business, "subscribers", paused, "")
 	})
 }
 
@@ -183,6 +222,9 @@ func (s *Store) PauseWebhook(ctx context.Context, business BusinessID, id string
 func (s *Store) StartWebhook(ctx context.Context, business BusinessID, id, url string) error {
 	err := s.write(ctx, func(t tx) error {
 		if err := t.mustExist(oneWebhook+` AND url = ?`, clean(id), business, url); err != nil {
+			return err
+		}
+		if err := t.note(didStartWebhook, business, "subscribers", clean(id), ""); err != nil {
 			return err
 		}
 		return t.exec(`UPDATE webhooks SET paused = '', problem = '', status = 0, tries = 0, failing_since = NULL, next_at = 0
@@ -373,6 +415,9 @@ func (s *Store) SendAgain(ctx context.Context, business BusinessID, webhook, pay
 			if err := t.mustExist(oneWebhook, webhook, business); err != nil {
 				return err
 			}
+			if err := t.note(didSendAgain, business, "subscribers", webhook, ""); err != nil {
+				return err
+			}
 			return t.exec(`UPDATE deliveries SET state = 'waiting' WHERE webhook_id = ? AND business_id = ? AND state = 'failed'`, webhook, business)
 		}
 		// What it gets may have changed since it got this one.
@@ -381,6 +426,9 @@ func (s *Store) SendAgain(ctx context.Context, business BusinessID, webhook, pay
 			AND s.account IN ('', p.account)
 			AND (s.every_number = ? OR p.number_id IN (SELECT number_id FROM subscriber_numbers WHERE subscriber_id = ?))`,
 			webhook, paymentID, business, true, received, true, webhook); err != nil {
+			return err
+		}
+		if err := t.note(didSendAgain, business, "subscribers", webhook, ""); err != nil {
 			return err
 		}
 		return t.exec(`UPDATE deliveries SET state = 'waiting' WHERE webhook_id = ? AND payment_id = ? AND business_id = ?`, webhook, paymentID, business)

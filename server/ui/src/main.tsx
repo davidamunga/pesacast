@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client"
 import type { Business, Person, Session } from "./api"
 import { Frame, lastBusiness } from "./components/frame"
 import { Account, ChangeEmail, ChangeName, ChangePassword } from "./pages/account"
+import { Activity } from "./pages/activity"
 import { AddBusiness, Businesses, RenameBusiness } from "./pages/businesses"
 import { Integrations } from "./pages/integrations"
 import { AddKey, RemoveKey } from "./pages/integrations/keys"
@@ -101,6 +102,7 @@ const router = createRouter({
     page("/account/email", () => <Inside about="you">{(h) => <ChangeEmail person={h.person} />}</Inside>),
     page("/account/password", () => <Inside about="you">{(h) => <ChangePassword person={h.person} />}</Inside>),
     page("/settings", () => <Inside about="you">{() => <Settings />}</Inside>),
+    page("/settings/activity", () => <Inside about="you">{() => <Activity />}</Inside>),
     page("/settings/address", () => <Inside about="you">{() => <ChangeAddress />}</Inside>),
     page("/settings/backups/$backup", () => <Inside about="you">{() => <DownloadBackup />}</Inside>),
     page("/setup", () => <For state="setup"><Setup /></For>),

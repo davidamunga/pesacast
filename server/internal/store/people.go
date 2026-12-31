@@ -61,7 +61,7 @@ func (s *Store) NewSetupLink(ctx context.Context, now time.Time) (code string, e
 func (s *Store) NewResetLink(ctx context.Context, personID string, now time.Time) (code string, err error) {
 	code = newID("reset")
 	return code, s.write(ctx, func(t tx) error {
-		if err := t.mustExist(`SELECT 1 FROM people WHERE id = ?`, personID); err != nil {
+		if err := t.note(didMakeResetLink, "", "people", personID, ""); err != nil {
 			return err
 		}
 		return t.addLink(resetLink, &personID, code, now)
@@ -138,6 +138,10 @@ func (s *Store) SetUp(ctx context.Context, code string, p Person, passwordHash, 
 			p.ID, p.Name, p.Email, passwordHash, p.Role, now.UnixMilli()); err != nil {
 			return err
 		}
+		t.by = p
+		if err := t.noteServer(didSetUp, device); err != nil {
+			return err
+		}
 		session, err = t.addSession(p.ID, device, now)
 		return err
 	})
@@ -159,6 +163,10 @@ func (s *Store) ResetPassword(ctx context.Context, code, passwordHash, device st
 			return notFound(err)
 		}
 		if err := t.exec(`DELETE FROM sessions WHERE person_id = ?`, id); err != nil {
+			return err
+		}
+		t.by = p
+		if err := t.note(didResetPassword, "", "people", id, device); err != nil {
 			return err
 		}
 		session, err = t.addSession(id, device, now)
@@ -187,7 +195,12 @@ func (s *Store) Owners(ctx context.Context) ([]Person, error) {
 // was changed in the meantime, the answer is ErrNotFound.
 func (s *Store) StartSession(ctx context.Context, personID, passwordHash, device string, now time.Time) (session string, err error) {
 	err = s.write(ctx, func(t tx) error {
-		if err := t.mustExist(`SELECT 1 FROM people WHERE id = ? AND password_hash = ?`, personID, passwordHash); err != nil {
+		p := Person{ID: personID}
+		if err := t.queryRow(`SELECT name FROM people WHERE id = ? AND password_hash = ?`, personID, passwordHash).Scan(&p.Name); err != nil {
+			return notFound(err)
+		}
+		t.by = p
+		if err := t.noteNamed(didSignIn, "", p.ID, p.Name, device); err != nil {
 			return err
 		}
 		session, err = t.addSession(personID, device, now)
@@ -255,13 +268,32 @@ func (s *Store) Sessions(ctx context.Context, personID, session string, now time
 // EndSessionByID signs a person out of one browser. Doing it twice is fine.
 func (s *Store) EndSessionByID(ctx context.Context, personID, id string) error {
 	return s.write(ctx, func(t tx) error {
-		return t.exec(`DELETE FROM sessions WHERE person_id = ? AND id = ?`, personID, clean(id))
+		var device string
+		err := t.queryRow(`DELETE FROM sessions WHERE person_id = ? AND id = ? RETURNING device`, personID, clean(id)).Scan(&device)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return t.note(didEndSession, "", "people", personID, device)
 	})
 }
 
 // EndOtherSessions signs a person out everywhere but here.
 func (s *Store) EndOtherSessions(ctx context.Context, personID, session string) error {
-	return s.write(ctx, func(t tx) error { return t.endOthers(personID, session) })
+	return s.write(ctx, func(t tx) error {
+		if err := t.mustExist(`SELECT 1 FROM sessions WHERE person_id = ? AND token_hash <> ? LIMIT 1`, personID, hash(session)); err != nil {
+			if errors.Is(err, ErrNotFound) {
+				return nil // there are none
+			}
+			return err
+		}
+		if err := t.note(didEndSession, "", "people", personID, ""); err != nil {
+			return err
+		}
+		return t.endOthers(personID, session)
+	})
 }
 
 func (t tx) endOthers(personID, session string) error {
@@ -270,6 +302,16 @@ func (t tx) endOthers(personID, session string) error {
 
 func (s *Store) RenamePerson(ctx context.Context, personID, name string) error {
 	return s.write(ctx, func(t tx) error {
+		var old string
+		if err := t.queryRow(`SELECT name FROM people WHERE id = ?`, personID).Scan(&old); err != nil {
+			return notFound(err)
+		}
+		if old == clean(name) {
+			return nil
+		}
+		if err := t.noteNamed(didRenamePerson, "", personID, old, name); err != nil {
+			return err
+		}
 		return t.exec(`UPDATE people SET name = ? WHERE id = ?`, clean(name), personID)
 	})
 }
@@ -290,6 +332,9 @@ func (s *Store) ChangeEmail(ctx context.Context, personID, passwordHash, email s
 		case !errors.Is(err, ErrNotFound):
 			return err
 		}
+		if err := t.note(didChangeEmail, "", "people", personID, ""); err != nil {
+			return err
+		}
 		return t.exec(`UPDATE people SET email = ? WHERE id = ?`, clean(email), personID)
 	})
 }
@@ -298,6 +343,9 @@ func (s *Store) ChangeEmail(ctx context.Context, personID, passwordHash, email s
 func (s *Store) ChangePassword(ctx context.Context, personID, passwordHash, newHash, session string) error {
 	return s.write(ctx, func(t tx) error {
 		if err := t.mustExist(`SELECT 1 FROM people WHERE id = ? AND password_hash = ?`, personID, passwordHash); err != nil {
+			return err
+		}
+		if err := t.note(didChangePassword, "", "people", personID, ""); err != nil {
 			return err
 		}
 		if err := t.exec(`UPDATE people SET password_hash = ? WHERE id = ?`, newHash, personID); err != nil {

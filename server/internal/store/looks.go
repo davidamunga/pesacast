@@ -1,11 +1,15 @@
 package store
 
-import "context"
+import (
+	"context"
+	"database/sql"
+	"errors"
+)
 
 // SetColor changes the color that a business has in the admin. Empty means PesaCast's own.
 func (s *Store) SetColor(ctx context.Context, business BusinessID, color string) error {
 	return s.write(ctx, func(t tx) error {
-		if err := t.mustExist(`SELECT 1 FROM businesses WHERE id = ?`, business); err != nil {
+		if err := t.note(didChangeLook, business, "businesses", string(business), ""); err != nil {
 			return err
 		}
 		return t.exec(`UPDATE businesses SET color = ? WHERE id = ?`, color, business)
@@ -15,7 +19,7 @@ func (s *Store) SetColor(ctx context.Context, business BusinessID, color string)
 // SetLogo puts a PNG in the place of the one that a business had.
 func (s *Store) SetLogo(ctx context.Context, business BusinessID, png []byte) error {
 	return s.write(ctx, func(t tx) error {
-		if err := t.mustExist(`SELECT 1 FROM businesses WHERE id = ?`, business); err != nil {
+		if err := t.note(didChangeLook, business, "businesses", string(business), ""); err != nil {
 			return err
 		}
 		return t.exec(`INSERT INTO logos (business_id, version, png) VALUES (?, ?, ?)
@@ -26,7 +30,15 @@ func (s *Store) SetLogo(ctx context.Context, business BusinessID, png []byte) er
 // RemoveLogo is fine with a business that has none.
 func (s *Store) RemoveLogo(ctx context.Context, business BusinessID) error {
 	return s.write(ctx, func(t tx) error {
-		return t.exec(`DELETE FROM logos WHERE business_id = ?`, business)
+		var had string
+		err := t.queryRow(`DELETE FROM logos WHERE business_id = ? RETURNING version`, business).Scan(&had)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return t.note(didChangeLook, business, "businesses", string(business), "")
 	})
 }
 

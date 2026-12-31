@@ -56,6 +56,12 @@ Phones keep their payments while the server is off. If an update changes the dat
 
 **To go back,** add the version that worked to `.env`, like `PESACAST_VERSION=0.3.1`, and [restore](#put-a-backup-back) the backup from before the update.
 
+## See who did what
+
+**Settings**, then **Activity log**, shows sign-ins, wrong passwords, changes to numbers, keys, webhooks and settings, exports, and downloads of backups. It has no customer names or amounts. If you see a sign-in that was not you, change your password under your name: that signs out every other device.
+
+Nobody can edit or delete entries in PesaCast. Someone who controls the server itself still can.
+
 ## Change the address
 
 Change `PESACAST_DOMAIN` in `.env` with `nano .env`, and run `docker compose up -d --wait`. Every phone needs the new address.

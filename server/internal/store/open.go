@@ -326,8 +326,11 @@ func (s *Store) PublicAddress(ctx context.Context) (address string, err error) {
 
 func (s *Store) SetPublicAddress(ctx context.Context, address string) error {
 	return s.write(ctx, func(t tx) error {
-		return t.exec(`INSERT INTO settings (name, value) VALUES (?, ?)
-			ON CONFLICT (name) DO UPDATE SET value = excluded.value`, publicAddress, address)
+		if err := t.exec(`INSERT INTO settings (name, value) VALUES (?, ?)
+			ON CONFLICT (name) DO UPDATE SET value = excluded.value`, publicAddress, address); err != nil {
+			return err
+		}
+		return t.noteServer(didChangeAddress, address)
 	})
 }
 
@@ -345,13 +348,16 @@ func (s *Store) ChecksForUpdates(ctx context.Context) (bool, error) {
 }
 
 func (s *Store) SetChecksForUpdates(ctx context.Context, on bool) error {
-	value := "off"
+	value, action := "off", didTurnUpdatesOff
 	if on {
-		value = "on"
+		value, action = "on", didTurnUpdatesOn
 	}
 	return s.write(ctx, func(t tx) error {
-		return t.exec(`INSERT INTO settings (name, value) VALUES (?, ?)
-			ON CONFLICT (name) DO UPDATE SET value = excluded.value`, updateCheck, value)
+		if err := t.exec(`INSERT INTO settings (name, value) VALUES (?, ?)
+			ON CONFLICT (name) DO UPDATE SET value = excluded.value`, updateCheck, value); err != nil {
+			return err
+		}
+		return t.noteServer(action, "")
 	})
 }
 

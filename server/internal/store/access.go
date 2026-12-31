@@ -34,6 +34,17 @@ func (t tx) addSubscriber(business BusinessID, id, kind, name string, a Access) 
 	return t.setNumbers(business, id, a)
 }
 
+// accessOf reads what a subscriber has, without numbers that were removed from the business.
+func (t tx) accessOf(business BusinessID, id string) (name string, a Access, err error) {
+	if err = t.queryRow(`SELECT name, every_number, account, money_out, balances FROM subscribers WHERE id = ? AND business_id = ?`, id, business).
+		Scan(&name, &a.EveryNumber, &a.Account, &a.MoneyOut, &a.Balances); err != nil {
+		return "", a, notFound(err)
+	}
+	a.Numbers, err = texts(t.ctx, t.tx, t.s.bind(`SELECT x.number_id FROM subscriber_numbers x JOIN numbers n ON n.id = x.number_id
+		WHERE x.subscriber_id = ? AND x.business_id = ? AND n.removed_at IS NULL ORDER BY n.id`), id, business)
+	return name, a, err
+}
+
 // setNumbers keeps numbers that were removed from the business. Nobody can choose them any more, so
 // leaving them out says nothing, and their payments may still be waiting.
 func (t tx) setNumbers(business BusinessID, id string, a Access) error {
@@ -58,6 +69,13 @@ func (t tx) setNumbers(business BusinessID, id string, a Access) error {
 
 func (t tx) removeSubscriber(business BusinessID, id, kind string) error {
 	if err := t.mustExist(`SELECT 1 FROM subscribers WHERE id = ? AND business_id = ? AND kind = ?`, id, business, kind); err != nil {
+		return err
+	}
+	action := didRemoveKey
+	if kind == kindWebhook {
+		action = didRemoveWebhook
+	}
+	if err := t.note(action, business, "subscribers", id, ""); err != nil {
 		return err
 	}
 	for _, query := range []string{
@@ -107,7 +125,10 @@ func (s *Store) AddKey(ctx context.Context, business BusinessID, name string, a 
 		if err := t.addSubscriber(business, id, kindKey, name, a); err != nil {
 			return err
 		}
-		return t.exec(`UPDATE subscribers SET token_hash = ?, token_end = ? WHERE id = ? AND business_id = ?`, hash(token), token[len(token)-4:], id, business)
+		if err := t.exec(`UPDATE subscribers SET token_hash = ?, token_end = ? WHERE id = ? AND business_id = ?`, hash(token), token[len(token)-4:], id, business); err != nil {
+			return err
+		}
+		return t.note(didAddKey, business, "subscribers", id, "", a.sees()...)
 	})
 	if err != nil {
 		return "", "", err

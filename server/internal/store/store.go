@@ -85,13 +85,23 @@ type Recorded struct {
 func (s *Store) CreateBusiness(ctx context.Context, name string) (Business, error) {
 	b := Business{BusinessID(newID("biz")), clean(name)}
 	return b, s.write(ctx, func(t tx) error {
-		return t.exec(`INSERT INTO businesses (id, name, created_at) VALUES (?, ?, ?)`, b.ID, b.Name, now())
+		if err := t.exec(`INSERT INTO businesses (id, name, created_at) VALUES (?, ?, ?)`, b.ID, b.Name, now()); err != nil {
+			return err
+		}
+		return t.note(didAddBusiness, b.ID, "businesses", string(b.ID), "")
 	})
 }
 
 func (s *Store) RenameBusiness(ctx context.Context, id BusinessID, name string) error {
 	return s.write(ctx, func(t tx) error {
-		if err := t.mustExist(`SELECT 1 FROM businesses WHERE id = ?`, id); err != nil {
+		var old string
+		if err := t.queryRow(`SELECT name FROM businesses WHERE id = ?`, id).Scan(&old); err != nil {
+			return notFound(err)
+		}
+		if old == clean(name) {
+			return nil
+		}
+		if err := t.noteNamed(didRenameBusiness, id, string(id), old, name); err != nil {
 			return err
 		}
 		return t.exec(`UPDATE businesses SET name = ? WHERE id = ?`, clean(name), id)
@@ -137,8 +147,11 @@ func (s *Store) AddNumber(ctx context.Context, business BusinessID, name, phone 
 		if err := t.mustExist(`SELECT 1 FROM businesses WHERE id = ?`, business); err != nil {
 			return err
 		}
-		return t.exec(`INSERT INTO numbers (id, business_id, name, phone, created_at) VALUES (?, ?, ?, ?, ?)`,
-			n.ID, business, n.Name, n.Phone, now())
+		if err := t.exec(`INSERT INTO numbers (id, business_id, name, phone, created_at) VALUES (?, ?, ?, ?, ?)`,
+			n.ID, business, n.Name, n.Phone, now()); err != nil {
+			return err
+		}
+		return t.note(didAddNumber, business, "numbers", n.ID, "")
 	})
 }
 
@@ -168,11 +181,26 @@ func scanNumber(r scanner) (n Number, err error) {
 const activeNumber = `SELECT 1 FROM numbers WHERE id = ? AND business_id = ? AND removed_at IS NULL`
 
 func (s *Store) ChangeNumber(ctx context.Context, business BusinessID, id, name, phone string) error {
+	id, name, phone = clean(id), clean(name), clean(phone)
 	return s.write(ctx, func(t tx) error {
-		if err := t.mustExist(activeNumber, clean(id), business); err != nil {
+		var oldName, oldPhone, detail string
+		if err := t.queryRow(`SELECT name, phone FROM numbers WHERE id = ? AND business_id = ? AND removed_at IS NULL`, id, business).Scan(&oldName, &oldPhone); err != nil {
+			return notFound(err)
+		}
+		var changes []string
+		if name != oldName {
+			detail, changes = name, append(changes, newName)
+		}
+		if phone != oldPhone {
+			changes = append(changes, newPhone)
+		}
+		if len(changes) == 0 {
+			return nil
+		}
+		if err := t.noteNamed(didChangeNumber, business, id, oldName, detail, changes...); err != nil {
 			return err
 		}
-		return t.exec(`UPDATE numbers SET name = ?, phone = ? WHERE id = ? AND business_id = ?`, clean(name), clean(phone), clean(id), business)
+		return t.exec(`UPDATE numbers SET name = ?, phone = ? WHERE id = ? AND business_id = ?`, name, phone, id, business)
 	})
 }
 
@@ -185,11 +213,15 @@ func (s *Store) RemoveNumber(ctx context.Context, business BusinessID, id string
 		if err := t.exec(`UPDATE senders SET revoked_at = ? WHERE number_id = ? AND business_id = ? AND revoked_at IS NULL`, now(), clean(id), business); err != nil {
 			return err
 		}
+		if err := t.note(didRemoveNumber, business, "numbers", clean(id), ""); err != nil {
+			return err
+		}
 		return t.exec(`UPDATE numbers SET removed_at = ? WHERE id = ? AND business_id = ?`, now(), clean(id), business)
 	})
 }
 
-// AddSender lets one more phone or desktop send a number's payments.
+// AddSender lets one more phone or desktop send a number's payments. It is part of adding a number,
+// which is what the activity log says.
 func (s *Store) AddSender(ctx context.Context, business BusinessID, numberID string) (NewSender, error) {
 	return s.addSender(ctx, business, numberID, false)
 }
@@ -210,6 +242,9 @@ func (s *Store) addSender(ctx context.Context, business BusinessID, numberID str
 		if replaces {
 			if err := t.exec(`UPDATE senders SET revoked_at = ? WHERE number_id = ? AND business_id = ? AND revoked_at IS NULL AND last_heard_at IS NULL`,
 				now(), numberID, business); err != nil {
+				return err
+			}
+			if err := t.note(didReplacePhone, business, "numbers", numberID, ""); err != nil {
 				return err
 			}
 		}

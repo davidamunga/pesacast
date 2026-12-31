@@ -129,6 +129,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who did what, newest first, 25 at a time
+         * @description Sign-ins, wrong passwords, changes, exports and downloads of backups. It has no customers, amounts, emails or secrets. Nothing can change or delete an entry.
+         */
+        get: operations["listActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -868,6 +888,38 @@ export interface components {
             /** @enum {unknown} */
             role: "owner" | "manager" | "viewer";
         };
+        Activity: {
+            entries: components["schemas"]["Entry"][];
+            /** @description Whether there are older ones. */
+            more: boolean;
+        };
+        Entry: {
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @enum {unknown} */
+            action: "server.set_up" | "server.restored" | "server.address_changed" | "server.updates_on" | "server.updates_off" | "backup.downloaded" | "person.signed_in" | "person.sign_in_failed" | "person.password_wrong" | "person.session_ended" | "person.renamed" | "person.email_changed" | "person.password_changed" | "person.reset_link_made" | "person.password_reset" | "business.added" | "business.renamed" | "business.look_changed" | "business.payments_exported" | "number.added" | "number.changed" | "number.removed" | "number.phone_replaced" | "key.added" | "key.removed" | "webhook.added" | "webhook.changed" | "webhook.redirected" | "webhook.removed" | "webhook.secret_replaced" | "webhook.started" | "webhook.paused" | "webhook.sent_again";
+            /** @description Who did it, with the name they had then. Missing for a command on the server, and for someone who could not sign in. */
+            by?: {
+                id: string;
+                name: string;
+            };
+            /** @description The business it is about, with the name it has now. */
+            business?: components["schemas"]["NumberName"];
+            /** @description The name of what it was done to, as it was then. */
+            item?: string;
+            /** @description A new name or address, or which browser. */
+            detail?: string;
+            /** @description What a new key or webhook can see, or what is different about a number or webhook that was changed. */
+            changes?: ("name" | "phone" | "money_out_on" | "money_out_off" | "balances_on" | "balances_off" | "every_number" | "some_numbers" | "other_numbers" | "till_only" | "mpesa_only" | "both_accounts")[];
+            /** @description How many wrong passwords there were within an hour, or in a day with emails that nobody has. 1 for everything else. */
+            times: number;
+            /**
+             * Format: date-time
+             * @description When the last of them was, if there were several.
+             */
+            last_at?: string;
+        };
         Business: {
             id: string;
             name: string;
@@ -1498,6 +1550,32 @@ export interface operations {
             403: components["responses"]["Refused"];
             422: components["responses"]["Invalid"];
             429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    listActivity: {
+        parameters: {
+            query?: {
+                /** @description The last entry of the page before. */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
             503: components["responses"]["Refused"];
         };
     };

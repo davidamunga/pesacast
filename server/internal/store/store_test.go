@@ -500,6 +500,9 @@ func overview(t *testing.T, s *Store, b BusinessID) Overview {
 // serverWide are the methods that take no business, and why that is right.
 var serverWide = map[string]string{
 	"CreateBusiness":      "makes one",
+	"Activity":            "for the server's owner",
+	"Downloaded":          "a backup is the whole server",
+	"WrongPassword":       "a person is not part of a business",
 	"Businesses":          "for the server's owner",
 	"Overviews":           "for the server's owner",
 	"Sessions":            "a person is not part of a business",
@@ -615,6 +618,13 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		}
 		_, err := s.Logo(t.Context(), mine.business)
 		wantNotFound(t, err)
+	},
+	"Exported": func(t *testing.T, s *Store, mine, theirs shop) {
+		must(t, s.Exported(t.Context(), mine.business))
+		if e := did(t, s)[0]; e.Action != didExport || e.Business.ID != mine.business {
+			t.Fatal(e)
+		}
+		wantNotFound(t, s.Exported(t.Context(), "biz_none"))
 	},
 	"RemoveLogo": func(t *testing.T, s *Store, mine, theirs shop) {
 		for _, b := range []BusinessID{mine.business, theirs.business} {
