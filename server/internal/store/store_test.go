@@ -512,6 +512,7 @@ var serverWide = map[string]string{
 	"ChangeEmail":         "a person is not part of a business",
 	"ChangePassword":      "a person is not part of a business",
 	"DeleteRawEvents":     "the same limit for all",
+	"UseConnectCode":      "finds the number that a code is for",
 	"Credentials":         "finds the business that a request is for",
 	"Ping":                "reads nothing",
 	"PublicAddress":       "about the server",
@@ -735,6 +736,10 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		if c, err := s.Credentials(t.Context(), theirs.number); err != nil || len(c) != 1 {
 			t.Fatal("their phone was stopped", err)
 		}
+	},
+	"NewConnectCode": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.NewConnectCode(t.Context(), mine.business, theirs.sender, noon)
+		wantNotFound(t, err)
 	},
 	"Reach": func(t *testing.T, s *Store, mine, theirs shop) {
 		p := give(t, s, Manager, mine.business, mine.number)

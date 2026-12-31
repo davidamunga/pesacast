@@ -130,6 +130,7 @@ func TestEveryRouteIsInTheOpenAPIFileAndTheOtherWayRound(t *testing.T) {
 	c := loadContract(t)
 	routes := (&admin{}).routes()
 	maps.Copy(routes, (&public{}).routes())
+	routes["POST /connect"] = (&admin{}).connect
 	for route := range routes {
 		method, path, _ := strings.Cut(route, " ")
 		if op, _ := c.at("#/paths", path, strings.ToLower(method)); op == nil {

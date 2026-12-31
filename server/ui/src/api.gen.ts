@@ -1236,6 +1236,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * For the phone app, change a setup link's code for what it needs to send payments
+         * @description Not for scripts. Other people's servers answer in the same way, as `pesacast-webhook.yaml` describes. After too many wrong codes from one network it answers 429 for a while.
+         */
+        post: operations["connectPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/payments": {
         parameters: {
             query?: never;
@@ -1532,6 +1552,10 @@ export interface components {
             path: string;
             token: string;
             secret: string;
+            /** @description For a setup link, https://pesacast.com/connect#to=<address>/connect&code=<code>. It works once. */
+            connect_code: string;
+            /** @description How long the code works. */
+            connect_seconds: number;
         };
         Device: {
             id: string;
@@ -4063,6 +4087,41 @@ export interface operations {
             401: components["responses"]["Refused"];
             403: components["responses"]["Refused"];
             404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    connectPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    /** @description A text of the phone's own. It can ask again with the same one. */
+                    claim: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Where to send payments, and with what. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        address: string;
+                        token: string;
+                        secret: string;
+                    };
+                };
+            };
+            400: components["responses"]["Refused"];
+            410: components["responses"]["Refused"];
             503: components["responses"]["Refused"];
         };
     };

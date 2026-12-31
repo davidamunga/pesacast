@@ -96,14 +96,21 @@ type connection struct {
 	Path    string `json:"path"`
 	Token   string `json:"token"`
 	Secret  string `json:"secret"`
+	// Code is for a setup link, which gives the phone the rest (ADR-0044).
+	Code    string `json:"connect_code"`
+	Seconds int    `json:"connect_seconds"`
 }
 
-func (a *admin) connection(r *http.Request, numberID string, s store.NewSender) (any, error) {
+func (a *admin) connection(r *http.Request, b store.BusinessID, numberID string, s store.NewSender) (any, error) {
+	code, err := a.Store.NewConnectCode(r.Context(), b, s, a.Now())
+	if err != nil {
+		return nil, err
+	}
 	address, err := a.publicAddress(r)
 	if err != nil {
 		return nil, err
 	}
-	return connection{numberID, address, "/in/" + numberID, s.Token, s.Secret}, nil
+	return connection{numberID, address, "/in/" + numberID, s.Token, s.Secret, code, int(store.ConnectLasts.Seconds())}, nil
 }
 
 func (a *admin) addNumber(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
@@ -120,7 +127,7 @@ func (a *admin) addNumber(w http.ResponseWriter, r *http.Request, b store.Busine
 		return nil, err // the number is there, and its page offers to connect a phone
 	}
 	a.Log.Info("a number was added", "number", n.ID, "sender", s.ID)
-	return a.connection(r, n.ID, s)
+	return a.connection(r, b, n.ID, s)
 }
 
 func (a *admin) changeNumber(w http.ResponseWriter, r *http.Request, b store.BusinessID, v store.View) (any, error) {
@@ -157,5 +164,5 @@ func (a *admin) replacePhone(_ http.ResponseWriter, r *http.Request, b store.Bus
 		return nil, err
 	}
 	a.Log.Info("a new phone may connect", "number", n.ID, "sender", s.ID)
-	return a.connection(r, n.ID, s)
+	return a.connection(r, b, n.ID, s)
 }

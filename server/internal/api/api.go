@@ -47,6 +47,7 @@ func New(o Options) (http.Handler, error) {
 	mux.HandleFunc("GET /healthz", healthz(o.Log, o.Store.Ping))
 	mux.Handle("/api/", admin)
 	mux.Handle("/v1/", newPublic(o, from))
+	mux.Handle("POST /connect", newConnect(o, from))
 	mux.Handle("/", o.Pages)
 	in := refusals(from, &auth.Limit{Burst: 100, Every: time.Second}, o.Now, o.In)
 	return observe(o.Log, headers(payments(in, mux))), nil

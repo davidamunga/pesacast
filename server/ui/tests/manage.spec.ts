@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { business, enter, expect, look, owner, test } from "./server"
+import { business, byHand, enter, expect, look, owner, test } from "./server"
 
 const title = (page: Page, name: string) => expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible()
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click()
@@ -27,7 +27,7 @@ test("adds a number and its phone, from nothing to a payment", async ({ page, se
   await field(page, "M-PESA number or till").fill("0712 345 678")
   await press(page, "Continue")
 
-  await title(page, "Enter this on the phone")
+  await byHand(page, server)
   // This server has no address for phones, so it shows the one that the browser uses.
   await expect(page.getByText("Phones only accept an address that starts with https://")).toBeVisible({ visible: !server.url.startsWith("https://") })
   await press(page, "Copy access token")
@@ -44,6 +44,57 @@ test("adds a number and its phone, from nothing to a payment", async ({ page, se
   await title(page, "Westlands till is connected")
   await phone.send({ ref: "TLT8M3C7RK", amount: 250, from: "Esther Nyambura" })
   await title(page, "Your first payment is here")
+})
+
+test("connects a phone with a setup link", async ({ page, server }) => {
+  await enter(page, server.url)
+  await expect(page.getByRole("link", { name: "Add number" })).toBeVisible()
+  await page.goto(`${server.url}/settings/address`)
+  await field(page, "Address").fill("https://pay.example.co.ke")
+  await field(page, "Current password").fill(owner.password)
+  await press(page, "Save")
+  await title(page, "Settings")
+  await page.clock.install()
+  await page.goto(server.url)
+  await follow(page, "Add number")
+  await field(page, "Name").fill("Westlands till")
+  await field(page, "M-PESA number or till").fill("0712 345 678")
+  await press(page, "Continue")
+
+  await title(page, "Scan this with the phone")
+  await expect(page.getByRole("img", { name: "Setup link to scan with the phone" })).toBeVisible()
+  await expect(page.getByRole("listitem").filter({ hasText: "Check that it says pay.example.co.ke, then press Connect." })).toBeVisible()
+  await expect(page.getByRole("timer")).toHaveText(/^(10:00|9:5\d)$/)
+  await expect(page.getByText("Access token")).toBeHidden()
+  await look(page, "number-scan")
+  const link = async () => new URL((await page.getByRole("link", { name: "Open", exact: true }).getAttribute("href"))!)
+  const first = await link()
+  expect(first.origin + first.pathname).toBe("https://pesacast.com/connect")
+  expect(first.search).toBe("") // only what is after the # stays in the browser
+  const code = (url: URL) => {
+    const all = new URLSearchParams(url.hash.slice(1))
+    expect(all.get("to")).toBe("https://pay.example.co.ke/connect")
+    return all.get("code")!
+  }
+  const connect = (code: string, claim: string) => fetch(`${server.direct}/connect`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, claim }) })
+
+  await page.clock.fastForward("10:01")
+  await expect(page.getByText("This code has ended")).toBeVisible()
+  await expect(page.getByRole("img", { name: "Setup link to scan with the phone" })).toHaveCount(0)
+  await look(page, "number-scan-ended")
+  await press(page, "Make a new code")
+  await expect(page.getByRole("timer")).toBeVisible()
+  expect((await connect(code(first), "phone")).status).toBe(410)
+
+  const answer = await connect(code(await link()), "phone")
+  const given = (await answer.json()) as { address: string; token: string; secret: string }
+  expect(given.address).toMatch(/^https:\/\/pay\.example\.co\.ke\/in\/num_/)
+  expect((await connect(code(await link()), "someone else")).status).toBe(410)
+  await press(page, "Show")
+  expect(await token(page)).toBe(given.token) // the same as by hand
+  await look(page, "number-scan-by-hand")
+  await server.phone(new URL(given.address).pathname, given.token).test()
+  await title(page, "Westlands till is connected")
 })
 
 test("manages a number: edit, replace the phone, remove", async ({ page, server }) => {
@@ -82,9 +133,9 @@ test("manages a number: edit, replace the phone, remove", async ({ page, server 
   await expect(page.getByRole("link", { name: "Get the Android app" })).toHaveAttribute("href", "https://pesacast.com/docs/phone")
   await look(page, "number-replace")
   await press(page, "Connect new phone")
-  await title(page, "Enter this on the phone")
+  await byHand(page, server)
   await old.send({ ref: "TLT8M3C7RN", amount: 1 }) // the old one still works
-  await title(page, "Enter this on the phone")
+  await expect(page.getByText("Waiting for the phone…")).toBeVisible()
   await server.phone(await path(page), await token(page)).test()
   await title(page, "Riders is connected")
   await expect(old.test()).rejects.toThrow()

@@ -99,7 +99,7 @@ func (s *Store) copyTo(ctx context.Context, to string) error {
 		if err := s.copyPostgres(ctx, to); err != nil {
 			return err
 		}
-		return checkDatabase(ctx, to)
+		return errors.Join(forgetCodes(ctx, to), checkDatabase(ctx, to))
 	}
 	db, err := openFile(filepath.Join(s.dir, databaseFile))
 	if err != nil {
@@ -109,7 +109,30 @@ func (s *Store) copyTo(ctx context.Context, to string) error {
 	if _, err := db.ExecContext(ctx, `VACUUM INTO ?`, to); err != nil {
 		return err
 	}
-	return checkDatabase(ctx, to)
+	return errors.Join(forgetCodes(ctx, to), checkDatabase(ctx, to))
+}
+
+// forgetCodes takes the setup links out of a copy. They hold the token of a phone, end within minutes
+// (ADR-0044), and a copy is kept for days.
+func forgetCodes(ctx context.Context, path string) error {
+	db, err := openFile(path)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	// The backup before an update is of the older tables.
+	var there bool
+	err = db.QueryRowContext(ctx, `SELECT COUNT(*) > 0 FROM sqlite_master WHERE type = 'table' AND name = 'connect_codes'`).Scan(&there)
+	if err != nil || !there {
+		return err
+	}
+	// Without secure_delete, what was deleted stays readable in the file.
+	if _, err := db.ExecContext(ctx, `PRAGMA secure_delete = ON`); err != nil {
+		return err
+	}
+	_, err = db.ExecContext(ctx, `DELETE FROM connect_codes`)
+	return err
 }
 
 func openFile(path string) (*sql.DB, error) {
@@ -341,7 +364,8 @@ func Restore(ctx context.Context, o Options, r RestoreOptions, now time.Time) (d
 	}
 	err = s.write(ctx, func(t tx) error {
 		// Someone who was signed out since then must not be signed in again.
-		err := errors.Join(t.exec(`DELETE FROM sessions`), t.exec(`DELETE FROM links`), t.exec(`DELETE FROM invites`))
+		err := errors.Join(t.exec(`DELETE FROM sessions`), t.exec(`DELETE FROM links`), t.exec(`DELETE FROM invites`),
+			t.exec(`DELETE FROM connect_codes`))
 		// Nothing is sent until someone says so: this can be a copy beside the real server.
 		err = errors.Join(err, t.exec(`UPDATE webhooks SET paused = ?`, PausedRestored))
 		if r.NewKey {

@@ -11,7 +11,7 @@ export { expect }
 
 export const owner = { name: "Njeri Wambui", email: "njeri@example.com", password: "maize-kettle-42-river" }
 
-type Server = {
+export type Server = {
   url: string
   /** Without HTTPS. */
   direct: string
@@ -145,6 +145,13 @@ export async function enter(page: Page, url: string) {
   await page.getByLabel("Email", { exact: true }).fill(owner.email)
   await page.getByLabel("Password", { exact: true }).fill(owner.password)
   await page.getByRole("button", { name: "Sign in", exact: true }).click()
+}
+
+/** Opens the page's three values for the phone. Without HTTPS there is no setup link, and they are there at once. */
+export async function byHand(page: Page, server: Server) {
+  const safe = server.url.startsWith("https://")
+  await expect(page.getByRole("heading", { level: 1, name: safe ? "Scan this with the phone" : "Enter this on the phone" })).toBeVisible()
+  if (safe) await page.getByRole("button", { name: "Show", exact: true }).click()
 }
 
 /** Checks how a screen is built, and keeps a picture of it when PICTURES is a folder. */
