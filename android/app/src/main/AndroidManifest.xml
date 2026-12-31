@@ -158,6 +158,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Check-ins (ADR-0045). Only our own alarm can start it. -->
+        <receiver
+            android:name=".service.CheckInReceiver"
+            android:exported="false" />
+
     </application>
 
 </manifest>

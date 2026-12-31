@@ -20,6 +20,7 @@ import com.pesacast.android.payments.ServerKind
 import com.pesacast.android.payments.ServerStatus
 import com.pesacast.android.payments.Tone
 import com.pesacast.android.transport.TransportManager
+import com.pesacast.android.webhook.PhoneState
 
 /** One destination: whether it works, its settings, a test, and how to remove it. */
 class DestinationActivity : AppCompatActivity() {
@@ -27,7 +28,7 @@ class DestinationActivity : AppCompatActivity() {
     private lateinit var binding: ActivityDestinationBinding
     private lateinit var home: HomeWatcher
     private val transport by lazy { TransportManager.getInstance(this) }
-    private var shownFields: List<Field>? = null
+    private val shownFields = mutableMapOf<LinearLayout, List<Field>>()
 
     /** [wide] puts the value on its own line, for values too long to sit beside the label. */
     private data class Field(val label: Int, val value: String, val wide: Boolean = false)
@@ -124,6 +125,7 @@ class DestinationActivity : AppCompatActivity() {
         showAction(binding.btnPrimary, s.destination, change = fixFirst)
         showAction(binding.btnChange, s.destination, change = !fixFirst)
         binding.keptNote.isVisible = s.waiting > 0
+        showCheckIns(s)
         binding.btnSendUnsent.isVisible = !s.off && s.notSent > 0
         binding.btnSendUnsent.text = resources.getQuantityString(R.plurals.server_send_unsent, s.notSent, s.notSent)
         binding.btnSendUnsent.setOnClickListener { transport.servers.sendUnsent(s.destination.id) }
@@ -140,6 +142,26 @@ class DestinationActivity : AppCompatActivity() {
                     add(Field(R.string.server_field_secret, saved(settings.secret)))
                 }
             },
+        )
+    }
+
+    /** Everything that a check-in says (ADR-0045), so that nobody has to guess. */
+    private fun showCheckIns(s: ServerStatus) {
+        val server = transport.servers.find(s.destination.id)
+        val on = server?.wantsCheckIns == true
+        binding.checkIns.isVisible = on
+        if (!on) return
+        val phone = PhoneState.of(this)
+        val battery = phone.battery?.let { getString(if (phone.charging) R.string.check_in_battery_charging else R.string.check_in_battery, it) }
+        showFields(
+            buildList {
+                add(Field(R.string.check_in_last, server?.delivery?.lastContactAt?.let { DestinationText.at(this@DestinationActivity, it) } ?: getString(R.string.check_in_not_yet)))
+                battery?.let { add(Field(R.string.check_in_battery_label, it)) }
+                add(Field(R.string.check_in_reads, getString(if (phone.readsMessages) R.string.check_in_reads_yes else R.string.check_in_reads_no)))
+                add(Field(R.string.field_waiting, payments(s.waiting)))
+                add(Field(R.string.check_in_version, phone.appVersion))
+            },
+            binding.checkInFields,
         )
     }
 
@@ -172,12 +194,12 @@ class DestinationActivity : AppCompatActivity() {
         }
     }
 
-    private fun showFields(fields: List<Field>) {
-        if (fields == shownFields) return // keeps a text selection alive
-        shownFields = fields
-        binding.fields.removeAllViews()
+    private fun showFields(fields: List<Field>, into: LinearLayout = binding.fields) {
+        if (fields == shownFields[into]) return // keeps a text selection alive
+        shownFields[into] = fields
+        into.removeAllViews()
         for (field in fields) {
-            val row = ItemDetailFieldBinding.inflate(layoutInflater, binding.fields, true)
+            val row = ItemDetailFieldBinding.inflate(layoutInflater, into, true)
             row.label.setText(field.label)
             row.value.text = field.value
             if (field.wide) {

@@ -301,4 +301,71 @@ class ServersTest {
     fun `no servers is still a status`() = runBlocking {
         assertTrue(servers().statuses().first().isEmpty())
     }
+
+    // MARK: - Check-ins (ADR-0045)
+
+    private val phone = PhoneState(battery = 64, charging = false, readsMessages = true, appVersion = "0.16.0")
+    private fun Receiver.asks() = apply { http.responseHeaders = "X-PesaCast-Check-In: yes\r\n" }
+
+    @Test
+    fun `only a server that asks for check-ins gets them, also after a restart`() {
+        val asks = receiver().asks()
+        val quiet = receiver()
+        val s = servers()
+        val one = s.addOn("Asks", asks.url)
+        val two = s.addOn("Quiet", quiet.url)
+        assertFalse(s.anyWantsCheckIns)
+        s.send()
+        eventually("both have the payment") { asks.tokens.size == 1 && quiet.tokens.size == 1 && one.wantsCheckIns }
+        assertFalse(two.wantsCheckIns)
+
+        val again = restart()
+        assertEquals(listOf(one.id), again.toCheckIn(recentMs = 60_000).map { it.id })
+        assertTrue(again.find(one.id)!!.delivery.checkIn(phone))
+        assertEquals("it has just heard from us", emptyList<String>(), again.toCheckIn(recentMs = 60_000).map { it.id })
+        assertEquals(listOf(one.id), again.toCheckIn(recentMs = 0).map { it.id })
+
+        again.find(one.id)!!.settings.enabled = false
+        assertFalse("switched off", again.anyWantsCheckIns)
+        assertFalse(again.find(one.id)!!.delivery.checkIn(phone))
+        assertEquals(1, quiet.tokens.size)
+    }
+
+    @Test
+    fun `check-ins stop when the server no longer asks, but not when it does not answer`() {
+        val server = receiver().asks()
+        val s = servers()
+        val one = s.addOn("Till", server.url)
+        one.delivery.accepted(wantsCheckIns = true)
+        server.code = 503
+        assertFalse(one.delivery.checkIn(phone))
+        assertTrue(one.wantsCheckIns)
+        server.code = 401
+        assertFalse(one.delivery.checkIn(phone))
+        assertTrue(one.wantsCheckIns)
+        server.code = 204
+        server.http.responseHeaders = ""
+        assertTrue(one.delivery.checkIn(phone))
+        assertFalse("an older server was put back", one.wantsCheckIns)
+    }
+
+    @Test
+    fun `a check-in that arrives sends what was waiting`() {
+        val server = receiver(503).asks()
+        val s = servers()
+        val one = s.addOn("Till", server.url)
+        s.send()
+        eventually("waits for its next try") { one.delivery.status.value.nextTryAt != null }
+        server.code = 200
+        assertTrue(one.delivery.checkIn(phone))
+        eventually("sent without waiting") { payments.find(key)?.deliveries?.get(one.destination)?.state == DeliveryState.Sent }
+    }
+
+    @Test
+    fun `the battery is a percentage, or not known`() {
+        assertEquals(64, PhoneState.percent(64, 100))
+        assertEquals(50, PhoneState.percent(100, 200))
+        assertNull(PhoneState.percent(-1, 100))
+        assertNull(PhoneState.percent(5, 0))
+    }
 }

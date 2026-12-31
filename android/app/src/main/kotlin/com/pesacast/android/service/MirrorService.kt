@@ -65,6 +65,7 @@ class MirrorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            CheckInReceiver.cancel(this)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -97,13 +98,13 @@ class MirrorService : Service() {
         return START_STICKY
     }
 
-    /** Retries queued webhook deliveries as soon as a network is available again. */
+    /** Retries queued webhook deliveries, and checks in, as soon as a network is available again. */
     private fun watchNetwork() {
         if (networkCallback != null) return
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                transport.servers.kick()
+                transport.online()
             }
         }
         try {

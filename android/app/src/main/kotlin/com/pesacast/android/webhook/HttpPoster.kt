@@ -8,8 +8,16 @@ import java.net.URL
  * The HTTP status and a short, sanitised piece of the response text. The snippet is only for
  * showing the user why a request failed (for example a proxy saying "host not allowed"); it is
  * never logged or stored. [body] is empty unless the client was made to keep it.
+ * [wantsCheckIns] says whether the server asked for them on this answer (ADR-0045).
  */
-class HttpResponse(val code: Int, val snippet: String = "", val body: ByteArray = ByteArray(0))
+class HttpResponse(
+    val code: Int,
+    val snippet: String = "",
+    val body: ByteArray = ByteArray(0),
+    val wantsCheckIns: Boolean = false,
+)
+
+private const val CHECK_IN = "X-PesaCast-Check-In"
 
 /** Sends one POST. Throws [IOException] on network errors. */
 fun interface HttpPoster {
@@ -68,6 +76,7 @@ class UrlConnectionPoster(
                 code,
                 if (code in 200..299) "" else snippetOf(start.copyOf(minOf(start.size, SNIPPET_BYTES))),
                 if (keepBody) start else ByteArray(0),
+                wantsCheckIns = conn.getHeaderField(CHECK_IN).equals("yes", ignoreCase = true),
             )
         } finally {
             conn.disconnect()

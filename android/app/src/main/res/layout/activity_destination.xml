@@ -155,6 +155,40 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:visibility="gone" />
+            <LinearLayout
+                android:id="@+id/checkIns"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="28dp"
+                android:visibility="gone">
+                <TextView
+                    style="@style/Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:text="@string/check_in_title"
+                    app:fontFamily="@font/inter_bold"
+                    android:textStyle="bold" />
+                <TextView
+                    style="@style/Text.Detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="4dp"
+                    android:text="@string/check_in_detail" />
+                <LinearLayout
+                    android:id="@+id/checkInFields"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+                <TextView
+                    style="@style/Text.Detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/check_in_note" />
+            </LinearLayout>
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTest"
                 style="@style/Button.Secondary"

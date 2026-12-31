@@ -272,6 +272,18 @@
         <item quantity="one">Send %d unsent payment</item>
         <item quantity="other">Send %d unsent payments</item>
     </plurals>
+    <string name="check_in_title">What this phone tells your server</string>
+    <string name="check_in_detail">Every 15 minutes, so you can see there when this phone stops working.</string>
+    <string name="check_in_last">Last contact</string>
+    <string name="check_in_not_yet">Not yet</string>
+    <string name="check_in_battery_label">Battery</string>
+    <string name="check_in_battery">%1$d%%</string>
+    <string name="check_in_battery_charging">%1$d%%, charging</string>
+    <string name="check_in_reads">M-PESA messages</string>
+    <string name="check_in_reads_yes">Can read them</string>
+    <string name="check_in_reads_no">Can\'t read them</string>
+    <string name="check_in_version">PesaCast version</string>
+    <string name="check_in_note">It never includes a payment, your location or other messages.</string>
     <string name="server_try_again">Try again now</string>
     <string name="server_change">Change this server</string>
     <string name="server_remove">Remove this server</string>

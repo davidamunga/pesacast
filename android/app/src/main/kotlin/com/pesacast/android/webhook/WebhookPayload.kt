@@ -31,6 +31,26 @@ object WebhookPayload {
         return body.toString().toByteArray(Charsets.UTF_8)
     }
 
+    /**
+     * Says that this phone still works, and how it is (ADR-0045). It is also a test, so a server that
+     * does not know check-ins takes it and stores nothing.
+     */
+    fun checkIn(deviceId: String, phone: PhoneState, waiting: Int, now: Instant = Instant.now()): ByteArray {
+        val body = envelope(deviceId, now).apply {
+            addProperty("test", true)
+            add("transactions", JsonArray())
+            addProperty("count", 0)
+            add("phone", JsonObject().apply {
+                phone.battery?.let { addProperty("battery", it) }
+                addProperty("charging", phone.charging)
+                addProperty("reads_messages", phone.readsMessages)
+                addProperty("waiting", waiting)
+                addProperty("app_version", phone.appVersion)
+            })
+        }
+        return body.toString().toByteArray(Charsets.UTF_8)
+    }
+
     /** Idempotency key for a transaction: [MpesaTransaction.identity]. Null if its code or time is missing. */
     fun idempotencyKey(txnJson: String): String? = try {
         val obj = JsonParser.parseString(txnJson).asJsonObject
