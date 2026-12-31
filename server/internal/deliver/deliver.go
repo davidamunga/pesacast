@@ -116,7 +116,7 @@ func (s *Sender) send(ctx context.Context, t store.Target, o store.Outgoing) Res
 }
 
 func (s *Sender) post(ctx context.Context, t store.Target, what envelope, key string) Result {
-	s.once.Do(func() { s.safe, s.plain = newClient(s.AllowPrivate, false), newClient(s.AllowPrivate, true) })
+	s.once.Do(func() { s.safe, s.plain = Client(s.AllowPrivate, false), Client(s.AllowPrivate, true) })
 	body, err := json.Marshal(what)
 	if err != nil || CheckURL(t.URL, s.AllowPrivate) != nil {
 		return Result{Problem: ProblemNotAllowed}
@@ -138,7 +138,7 @@ func (s *Sender) post(ctx context.Context, t store.Target, what envelope, key st
 	}
 	res, err := client.Do(r)
 	if err != nil {
-		return Result{Problem: why(err)}
+		return Result{Problem: Why(err)}
 	}
 	defer res.Body.Close()
 	io.CopyN(io.Discard, res.Body, 64<<10) // so that the connection can be used again
@@ -148,7 +148,8 @@ func (s *Sender) post(ctx context.Context, t store.Target, what envelope, key st
 	return Result{Status: res.StatusCode, Problem: ProblemAnswer}
 }
 
-func why(err error) string {
+// Why says in one word what went wrong with a connection.
+func Why(err error) string {
 	var timeout interface{ Timeout() bool }
 	var name *net.DNSError
 	var certificate *tls.CertificateVerificationError
