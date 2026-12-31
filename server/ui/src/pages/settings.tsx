@@ -5,13 +5,13 @@ import { address, ask, type Backup, type Settings as All } from "../api"
 import { Act } from "../components/act"
 import { Form } from "../components/form"
 import { Heading, Line, Lines, Logo, Panel, Part, Said, Up, Warn } from "../components/frame"
-import { Again, Globe, History, Save, Shop } from "../components/icons"
+import { Again, Globe, History, People as PeopleIcon, Save, Shop } from "../components/icons"
 import { Command } from "../components/page"
 import { Button, ButtonLink } from "../components/ui/button"
 import { CheckRow } from "../components/ui/checkbox"
 import { Segments } from "../components/ui/segments"
-import { fileSize, lastContact } from "../format"
-import { businesses, queries, settings } from "../session"
+import { count, fileSize, lastContact } from "../format"
+import { businesses, people, queries, settings } from "../session"
 import { chooseTheme, theme } from "../theme"
 import { Trouble } from "./states"
 
@@ -39,6 +39,7 @@ export function Settings() {
               </Line>
             </Panel>
           )}
+          <People />
           <Appearance />
           <Backups all={now.data} />
           <Key />
@@ -52,6 +53,26 @@ export function Settings() {
         <div role="status" aria-label="Loading settings" className="wait bone h-[136px] rounded-2xl" />
       )}
     </main>
+  )
+}
+
+function People() {
+  const { data } = useQuery(people)
+  return (
+    <Part title="Staff">
+      <Panel>
+        <Line
+          icon={<PeopleIcon />}
+          warn={!!data?.connect_again.length}
+          title={!data ? "Who can sign in" : data.people.length === 1 ? "Only you" : `${data.people.length} people`}
+          text={!data ? undefined : data.connect_again.length ? `${count(data.connect_again.length, "phone")} to connect again` : data.invites.length ? `${count(data.invites.length, "invite")} waiting` : data.people.length === 1 ? "Invite others to see payments" : "Who can sign in, and what they see"}
+        >
+          <ButtonLink size="small">
+            <Link to="/settings/staff">Manage<span className="sr-only"> staff</span></Link>
+          </ButtonLink>
+        </Line>
+      </Panel>
+    </Part>
   )
 }
 

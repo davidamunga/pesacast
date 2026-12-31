@@ -8,7 +8,7 @@ type Name = NonNullable<Refused["field"]> | "code"
 type Row = Omit<ComponentProps<typeof TextField>, "name" | "problem" | "onEdit"> & { name: Name }
 
 /** A form that sends once, and shows what the server says next to the field it is about. */
-export function Form<N extends Name>({ fields, button, cancel, send, extra, children }: { fields: (Row & { name: N })[]; button: string; cancel?: ReactElement<{ className?: string }>; send: (values: Record<N, string>) => Promise<unknown>; /** Other choices. They come before the password. */ extra?: (problem: (field: Name) => string | undefined, edited: () => void) => ReactNode; children?: ReactNode }) {
+export function Form<N extends Name>({ fields, button, cancel, send, extra, children }: { fields: (Row & { name: N })[]; button: string; cancel?: ReactElement<{ className?: string }>; send: (values: Record<N, string>) => Promise<unknown>; /** Other choices. They come before your current password, or last. */ extra?: (problem: (field: Name) => string | undefined, edited: () => void) => ReactNode; children?: ReactNode }) {
   const [problem, setProblem] = useState<Refusal>()
   const form = useRef<HTMLFormElement>(null)
   const finished = useRef<() => void>(undefined)
@@ -30,7 +30,7 @@ export function Form<N extends Name>({ fields, button, cancel, send, extra, chil
   }
 
   const about = (field: Name) => (problem?.field === field ? problem.message : undefined)
-  const inField = fields.some((f) => f.name === problem?.field) || (!!extra && problem?.field === "numbers")
+  const inField = fields.some((f) => f.name === problem?.field) || (!!extra && (problem?.field === "numbers" || problem?.field === "businesses"))
   return (
     <form
       ref={form}
@@ -46,6 +46,7 @@ export function Form<N extends Name>({ fields, button, cancel, send, extra, chil
           <TextField autoFocus={i === 0} {...f} problem={about(f.name)} onEdit={() => setProblem(undefined)} />
         </Fragment>
       ))}
+      {!fields.some((f) => f.name === "current") && extra?.(about, () => setProblem(undefined))}
       {/* Always there, so that a screen reader notices when it fills. */}
       <p role="alert" className="text-sm text-bad empty:hidden">
         {problem && !inField ? problem.message : null}

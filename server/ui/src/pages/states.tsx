@@ -37,6 +37,16 @@ export function NotFound() {
   )
 }
 
+export function NotYours() {
+  return (
+    <Card title="You can’t open this page" text="Ask an owner if you need it.">
+      <ButtonLink>
+        <Link to="/">Go to PesaCast</Link>
+      </ButtonLink>
+    </Card>
+  )
+}
+
 /** The same, for one part of a page. */
 export function Trouble({ error, again }: { error: unknown; again: () => void }) {
   return (

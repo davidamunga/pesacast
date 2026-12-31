@@ -18,12 +18,21 @@ export const weekdayName = (at: number) => weekday.format(at)
 /** The day some days ago, as "Mon" or "14 Dec". */
 export const daysAgo = (days: number, now: number, look: "weekday" | "date") => (look === "weekday" ? shortWeekday : dayAndMonth).format(now - days * day)
 
-export const inSentence = (dayName: string) => dayName.replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())
+export const inSentence = (dayName: string) => dayName.replace(/^(Today|Yesterday|Tomorrow)\b/, (d) => d.toLowerCase())
 export const lastContact = (at: string) => `${inSentence(dayName(at))}, ${time(at)}`
 
 export const fileSize = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : bytes < 1e9 ? `${(bytes / 1e6).toFixed(1)} MB` : `${(bytes / 1e9).toFixed(1)} GB`)
 
 export const count = (n: number, one: string) => `${n === 0 ? "No" : n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`
+
+/** What a person is called in a heading or on a button. */
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
+
+/** When something ends, as "Tomorrow, 2:15 PM". */
+export function until(at: string, now = Date.now()) {
+  const tomorrow = date.format(new Date(at)) === date.format(now + day)
+  return `${tomorrow ? "Tomorrow" : dayName(at, now)}, ${time(at)}`
+}
 
 /** Today, Yesterday, or the date. */
 export function dayName(at: string, now = Date.now()) {

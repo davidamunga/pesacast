@@ -8,6 +8,8 @@ export const devices = queryOptions({ queryKey: ["devices"], queryFn: () => ask(
 
 export const settings = queryOptions({ queryKey: ["settings"], queryFn: () => ask("get", "/api/settings") })
 
+export const people = queryOptions({ queryKey: ["people"], queryFn: () => ask("get", "/api/people") })
+
 export const queries = new QueryClient({
   // Signed out somewhere else, or after a long time: look again, and the page follows.
   queryCache: new QueryCache({
@@ -20,6 +22,7 @@ export const queries = new QueryClient({
 
 /** Call after the server says someone is signed in. It checks that the browser kept the cookie. */
 export async function enter() {
+  forget()
   const now = await queries.fetchQuery({ ...session, staleTime: 0 })
   if (now.state !== "signed_in") {
     throw new Refusal("not_kept", "Your browser did not keep you signed in. Allow cookies for this address, and open it with https://.")
@@ -29,6 +32,10 @@ export async function enter() {
 export async function leave() {
   await ask("delete", "/api/session")
   await queries.fetchQuery({ ...session, staleTime: 0 })
-  // Payments must not stay behind for the next person.
+  forget()
+}
+
+/** Payments must not stay behind for the next person. A sign-in can also end by itself. */
+function forget() {
   queries.removeQueries({ predicate: (q) => q.queryKey[0] !== session.queryKey[0] })
 }

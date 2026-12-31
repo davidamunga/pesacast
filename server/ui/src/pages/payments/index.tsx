@@ -1,13 +1,14 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useNavigate, useRouterState, useSearch as useChosen } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import type { Business } from "../../api"
+import type { Business, Person } from "../../api"
 import { Caution, Panel } from "../../components/frame"
 import { Again } from "../../components/icons"
 import { Title } from "../../components/page"
 import { SearchBox } from "../../components/ui/search-box"
 import { Segments } from "../../components/ui/segments"
 import { list, numbers, totals, useDrawn, useLive } from "../../payments"
+import { isOwner, runsNumbers, seesFigures } from "../../roles"
 import { StoppedWebhooks } from "../integrations/stopped"
 import { Trouble } from "../states"
 import { Day } from "./day"
@@ -21,17 +22,18 @@ export { isChosen } from "./earlier"
 
 const accounts = [["both", "Both"], ["till", "Till"], ["mpesa", "M-PESA"]] as const
 
-export function Payments({ business }: { business: Business }) {
+export function Payments({ person, business }: { person: Person; business: Business }) {
+  const figures = seesFigures(person)
   const connected = useLive(business.id)
   const newest = useInfiniteQuery(list(business.id, {}))
-  const day = useQuery(totals(business.id, "today"))
+  const day = useQuery({ ...totals(business.id, "today"), enabled: figures })
   const till = useQuery(numbers(business.id))
   const [typed, type, asked] = useSearch()
   const { account } = useChosen({ from: "/b/$business" })
   const go = useNavigate({ from: "/b/$business" })
 
   const page = newest.data?.pages[0]
-  const ready = page && day.data && till.data
+  const ready = page && (day.data || !figures) && till.data
   const drawn = useDrawn(!!ready)
 
   if (!ready) {
@@ -39,7 +41,7 @@ export function Payments({ business }: { business: Business }) {
     return error ? (
       <main className="grid gap-5">
         <Title unseen>Payments</Title>
-        <Trouble error={error} again={() => void Promise.all([newest.refetch(), day.refetch(), till.refetch()])} />
+        <Trouble error={error} again={() => void Promise.all([newest.refetch(), figures && day.refetch(), till.refetch()])} />
       </main>
     ) : (
       <Loading />
@@ -60,17 +62,19 @@ export function Payments({ business }: { business: Business }) {
     </Panel>
   )
 
-  if (page.payments.length === 0 || (page.payments.length === 1 && page.payments[0]?.direction === "received")) {
+  // Without the figures only the last days show, so the only payment need not be the first.
+  if (page.payments.length === 0 || (figures && page.payments.length === 1 && page.payments[0]?.direction === "received")) {
     return (
       <main className="grid grid-cols-[minmax(0,1fr)] gap-5">
         {lost}
-        <First business={business} numbers={till.data} payment={page.payments[0]} />
+        <First business={business} numbers={till.data} payment={page.payments[0]} connects={runsNumbers(person)} lately={!figures} />
       </main>
     )
   }
 
-  const several = till.data.length > 1 || new Set(day.data.numbers.map((n) => n.id)).size > 1
-  const both = day.data.accounts.length > 1 || new Set(page.payments.map((p) => p.account)).size > 1
+  const latest = day.data ? day.data.latest : page.payments[0]
+  const several = till.data.length > 1 || new Set(day.data?.numbers.map((n) => n.id)).size > 1
+  const both = (day.data?.accounts.length ?? 0) > 1 || new Set(page.payments.map((p) => p.account)).size > 1
   return (
     <main data-drawn={drawn || undefined} className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <Title unseen>Payments</Title>
@@ -80,16 +84,16 @@ export function Payments({ business }: { business: Business }) {
         <Found business={business.id} text={asked} several={several} clear={() => type("")} />
       ) : (
         <>
-          <StoppedWebhooks business={business.id} />
-          <Latest business={business.id} day={day.data} upTo={connected ? undefined : day.dataUpdatedAt} />
+          {isOwner(person) && <StoppedWebhooks business={business.id} />}
+          <Latest business={business.id} payment={latest} day={day.data} upTo={connected ? undefined : day.dataUpdatedAt} />
           {/* It is about everything below it. */}
           {(both || account) && (
             <div>
               <Segments label="Account" items={accounts} value={account ?? "both"} onPick={(v) => void go({ search: (old) => ({ ...old, account: v === "both" ? undefined : v }), replace: true, resetScroll: false })} />
             </div>
           )}
-          <Earlier business={business.id} latest={day.data.latest} numbers={till.data} several={several} both={both} />
-          <Day business={business.id} stale={!connected} several={several} />
+          <Earlier business={business.id} latest={latest} numbers={till.data} several={several} both={both} figures={figures} />
+          {figures ? <Day business={business.id} stale={!connected} several={several} /> : <p className="px-1 text-[13px] text-muted">You see payments from the last 7 days. For older ones, ask an owner.</p>}
         </>
       )}
       <Caution />

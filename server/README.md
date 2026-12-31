@@ -2,7 +2,7 @@
 
 The self-hosted server: receives payments from phones, stores them and passes them on. Why it exists: [ADR-0018](../docs/adr/0018-self-hosted-server.md). What is planned: [docs/plans/server-build.md](../docs/plans/server-build.md).
 
-**In progress.** It receives payments, stores each one once, shows them to the owner, and gives them to other software. Passing them on to staff phones and computers comes next.
+**In progress.** It receives payments, stores each one once, shows them to the people the owner lets in, and gives them to other software. Passing them on to staff phones and computers comes next.
 
 - **[Set it up](../docs/server/setup.md)** on a shop computer or a rented server, and update it.
 - **[Connect your software](../docs/server/integrate.md)** with webhooks and the API.

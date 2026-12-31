@@ -1,8 +1,8 @@
 ---
 title: Look after your server
 search: Back up and update a PesaCast server
-description: How to back up, restore, update, move and remove your own PesaCast server.
-intro: Copy the backups, and update now and then. These are the commands for that.
+description: How to back up, restore, update, share, move and remove your own PesaCast server.
+intro: Copy the backups, update now and then, and let others in.
 ---
 
 Run these in the folder with your `compose.yaml`: `cd ~/pesacast`.
@@ -56,9 +56,24 @@ Phones keep their payments while the server is off. If an update changes the dat
 
 **To go back,** add the version that worked to `.env`, like `PESACAST_VERSION=0.3.1`, and [restore](#put-a-backup-back) the backup from before the update.
 
+## Let other people in
+
+Open **Settings**, then **Staff**, and press **Invite**. Choose a role, and which businesses and numbers they see. You get a link to send them, which works once and ends after 24 hours. They choose their own password.
+
+| Role | What they can do |
+|---|---|
+| **Owner** | Everything, also staff and settings |
+| **Manager** | Everything Finance sees, and change numbers and phones |
+| **Finance** | See payments, totals, money out and balances, and export them |
+| **Viewer** | See payments that came in over the last 7 days, without totals |
+
+Changes count at once. If you **remove** someone who connected a phone, they still know its secret details. **Staff** lists those phones until you connect each one again.
+
+On a computer or phone that several people use, tick **This is a shared device** when you sign in. It signs you out after 12 hours.
+
 ## See who did what
 
-**Settings**, then **Activity log**, shows sign-ins, wrong passwords, changes to numbers, keys, webhooks and settings, exports, and downloads of backups. It has no customer names or amounts. If you see a sign-in that was not you, change your password under your name: that signs out every other device.
+**Settings**, then **Activity log**, shows sign-ins, wrong passwords, changes to staff, numbers, keys, webhooks and settings, exports, and downloads of backups. It has no customer names or amounts. If you see a sign-in that was not you, change your password under your name: that signs out every other device.
 
 Nobody can edit or delete entries in PesaCast. Someone who controls the server itself still can.
 
