@@ -30,6 +30,9 @@ type phone struct {
 
 type staff struct {
 	person
+	TwoStep    bool       `json:"two_step"`
+	Passkeys   int        `json:"passkeys"`
+	ToSetUp    bool       `json:"to_set_up"`  // an owner or manager who has only a password
 	Businesses []share    `json:"businesses"` // none for an owner, who sees all
 	UsedAt     *time.Time `json:"used_at,omitempty"`
 	Phones     []phone    `json:"phones"`
@@ -64,13 +67,27 @@ func (a *admin) people(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	_, domain, err := a.passkeysAt(r)
+	if err != nil {
+		return nil, err
+	}
+	seconds, err := a.Store.Seconds(r.Context(), domain)
+	if err != nil {
+		return nil, err
+	}
+	needed, err := a.Store.SecondNeeded(r.Context())
+	if err != nil {
+		return nil, err
+	}
 	out := struct {
+		Needed  bool     `json:"second_step_needed"` // of owners and managers
 		People  []staff  `json:"people"`
 		Invites []invite `json:"invites"`
 		Phones  []phone  `json:"connect_again"`
-	}{make([]staff, len(all)), make([]invite, len(invites)), phonesOut(again)}
+	}{needed, make([]staff, len(all)), make([]invite, len(invites)), phonesOut(again)}
 	for i, p := range all {
-		out.People[i] = staff{person{p.ID, p.Name, p.Email, p.Role}, sharesOut(p.Shares), at(p.Used), phonesOut(p.Phones)}
+		has := seconds[p.ID]
+		out.People[i] = staff{person{p.ID, p.Name, p.Email, p.Role}, has.App, has.Passkeys, ruled(p.Person) && !has.Has(), sharesOut(p.Shares), at(p.Used), phonesOut(p.Phones)}
 	}
 	for i, v := range invites {
 		out.Invites[i] = invite{v.ID, v.Name, v.Role, sharesOut(v.Shares), v.Ends}
@@ -86,7 +103,7 @@ type accountForm struct {
 		EveryNumber bool `json:"every_number"`
 		Numbers     []string
 	}
-	Current string
+	proof
 }
 
 func (f accountForm) shares() ([]store.Share, error) {
@@ -133,7 +150,7 @@ func (a *admin) invite(w http.ResponseWriter, r *http.Request, p store.Person) (
 	if err != nil {
 		return nil, err
 	}
-	if _, err := a.confirm(r, p, form.Current); err != nil {
+	if _, err := a.confirm(r, p, form.proof); err != nil {
 		return nil, err
 	}
 	_, code, ends, err := a.Store.Invite(r.Context(), name, form.Role, shares, a.Now())
@@ -157,7 +174,7 @@ func (a *admin) changePerson(w http.ResponseWriter, r *http.Request, p store.Per
 	if err != nil {
 		return nil, err
 	}
-	if _, err := a.confirm(r, p, form.Current); err != nil {
+	if _, err := a.confirm(r, p, form.proof); err != nil {
 		return nil, err
 	}
 	if err := a.Store.ChangePerson(r.Context(), r.PathValue("person"), form.Role, shares); err != nil {
@@ -168,7 +185,7 @@ func (a *admin) changePerson(w http.ResponseWriter, r *http.Request, p store.Per
 }
 
 func (a *admin) makeResetLink(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
-	var form struct{ Current string }
+	var form proof
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
@@ -176,7 +193,7 @@ func (a *admin) makeResetLink(w http.ResponseWriter, r *http.Request, p store.Pe
 	if err != nil {
 		return nil, err
 	}
-	if _, err := a.confirm(r, p, form.Current); err != nil {
+	if _, err := a.confirm(r, p, form); err != nil {
 		return nil, err
 	}
 	now := a.Now()
@@ -245,7 +262,7 @@ func (a *admin) join(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	a.keep(w, p, token, store.SessionLasts)
 	a.Log.Info("someone joined", "person", p.ID)
-	return signedIn(p), nil
+	return a.signedIn(r, p)
 }
 
 var errTaken = invalid("email", "Someone else signs in with this email.")

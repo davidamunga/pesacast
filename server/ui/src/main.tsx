@@ -1,6 +1,6 @@
 import { QueryClientProvider, useQuery } from "@tanstack/react-query"
 import { createRootRoute, createRoute, createRouter, Navigate, RouterProvider, useParams } from "@tanstack/react-router"
-import { StrictMode, type ReactNode } from "react"
+import { StrictMode, useState, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 import type { Business, Person, Session } from "./api"
 import { Frame, lastBusiness } from "./components/frame"
@@ -23,7 +23,9 @@ import { FirstBusiness, Setup } from "./pages/setup"
 import { CantSignIn, Reset, SignIn } from "./pages/sign-in"
 import { Staff } from "./pages/staff"
 import { Invite } from "./pages/staff/invite"
-import { ChangeAccess, NewPassword, OnePerson, RemovePerson } from "./pages/staff/person"
+import { ChangeAccess, NewPassword, OnePerson, RemovePerson, ResetSecond } from "./pages/staff/person"
+import { HowLong, Rule } from "./pages/staff/rule"
+import { AddPasskey, MustSetUp, NewCodes, Recovered, RemovePasskey, SetUpTwoStep, TurnTwoStepOff, TwoStep } from "./pages/second"
 import { CannotReach, NeedsHttps, NotFound, NotYours, Waiting } from "./pages/states"
 import { isOwner, runsNumbers, seesFigures } from "./roles"
 import { businesses, queries, session } from "./session"
@@ -58,7 +60,7 @@ const figures = (h: Here) => seesFigures(h.person)
  * for some. The server refuses the others anyway.
  */
 function Inside({ about = "one", may, children }: { about?: "one" | "you" | "all"; may?: (here: Here) => boolean; children: (here: Here) => ReactNode }) {
-  return <For state="signed_in">{(now) => now.person && <Chosen person={now.person} about={about} may={may}>{children}</Chosen>}</For>
+  return <For state="signed_in">{(now) => (now.must_set_up ? <MustSetUp /> : now.person && <Chosen person={now.person} about={about} may={may}>{children}</Chosen>)}</For>
 }
 
 function Chosen({ person, about, may, children }: { person: Person; about: "one" | "you" | "all"; may?: (here: Here) => boolean; children: (here: Here) => ReactNode }) {
@@ -74,9 +76,23 @@ function Chosen({ person, about, may, children }: { person: Person; about: "one"
   if (may && !may(here)) return <NotYours />
   return (
     <Frame person={person} business={about === "all" ? undefined : business} all={all.data}>
+      <Recovered />
       {children(here)}
     </Frame>
   )
+}
+
+/**
+ * A page that sets up more than a password. Someone who must do that first sees nothing else yet. It
+ * stays the same after that, because recovery codes are shown only once.
+ */
+function SettingUp({ children }: { children: ReactNode }) {
+  return <For state="signed_in">{(now) => now.person && <Setting now={now} person={now.person}>{children}</Setting>}</For>
+}
+
+function Setting({ now, person, children }: { now: Session; person: Person; children: ReactNode }) {
+  const [must] = useState(!!now.must_set_up)
+  return must ? <Frame person={person} all={[]}>{children}</Frame> : <Inside about="you">{() => children}</Inside>
 }
 
 const root = createRootRoute({ notFoundComponent: NotFound })
@@ -114,18 +130,27 @@ const router = createRouter({
     page("/account/name", () => <Inside about="you">{(h) => <ChangeName person={h.person} />}</Inside>),
     page("/account/email", () => <Inside about="you">{(h) => <ChangeEmail person={h.person} />}</Inside>),
     page("/account/password", () => <Inside about="you">{(h) => <ChangePassword person={h.person} />}</Inside>),
+    page("/account/two-step", () => <Inside about="you">{() => <TwoStep />}</Inside>),
+    page("/account/two-step/new", () => <SettingUp><SetUpTwoStep /></SettingUp>),
+    page("/account/two-step/codes", () => <Inside about="you">{() => <NewCodes />}</Inside>),
+    page("/account/two-step/off", () => <Inside about="you">{() => <TurnTwoStepOff />}</Inside>),
+    page("/account/passkeys/new", () => <SettingUp><AddPasskey /></SettingUp>),
+    page("/account/passkeys/$passkey", () => <Inside about="you">{() => <RemovePasskey />}</Inside>),
     page("/settings", () => <Inside about="you" may={owners}>{() => <Settings />}</Inside>),
     page("/settings/activity", () => <Inside about="you" may={owners}>{() => <Activity />}</Inside>),
     page("/settings/address", () => <Inside about="you" may={owners}>{() => <ChangeAddress />}</Inside>),
     page("/settings/backups/$backup", () => <Inside about="you" may={owners}>{() => <DownloadBackup />}</Inside>),
     page("/settings/staff", () => <Inside about="you" may={owners}>{(h) => <Staff person={h.person} all={h.all} />}</Inside>),
     page("/settings/staff/new", () => <Inside about="you" may={owners}>{(h) => <Invite all={h.all} />}</Inside>),
+    page("/settings/staff/how-long", () => <Inside about="you" may={owners}>{() => <HowLong />}</Inside>),
+    page("/settings/staff/rule", () => <Inside about="you" may={owners}>{() => <Rule />}</Inside>),
     page("/settings/staff/$person", () => <Inside about="you" may={owners}>{(h) => <OnePerson person={h.person} />}</Inside>),
     page("/settings/staff/$person/access", () => <Inside about="you" may={owners}>{(h) => <ChangeAccess all={h.all} />}</Inside>),
     page("/settings/staff/$person/password", () => <Inside about="you" may={owners}>{() => <NewPassword />}</Inside>),
+    page("/settings/staff/$person/sign-in", () => <Inside about="you" may={owners}>{() => <ResetSecond />}</Inside>),
     page("/settings/staff/$person/remove", () => <Inside about="you" may={owners}>{(h) => <RemovePerson all={h.all} />}</Inside>),
     page("/setup", () => <For state="setup"><Setup /></For>),
-    page("/setup/business", () => <For state="signed_in"><FirstBusiness /></For>),
+    page("/setup/business", () => <For state="signed_in">{(now) => (now.must_set_up ? <MustSetUp /> : <FirstBusiness />)}</For>),
     page("/sign-in", () => <For state="signed_out"><SignIn /></For>),
     page("/cant-sign-in", CantSignIn),
     page("/reset", Reset),

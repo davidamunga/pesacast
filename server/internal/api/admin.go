@@ -36,8 +36,11 @@ type admin struct {
 	// Wrong passwords count against the network they come from and the account they are for. An
 	// account is never locked: a browser that signed in to it before has its own tries.
 	byNetwork, byAccount, byBrowser auth.Limit
+	byCode                          auth.Limit // and wrong codes against the person
 
-	confirmed confirmations
+	confirmed   confirmations // with a password
+	withPasskey confirmations
+	spent       confirmations // answers of passkeys, each of which works once
 
 	tests auth.Limit // of each webhook, so that this server cannot be used to flood another
 }
@@ -47,17 +50,19 @@ type handler func(w http.ResponseWriter, r *http.Request) (any, error)
 
 func (a *admin) routes() map[string]handler {
 	return map[string]handler{
-		"GET /api/session":      a.session,
-		"POST /api/session":     a.signIn,
-		"DELETE /api/session":   a.signOut,
-		"POST /api/setup/check": a.checkSetup,
-		"POST /api/setup":       a.setUp,
-		"POST /api/reset/check": a.checkReset,
-		"POST /api/reset":       a.reset,
-		"POST /api/join/check":  a.checkJoin,
-		"POST /api/join":        a.join,
-		"GET /api/businesses":   a.needsSelf(seePayments, a.businesses),
-		"POST /api/businesses":  a.needs(runServer, a.addBusiness),
+		"GET /api/session":                 a.session,
+		"POST /api/session":                a.signIn,
+		"DELETE /api/session":              a.signOut,
+		"POST /api/session/passkey":        a.askPasskey,
+		"POST /api/session/passkey/finish": a.signInPasskey,
+		"POST /api/setup/check":            a.checkSetup,
+		"POST /api/setup":                  a.setUp,
+		"POST /api/reset/check":            a.checkReset,
+		"POST /api/reset":                  a.reset,
+		"POST /api/join/check":             a.checkJoin,
+		"POST /api/join":                   a.join,
+		"GET /api/businesses":              a.needsSelf(seePayments, a.businesses),
+		"POST /api/businesses":             a.needs(runServer, a.addBusiness),
 
 		"PATCH /api/account":                   a.self(a.rename),
 		"POST /api/account/email":              a.self(a.changeEmail),
@@ -66,22 +71,36 @@ func (a *admin) routes() map[string]handler {
 		"DELETE /api/account/devices":          a.self(a.signOutOthers),
 		"DELETE /api/account/devices/{device}": a.self(a.signOutDevice),
 
-		"POST /api/account/confirm":        a.self(a.confirmYou),
-		"GET /api/activity":                a.needs(runServer, a.activity),
-		"GET /api/settings":                a.needs(runServer, a.settings),
-		"POST /api/settings/address":       a.needsSelf(runServer, a.changeAddress),
-		"POST /api/settings/updates":       a.needs(runServer, a.changeUpdates),
-		"POST /api/settings/updates/check": a.needs(runServer, a.checkUpdates),
-		"POST /api/backups":                a.needs(runServer, a.backUp),
-		"GET /api/backups/{backup}":        a.needsSelf(runServer, a.download),
+		"GET /api/account/sign-in":                    a.self(a.signInWith),
+		"POST /api/account/two-step":                  a.self(a.startTwoStep),
+		"POST /api/account/two-step/finish":           a.self(a.finishTwoStep),
+		"POST /api/account/two-step/codes":            a.self(a.newRecoveryCodes),
+		"POST /api/account/two-step/off":              a.self(a.turnTwoStepOff),
+		"POST /api/account/passkeys":                  a.self(a.addPasskey),
+		"POST /api/account/passkeys/finish":           a.self(a.addedPasskey),
+		"POST /api/account/passkeys/{passkey}/remove": a.self(a.removePasskey),
 
-		"GET /api/people":                     a.needs(runServer, a.people),
-		"PATCH /api/people/{person}":          a.needsSelf(runServer, a.changePerson),
-		"DELETE /api/people/{person}":         a.needsSelf(runServer, a.removePerson),
-		"POST /api/people/{person}/reset":     a.needsSelf(runServer, a.makeResetLink),
-		"DELETE /api/people/{person}/devices": a.needs(runServer, a.signOutPerson),
-		"POST /api/invites":                   a.needsSelf(runServer, a.invite),
-		"DELETE /api/invites/{invite}":        a.needs(runServer, a.removeInvite),
+		"POST /api/account/confirm":                a.self(a.confirmYou),
+		"POST /api/account/confirm/passkey":        a.self(a.askYourPasskey),
+		"POST /api/account/confirm/passkey/finish": a.self(a.confirmPasskey),
+		"GET /api/activity":                        a.needs(runServer, a.activity),
+		"GET /api/settings":                        a.needs(runServer, a.settings),
+		"POST /api/settings/address":               a.needsSelf(runServer, a.changeAddress),
+		"POST /api/settings/sign-ins":              a.needsSelf(runServer, a.changeSignIns),
+		"POST /api/settings/second-step":           a.needsSelf(runServer, a.needSecond),
+		"POST /api/settings/updates":               a.needs(runServer, a.changeUpdates),
+		"POST /api/settings/updates/check":         a.needs(runServer, a.checkUpdates),
+		"POST /api/backups":                        a.needs(runServer, a.backUp),
+		"GET /api/backups/{backup}":                a.needsSelf(runServer, a.download),
+
+		"GET /api/people":                       a.needs(runServer, a.people),
+		"PATCH /api/people/{person}":            a.needsSelf(runServer, a.changePerson),
+		"DELETE /api/people/{person}":           a.needsSelf(runServer, a.removePerson),
+		"POST /api/people/{person}/reset":       a.needsSelf(runServer, a.makeResetLink),
+		"POST /api/people/{person}/second-step": a.needsSelf(runServer, a.resetSecond),
+		"DELETE /api/people/{person}/devices":   a.needs(runServer, a.signOutPerson),
+		"POST /api/invites":                     a.needsSelf(runServer, a.invite),
+		"DELETE /api/invites/{invite}":          a.needs(runServer, a.removeInvite),
 
 		"PATCH /api/businesses/{business}":                         a.of(runBusiness, a.renameBusiness),
 		"POST /api/businesses/{business}/color":                    a.of(runBusiness, a.changeColor),
@@ -122,6 +141,7 @@ func newAdmin(o Options, from *visitors) (http.Handler, error) {
 		byNetwork: auth.Limit{Burst: 20, Every: 30 * time.Second},
 		byAccount: auth.Limit{Burst: 10, Every: time.Minute},
 		byBrowser: auth.Limit{Burst: 10, Every: 30 * time.Second},
+		byCode:    auth.Limit{Burst: 10, Every: 5 * time.Minute}, // a million codes, of which three work
 		tests:     auth.Limit{Burst: 10, Every: 10 * time.Second},
 	}
 	mux := http.NewServeMux()
@@ -209,6 +229,8 @@ func (a *admin) explain(err error) *refusal {
 		return errLinkEnded
 	case errors.Is(err, store.ErrNotOwner):
 		return errNotAllowed
+	case errors.Is(err, store.ErrStillNeeded):
+		return errStillNeeded
 	case errors.Is(err, store.ErrLastOwner):
 		return errLastOwner
 	case errors.Is(err, store.ErrAlreadySetUp):
@@ -257,15 +279,38 @@ type person struct {
 }
 
 type session struct {
-	State  string  `json:"state"` // setup, signed_out or signed_in
-	Person *person `json:"person,omitempty"`
+	State      string  `json:"state"` // setup, signed_out or signed_in
+	Person     *person `json:"person,omitempty"`
+	TwoStep    bool    `json:"two_step,omitempty"`     // forms that ask for the password also need a code
+	Passkey    bool    `json:"passkey,omitempty"`      // or a passkey instead of both
+	MustSetUp  bool    `json:"must_set_up,omitempty"`  // one of them, before anything else
+	PasskeysAt string  `json:"passkeys_at,omitempty"`  // the only address where they work, or empty
+	Shared     int     `json:"shared_hours,omitempty"` // how long a sign-in on a shared device would last
 }
 
-func signedIn(p store.Person) session {
-	return session{"signed_in", &person{p.ID, p.Name, p.Email, p.Role}}
+func (a *admin) signedIn(r *http.Request, p store.Person) (any, error) {
+	s, err := a.second(r, p)
+	if err != nil {
+		return nil, err
+	}
+	at, _, err := a.passkeysAt(r)
+	return session{State: "signed_in", Person: &person{p.ID, p.Name, p.Email, p.Role}, TwoStep: s.App, Passkey: s.Passkeys > 0, MustSetUp: s.Needed && !s.Has(), PasskeysAt: at}, err
 }
 
-// who returns the person signed in, or errSignedOut.
+// welcome answers a sign-in that worked. The cookie stays for the longest that an owner can choose,
+// because the server ends the sign-in itself.
+func (a *admin) welcome(w http.ResponseWriter, r *http.Request, p store.Person, token string, shared bool) (any, error) {
+	lasts := store.SessionLasts
+	if shared {
+		lasts = store.SharedLasts
+	}
+	a.keep(w, p, token, lasts)
+	a.Log.Info("signed in", "person", p.ID)
+	return a.signedIn(r, p)
+}
+
+// who returns the person signed in, or errSignedOut. A sign-in with only a password ends when an owner
+// asks for more, and the person has it: it may be someone else's. Without it, they can still add it.
 func (a *admin) who(r *http.Request) (store.Person, error) {
 	c, err := r.Cookie(sessionCookie)
 	if err != nil {
@@ -275,13 +320,24 @@ func (a *admin) who(r *http.Request) (store.Person, error) {
 	if errors.Is(err, store.ErrNotFound) {
 		return p, errSignedOut
 	}
+	if err != nil || !ruled(p) {
+		return p, err
+	}
+	s, err := a.second(r, p)
+	if err != nil || !s.Needed || !s.Has() {
+		return p, err
+	}
+	used, err := a.Store.UsedSecond(r.Context(), c.Value)
+	if errors.Is(err, store.ErrNotFound) || err == nil && !used {
+		return store.Person{}, errSignedOut
+	}
 	return p, err
 }
 
 func (a *admin) session(_ http.ResponseWriter, r *http.Request) (any, error) {
 	p, err := a.who(r)
 	if err == nil {
-		return signedIn(p), nil
+		return a.signedIn(r, p)
 	}
 	if !errors.Is(err, errSignedOut) {
 		return nil, err
@@ -293,12 +349,18 @@ func (a *admin) session(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if !ready {
 		return session{State: "setup"}, nil
 	}
-	return session{State: "signed_out"}, nil
+	at, _, err := a.passkeysAt(r)
+	if err != nil {
+		return nil, err
+	}
+	lasts, err := a.Store.SignIns(r.Context())
+	return session{State: "signed_out", PasskeysAt: at, Shared: lasts.SharedHours}, err
 }
 
 func (a *admin) signIn(w http.ResponseWriter, r *http.Request) (any, error) {
 	var form struct {
 		Email, Password string
+		Code            string `json:"two_step"`
 		Shared          bool
 	}
 	if err := read(w, r, &form); err != nil {
@@ -329,20 +391,25 @@ func (a *admin) signIn(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, errWrong
 	}
 	giveBack()
-	token, err := a.Store.StartSession(r.Context(), p.ID, hash, deviceName(r), form.Shared, a.Now())
+	s, err := a.second(r, p)
+	switch {
+	case err != nil:
+		return nil, err
+	case s.App:
+		if err := a.useCode(r, p, form.Code); err != nil {
+			return nil, err
+		}
+	case s.Needed && s.Passkeys > 0:
+		return nil, errPasskeyNeeded
+	}
+	token, err := a.Store.StartSession(r.Context(), p.ID, hash, deviceName(r), form.Shared, s.App, a.Now())
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, errWrong // the password was changed a moment ago
 	}
 	if err != nil {
 		return nil, err
 	}
-	lasts := store.SessionLasts
-	if form.Shared {
-		lasts = store.SharedLasts
-	}
-	a.keep(w, p, token, lasts)
-	a.Log.Info("signed in", "person", p.ID)
-	return signedIn(p), nil
+	return a.welcome(w, r, p, token, form.Shared)
 }
 
 // pay takes one try. personID is empty if nobody has this email, which must not change the answer.
@@ -442,14 +509,22 @@ func (a *admin) setUp(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	a.keep(w, p, token, store.SessionLasts)
 	a.Log.Info("the server was set up", "person", p.ID)
-	return signedIn(p), nil
+	return a.signedIn(r, p)
 }
 
-func (a *admin) checkResetCode(r *http.Request, code string) (p store.Person, err error) {
-	return p, a.code(r, code, func(code string) (err error) {
-		p, err = a.Store.CheckResetLink(r.Context(), code, a.Now())
+// checkResetCode also says what the person has besides a password. A link that was made on the server
+// takes that away, so then it is nothing.
+func (a *admin) checkResetCode(r *http.Request, code string) (p store.Person, s store.Second, err error) {
+	var onServer bool
+	err = a.code(r, code, func(code string) (err error) {
+		p, onServer, err = a.Store.CheckResetLink(r.Context(), code, a.Now())
 		return err
 	})
+	if err != nil || onServer {
+		return p, s, err
+	}
+	s, err = a.second(r, p)
+	return p, s, err
 }
 
 func (a *admin) checkReset(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -457,19 +532,22 @@ func (a *admin) checkReset(w http.ResponseWriter, r *http.Request) (any, error) 
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
-	p, err := a.checkResetCode(r, form.Code)
+	p, s, err := a.checkResetCode(r, form.Code)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]string{"email": p.Email}, nil
+	return map[string]any{"email": p.Email, "two_step": s.App}, nil
 }
 
 func (a *admin) reset(w http.ResponseWriter, r *http.Request) (any, error) {
-	var form struct{ Code, Password string }
+	var form struct {
+		Code, Password string
+		TwoStep        string `json:"two_step"`
+	}
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
-	p, err := a.checkResetCode(r, form.Code)
+	p, s, err := a.checkResetCode(r, form.Code)
 	if err != nil {
 		return nil, err
 	}
@@ -477,13 +555,23 @@ func (a *admin) reset(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, token, err := a.Store.ResetPassword(r.Context(), strings.TrimSpace(form.Code), hash, deviceName(r), a.Now())
+	// The link stands for the password, not for the second step.
+	if s.App {
+		if err := a.useCode(r, p, form.TwoStep); err != nil {
+			return nil, err
+		}
+	}
+	signIn := s.App || !s.Needed || s.Passkeys == 0
+	p, token, err := a.Store.ResetPassword(r.Context(), strings.TrimSpace(form.Code), hash, deviceName(r), signIn, s.App, a.Now())
 	if err != nil {
 		return nil, err
 	}
-	a.keep(w, p, token, store.SessionLasts)
 	a.Log.Info("a password was reset", "person", p.ID)
-	return signedIn(p), nil
+	if !signIn {
+		return a.session(w, r)
+	}
+	a.keep(w, p, token, store.SessionLasts)
+	return a.signedIn(r, p)
 }
 
 func newPassword(r *http.Request, password, email string) (hash string, err error) {

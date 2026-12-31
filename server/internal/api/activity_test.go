@@ -24,6 +24,11 @@ var unlogged = map[string]string{
 	"POST /api/join/check":                            "changes nothing",
 	"POST /api/reset/check":                           "changes nothing",
 	"DELETE /api/session":                             "someone leaves, which changes nothing for others",
+	"POST /api/session/passkey":                       "changes nothing",
+	"POST /api/account/two-step":                      "changes nothing until it is finished",
+	"POST /api/account/passkeys":                      "changes nothing until it is finished",
+	"POST /api/account/confirm/passkey":               "changes nothing",
+	"POST /api/account/confirm/passkey/finish":        "what it allows has an entry",
 	"POST /api/account/confirm":                       "what it allows has an entry, and so has a wrong password",
 	"POST /api/settings/updates/check":                "changes nothing",
 	"POST /api/backups":                               "the server makes the same every night",
@@ -97,6 +102,7 @@ func TestEveryChangeIsInTheActivityLog(t *testing.T) {
 	shopped, err := s.store.CreateBusiness(t.Context(), "Shop")
 	must(t, err)
 	do("person.access_changed", "PATCH /api/people/{person}", fields{"role": "viewer", "businesses": []fields{{"id": shopped.ID, "every_number": true}}, "current": password}, id)
+	do("person.second_step_reset", "POST /api/people/{person}/second-step", form{"current": password}, id)
 	do("person.removed", "DELETE /api/people/{person}", nil, id)
 	b.want(200, "", "POST", "/api/invites", eve())
 	left := b.want(200, "", "GET", "/api/people", nil)["invites"].([]any)[0].(map[string]any)["id"].(string)
@@ -111,6 +117,25 @@ func TestEveryChangeIsInTheActivityLog(t *testing.T) {
 	b.want(200, "", "POST", "/api/setup", form{"code": s.setupCode(), "name": "Jane", "email": email, "password": password})
 	do("server.address_changed", "POST /api/settings/address", form{"address": "https://pay.example.co.ke", "current": password})
 	do("server.updates_off", "POST /api/settings/updates", fields{"automatic": false})
+	pass := newPasskey()
+	do("person.passkey_added", "POST /api/account/passkeys/finish", pass.made(b.want(200, "", "POST", "/api/account/passkeys", form{"current": password})))
+	do("person.signed_in", "POST /api/session/passkey/finish", pass.used(b.want(200, "", "POST", "/api/session/passkey", nil)))
+	do("server.second_step_needed", "POST /api/settings/second-step", fields{"needed": true, "current": password})
+	do("server.second_step_optional", "POST /api/settings/second-step", fields{"needed": false, "current": password})
+	do("server.sign_ins_changed", "POST /api/settings/sign-ins", fields{"days": 30, "shared_hours": 8, "current": password})
+	do("person.passkey_removed", "POST /api/account/passkeys/{passkey}/remove", form{"current": password},
+		b.want(200, "", "GET", "/api/account/sign-in", nil)["passkeys"].([]any)[0].(map[string]any)["id"].(string))
+	var phone app
+	setUp := func(action string, proof form) {
+		start := b.want(200, "", "POST", "/api/account/two-step", proof)
+		phone = app{s, start["secret"].(string)}
+		do(action, "POST /api/account/two-step/finish", fields{"ticket": start["ticket"], "two_step": phone.code()})
+	}
+	proof := func() form { return form{"current": password, "two_step": phone.code()} }
+	setUp("person.two_step_on", form{"current": password})
+	setUp("person.two_step_moved", proof())
+	do("person.recovery_codes_made", "POST /api/account/two-step/codes", proof())
+	do("person.two_step_off", "POST /api/account/two-step/off", proof())
 	b.want(200, "", "POST", "/api/backups", nil)
 	backups, err := s.store.Backups()
 	must(t, err)

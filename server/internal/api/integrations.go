@@ -100,7 +100,7 @@ type accessForm struct {
 	Account     string
 	MoneyOut    bool `json:"money_out"`
 	Balances    bool
-	Current     string
+	proof
 }
 
 func (a *admin) readAccess(r *http.Request, b store.BusinessID, f *accessForm) (store.Access, error) {
@@ -144,7 +144,7 @@ func (a *admin) addKey(w http.ResponseWriter, r *http.Request, b store.BusinessI
 	if err != nil {
 		return nil, err
 	}
-	if _, err := a.confirm(r, p, form.Current); err != nil {
+	if _, err := a.confirm(r, p, form.proof); err != nil {
 		return nil, err
 	}
 	id, token, err := a.Store.AddKey(r.Context(), b, form.Name, may)
@@ -187,7 +187,7 @@ func (a *admin) readWebhook(w http.ResponseWriter, r *http.Request, b store.Busi
 	if may, err = a.readAccess(r, b, &f.accessForm); err != nil {
 		return f, may, err
 	}
-	_, err = a.confirm(r, p, f.Current)
+	_, err = a.confirm(r, p, f.proof)
 	return f, may, err
 }
 
@@ -233,11 +233,11 @@ func (a *admin) removeWebhook(_ http.ResponseWriter, r *http.Request, b store.Bu
 }
 
 func (a *admin) replaceSecret(w http.ResponseWriter, r *http.Request, b store.BusinessID, p store.Person) (any, error) {
-	var form struct{ Current string }
+	var form proof
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
-	if _, err := a.confirm(r, p, form.Current); err != nil {
+	if _, err := a.confirm(r, p, form); err != nil {
 		return nil, err
 	}
 	webhook, err := a.Store.Webhook(r.Context(), b, r.PathValue("webhook"))

@@ -9,6 +9,7 @@ import { Computer, Lock, Mail, Phone } from "../components/icons"
 import { ButtonLink } from "../components/ui/button"
 import { dayName, inSentence } from "../format"
 import { devices, leave, queries, session } from "../session"
+import { SigningIn } from "./second"
 import { Trouble } from "./states"
 
 export function Account({ person }: { person: Person }) {
@@ -34,15 +35,17 @@ export function Account({ person }: { person: Person }) {
               </ButtonLink>
             </Line>
           </li>
-          <li>
-            <Line icon={<Lock />} title="Password" text="Used with your email to sign in">
-              <ButtonLink size="small">
-                <Link to="/account/password">Change<span className="sr-only"> password</span></Link>
-              </ButtonLink>
-            </Line>
-          </li>
         </Lines>
       </Part>
+      <SigningIn
+        password={
+          <Line icon={<Lock />} title="Password" text="Used with your email to sign in">
+            <ButtonLink size="small">
+              <Link to="/account/password">Change<span className="sr-only"> password</span></Link>
+            </ButtonLink>
+          </Line>
+        }
+      />
       <Part title="Where you’re signed in">
         {signedIn.data ? (
           <>

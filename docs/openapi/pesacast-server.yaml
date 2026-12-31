@@ -45,12 +45,14 @@ paths:
               properties:
                 email: { type: string }
                 password: { type: string }
-                shared: { type: boolean, description: "On a shared device. The sign-in then ends after 12 hours." }
+                two_step: { $ref: "#/components/schemas/Code" }
+                shared: { type: boolean, description: "On a shared device. The sign-in then ends after the hours that an owner chose." }
       responses:
         "200": { $ref: "#/components/responses/SignedIn" }
         "400": { $ref: "#/components/responses/Refused" }
         "401": { $ref: "#/components/responses/Refused" }
         "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/SlowDown" }
         "503": { $ref: "#/components/responses/Refused" }
     delete:
@@ -60,6 +62,43 @@ paths:
       responses:
         "204": { description: Signed out, or was not signed in. }
         "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/session/passkey:
+    post:
+      operationId: askPasskey
+      summary: Begin to sign in with a passkey
+      security: []
+      responses:
+        "200": { $ref: "#/components/responses/Asked" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/session/passkey/finish:
+    post:
+      operationId: signInPasskey
+      summary: Sign in with what the passkey answered
+      description: No code is needed. The device asked for a fingerprint, a face or its screen lock.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticket, answer]
+              additionalProperties: false
+              properties:
+                ticket: { type: string }
+                answer: { type: object, description: "PublicKeyCredential.toJSON() of the browser." }
+                shared: { type: boolean, description: "On a shared device. The sign-in then ends after the hours that an owner chose." }
+      responses:
+        "200": { $ref: "#/components/responses/SignedIn" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
         "503": { $ref: "#/components/responses/Refused" }
   /api/setup/check:
     post:
@@ -115,10 +154,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [email]
+                required: [email, two_step]
                 additionalProperties: false
                 properties:
                   email: { type: string }
+                  two_step: { type: boolean, description: "A code from the app is needed as well." }
         "400": { $ref: "#/components/responses/Refused" }
         "403": { $ref: "#/components/responses/Refused" }
         "410": { $ref: "#/components/responses/Refused" }
@@ -128,6 +168,7 @@ paths:
     post:
       operationId: resetPassword
       summary: Set a new password, sign out everywhere, and sign in here
+      description: "Someone who needs their passkey to sign in is not signed in. The state is then `signed_out`."
       security: []
       requestBody:
         required: true
@@ -140,9 +181,11 @@ paths:
               properties:
                 code: { type: string }
                 password: { type: string, description: At least 12 characters. }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
-        "200": { $ref: "#/components/responses/SignedIn" }
+        "200": { $ref: "#/components/responses/Session" }
         "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
         "403": { $ref: "#/components/responses/Refused" }
         "410": { $ref: "#/components/responses/Refused" }
         "422": { $ref: "#/components/responses/Invalid" }
@@ -209,9 +252,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [people, invites, connect_again]
+                required: [second_step_needed, people, invites, connect_again]
                 additionalProperties: false
                 properties:
+                  second_step_needed: { type: boolean, description: Whether owners and managers need more than a password. }
                   people: { type: array, items: { $ref: "#/components/schemas/Staff" } }
                   invites: { type: array, items: { $ref: "#/components/schemas/Invite" } }
                   connect_again:
@@ -241,6 +285,7 @@ paths:
                   description: Needed for all but an owner, who sees everything.
                   items: { $ref: "#/components/schemas/ShareForm" }
                 current: { type: string, description: Your current password. }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "204": { description: Changed. Their open pages follow at once. }
         "400": { $ref: "#/components/responses/Refused" }
@@ -277,8 +322,25 @@ paths:
               additionalProperties: false
               properties:
                 current: { type: string, description: Your current password. }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "200": { $ref: "#/components/responses/Link" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/people/{person}/second-step:
+    parameters: [{ name: person, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: resetSecondStep
+      summary: Take away what someone has besides a password, because they lost it
+      description: Then they sign in with their password alone. Not for yourself.
+      requestBody: { $ref: "#/components/requestBodies/Proof" }
+      responses:
+        "204": { description: "Their app, recovery codes and passkeys no longer work, and they are signed out everywhere." }
         "400": { $ref: "#/components/responses/Refused" }
         "401": { $ref: "#/components/responses/Refused" }
         "403": { $ref: "#/components/responses/Refused" }
@@ -317,6 +379,7 @@ paths:
                   description: Needed for all but an owner, who sees everything.
                   items: { $ref: "#/components/schemas/ShareForm" }
                 current: { type: string, description: Your current password. }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "200": { $ref: "#/components/responses/Link" }
         "400": { $ref: "#/components/responses/Refused" }
@@ -376,6 +439,177 @@ paths:
         "403": { $ref: "#/components/responses/Refused" }
         "422": { $ref: "#/components/responses/Invalid" }
         "503": { $ref: "#/components/responses/Refused" }
+  /api/account/sign-in:
+    get:
+      operationId: getSignIn
+      summary: What you sign in with besides your password
+      responses:
+        "200":
+          description: Two-step sign-in and your passkeys, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [passkeys, needed]
+                additionalProperties: false
+                properties:
+                  two_step:
+                    type: object
+                    description: Left out if it is off.
+                    required: [since, codes_left]
+                    additionalProperties: false
+                    properties:
+                      since: { type: string, format: date-time }
+                      codes_left: { type: integer, description: Recovery codes that were not used. }
+                  passkeys: { type: array, items: { $ref: "#/components/schemas/Passkey" } }
+                  needed: { type: boolean, description: An owner decided that you need two-step sign-in or a passkey. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/two-step:
+    post:
+      operationId: startTwoStep
+      summary: Begin to turn two-step sign-in on, or to move it to another app
+      description: Nothing changes until it is finished.
+      requestBody: { $ref: "#/components/requestBodies/Proof" }
+      responses:
+        "200":
+          description: What the app needs. It is shown only now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret, address, ticket]
+                additionalProperties: false
+                properties:
+                  secret: { type: string, description: To type into the app. }
+                  address: { type: string, description: "The same for a QR code: otpauth://…" }
+                  ticket: { type: string, description: To send back within 30 minutes. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/two-step/finish:
+    post:
+      operationId: finishTwoStep
+      summary: Turn it on, with a code that proves the app has the secret
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticket, two_step]
+              additionalProperties: false
+              properties:
+                ticket: { type: string }
+                two_step: { type: string, description: The code that the app shows now. }
+      responses:
+        "200": { $ref: "#/components/responses/RecoveryCodes" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/two-step/codes:
+    post:
+      operationId: newRecoveryCodes
+      summary: Make new recovery codes. The earlier ones stop working
+      requestBody: { $ref: "#/components/requestBodies/Proof" }
+      responses:
+        "200": { $ref: "#/components/responses/RecoveryCodes" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/two-step/off:
+    post:
+      operationId: turnTwoStepOff
+      summary: Turn two-step sign-in off. The recovery codes stop working
+      requestBody: { $ref: "#/components/requestBodies/Proof" }
+      responses:
+        "204": { description: Off. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/passkeys:
+    post:
+      operationId: addPasskey
+      summary: Begin to add a passkey
+      requestBody: { $ref: "#/components/requestBodies/Proof" }
+      responses:
+        "200": { $ref: "#/components/responses/Asked" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/passkeys/finish:
+    post:
+      operationId: finishPasskey
+      summary: Add the passkey that the browser made
+      requestBody: { $ref: "#/components/requestBodies/Answer" }
+      responses:
+        "204": { description: Added. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/passkeys/{passkey}/remove:
+    parameters: [{ name: passkey, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: removePasskey
+      summary: Remove a passkey of yours
+      requestBody: { $ref: "#/components/requestBodies/Proof" }
+      responses:
+        "204": { description: Removed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/confirm/passkey:
+    post:
+      operationId: askYourPasskey
+      summary: Begin to confirm with a passkey, in place of your password and code
+      responses:
+        "200": { $ref: "#/components/responses/Asked" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/account/confirm/passkey/finish:
+    post:
+      operationId: confirmPasskey
+      summary: Confirm with what the passkey answered
+      requestBody: { $ref: "#/components/requestBodies/Answer" }
+      responses:
+        "204": { description: "Confirmed. For 10 minutes, `current` can be empty and `two_step` left out in this browser." }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
   /api/account/confirm:
     post:
       operationId: confirm
@@ -391,6 +625,7 @@ paths:
               additionalProperties: false
               properties:
                 current: { type: string }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "204": { description: Confirmed. }
         "400": { $ref: "#/components/responses/Refused" }
@@ -447,6 +682,7 @@ paths:
               properties:
                 address: { type: string }
                 current: { type: string }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "204": { description: Changed. }
         "400": { $ref: "#/components/responses/Refused" }
@@ -457,6 +693,58 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Refusal" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/sign-ins:
+    post:
+      operationId: changeSignIns
+      summary: Say how long sign-ins last
+      description: It counts at once, also for people who are signed in. A longer time does not bring back a sign-in that ended.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [days, shared_hours, current]
+              additionalProperties: false
+              properties:
+                days: { type: integer, minimum: 1, maximum: 90 }
+                shared_hours: { type: integer, minimum: 1, maximum: 24, description: On a shared device. }
+                current: { type: string, description: Your password. }
+                two_step: { $ref: "#/components/schemas/Code" }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/second-step:
+    post:
+      operationId: needSecondStep
+      summary: Say whether owners and managers need more than a password
+      description: Two-step sign-in or a passkey. Someone who has neither can use only their own account until they set one up. You need one yourself before you turn it on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [needed, current]
+              additionalProperties: false
+              properties:
+                needed: { type: boolean }
+                current: { type: string, description: Your password. }
+                two_step: { $ref: "#/components/schemas/Code" }
+      responses:
+        "204": { description: Changed. Open pages follow at once. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/SlowDown" }
         "503": { $ref: "#/components/responses/Refused" }
@@ -563,6 +851,7 @@ paths:
               properties:
                 email: { type: string }
                 current: { type: string }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "204": { description: Changed. }
         "400": { $ref: "#/components/responses/Refused" }
@@ -587,6 +876,7 @@ paths:
               properties:
                 password: { type: string }
                 current: { type: string }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "204": { description: Changed. }
         "400": { $ref: "#/components/responses/Refused" }
@@ -622,7 +912,7 @@ paths:
       operationId: signOutDevice
       summary: Sign out one browser
       responses:
-        "204": { description: Signed out, or was not signed in. }
+        "204": { description: "Signed out, or was not signed in." }
         "401": { $ref: "#/components/responses/Refused" }
         "403": { $ref: "#/components/responses/Refused" }
         "503": { $ref: "#/components/responses/Refused" }
@@ -998,6 +1288,7 @@ paths:
                 money_out: { type: boolean, description: "Also everything that is not a payment received: sent, paid, withdrawn, deposited, reversed and settled." }
                 balances: { type: boolean, description: "If not, balances are left out." }
                 current: { type: string, description: Your password. }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "200":
           description: The key. It is never shown again.
@@ -1047,6 +1338,7 @@ paths:
                 money_out: { type: boolean, description: "Also everything that is not a payment received: sent, paid, withdrawn, deposited, reversed and settled." }
                 balances: { type: boolean, description: "If not, balances are left out." }
                 current: { type: string, description: Your password. }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "200":
           description: Its signing secret. It is never shown again.
@@ -1097,6 +1389,7 @@ paths:
                 money_out: { type: boolean, description: "Also everything that is not a payment received: sent, paid, withdrawn, deposited, reversed and settled." }
                 balances: { type: boolean, description: "If not, balances are left out." }
                 current: { type: string, description: Your password. }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "204": { description: Changed. }
         "400": { $ref: "#/components/responses/Refused" }
@@ -1132,6 +1425,7 @@ paths:
               additionalProperties: false
               properties:
                 current: { type: string, description: Your password. }
+                two_step: { $ref: "#/components/schemas/Code" }
       responses:
         "200":
           description: The new secret. It is never shown again.
@@ -1318,7 +1612,50 @@ components:
             additionalProperties: false
             properties:
               code: { type: string }
+    Proof:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [current]
+            additionalProperties: false
+            properties:
+              current: { type: string, description: Your current password. }
+              two_step: { $ref: "#/components/schemas/Code" }
+    Answer:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ticket, answer]
+            additionalProperties: false
+            properties:
+              ticket: { type: string }
+              answer: { type: object, description: "PublicKeyCredential.toJSON() of the browser." }
   responses:
+    Asked:
+      description: What the browser needs to use or make a passkey.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ticket, options]
+            additionalProperties: false
+            properties:
+              ticket: { type: string, description: To send back within 5 minutes. }
+              options: { type: object, description: "For PublicKeyCredential.parseCreationOptionsFromJSON() or parseRequestOptionsFromJSON()." }
+    RecoveryCodes:
+      description: Each works once, in place of a code from the app. They are shown only now.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [codes]
+            additionalProperties: false
+            properties:
+              codes: { type: array, items: { type: string } }
     Session:
       description: The state of this browser.
       content:
@@ -1331,6 +1668,8 @@ components:
                 additionalProperties: false
                 properties:
                   state: { enum: [setup, signed_out] }
+                  shared_hours: { type: integer, description: How long a sign-in on a shared device would last. }
+                  passkeys_at: { $ref: "#/components/schemas/PasskeysAt" }
     Link:
       description: "A link to pass on by hand. It works once, and is shown only now."
       content:
@@ -1377,6 +1716,22 @@ components:
       properties:
         state: { const: signed_in }
         person: { $ref: "#/components/schemas/Person" }
+        two_step: { type: boolean, description: "It is on, so forms that ask for the password also need a code. Left out if not." }
+        passkey: { type: boolean, description: "There is one that works at this address, in place of both. Left out if not." }
+        must_set_up: { type: boolean, description: "One of them is needed before anything but the account can be used. Left out if not." }
+        passkeys_at: { $ref: "#/components/schemas/PasskeysAt" }
+    PasskeysAt: { type: string, description: "The only address where passkeys work, like https://pay.example.co.ke. Left out if they cannot." }
+    Code: { type: string, description: "A code from your authenticator app, or a recovery code. Needed if two-step sign-in is on." }
+    Passkey:
+      type: object
+      required: [id, name, added_at, works]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string, description: The browser it was added in. }
+        added_at: { type: string, format: date-time }
+        used_at: { type: string, format: date-time, description: Left out if it was not used yet. }
+        works: { type: boolean, description: Not after the server got another address. }
     Person:
       type: object
       required: [id, name, email, role]
@@ -1406,13 +1761,16 @@ components:
         numbers: { type: array, items: { type: string }, description: "Their ids, if not every one." }
     Staff:
       type: object
-      required: [id, name, email, role, businesses, phones]
+      required: [id, name, email, role, two_step, passkeys, to_set_up, businesses, phones]
       additionalProperties: false
       properties:
         id: { type: string }
         name: { type: string }
         email: { type: string }
         role: { $ref: "#/components/schemas/Role" }
+        two_step: { type: boolean, description: Whether it is on. }
+        passkeys: { type: integer, description: How many work at the server's address. }
+        to_set_up: { type: boolean, description: "An owner or manager who has only a password." }
         businesses: { type: array, items: { $ref: "#/components/schemas/Share" }, description: "Empty for an owner, who sees everything." }
         used_at: { type: string, format: date-time, description: "When they last used PesaCast, to the hour. Left out if they are not signed in anywhere." }
         phones:
@@ -1458,6 +1816,9 @@ components:
             - server.address_changed
             - server.updates_on
             - server.updates_off
+            - server.second_step_needed
+            - server.second_step_optional
+            - server.sign_ins_changed
             - backup.downloaded
             - person.signed_in
             - person.sign_in_failed
@@ -1468,6 +1829,15 @@ components:
             - person.password_changed
             - person.reset_link_made
             - person.password_reset
+            - person.two_step_on
+            - person.two_step_off
+            - person.two_step_moved
+            - person.recovery_codes_made
+            - person.recovery_code_used
+            - person.code_wrong
+            - person.passkey_added
+            - person.passkey_removed
+            - person.second_step_reset
             - person.invited
             - person.invite_removed
             - person.joined
@@ -1507,7 +1877,7 @@ components:
           type: array
           description: What a new key or webhook can see, or what is different about a number or webhook that was changed.
           items: { enum: [name, phone, money_out_on, money_out_off, balances_on, balances_off, every_number, some_numbers, other_numbers, till_only, mpesa_only, both_accounts, role_owner, role_manager, role_finance, role_viewer, businesses] }
-        times: { type: integer, minimum: 1, description: "How many wrong passwords there were within an hour, or in a day with emails that nobody has. 1 for everything else." }
+        times: { type: integer, minimum: 1, description: "How many wrong passwords or codes there were within an hour, or in a day with emails that nobody has. 1 for everything else." }
         last_at: { type: string, format: date-time, description: "When the last of them was, if there were several." }
     Business:
       type: object
@@ -1642,7 +2012,7 @@ components:
         this: { type: boolean, description: Whether it is the browser that asks. }
     Settings:
       type: object
-      required: [version, database, address, address_fixed, backups, updates]
+      required: [version, database, address, address_fixed, backups, updates, sign_ins, passkeys]
       additionalProperties: false
       properties:
         version: { type: string }
@@ -1652,6 +2022,15 @@ components:
         backups: { type: array, description: Newest first., items: { $ref: "#/components/schemas/Backup" } }
         backup_problem: { enum: [no_space, failed], description: Why the last try failed. }
         updates: { $ref: "#/components/schemas/Updates" }
+        sign_ins:
+          type: object
+          description: How long a sign-in lasts. It also ends after 30 days unused.
+          required: [days, shared_hours]
+          additionalProperties: false
+          properties:
+            days: { type: integer }
+            shared_hours: { type: integer, description: On a shared device. }
+        passkeys: { type: integer, description: How many people have a passkey that works only at this address. }
     Updates:
       type: object
       required: [automatic, newer, failed]
@@ -1798,7 +2177,7 @@ components:
       properties:
         code:
           enum:
-            [after_too_high, already_set_up, bad_request, busy, confirm, failed, fixed, invalid, last_owner, link_ended, no_key, no_secret,
-             not_allowed, not_found, other_site, signed_out, slow_down, wrong_password]
+            [after_too_high, already_set_up, bad_request, busy, code_needed, confirm, failed, fixed, invalid, last_owner, link_ended, no_key, no_passkeys, no_secret,
+             not_allowed, not_found, other_site, passkey_needed, passkey_wrong, set_up_first, signed_out, slow_down, still_needed, wrong_password]
         message: { type: string, description: Can be shown as it is. }
-        field: { enum: [name, role, businesses, email, password, current, phone, address, url, numbers, account, color, logo, automatic], description: What to correct. }
+        field: { enum: [name, role, businesses, email, password, current, two_step, phone, address, url, numbers, account, color, logo, automatic, days], description: What to correct. }

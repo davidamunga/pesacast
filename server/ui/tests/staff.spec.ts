@@ -271,6 +271,7 @@ test("signs in on a shared device", async ({ page, server }) => {
   expect(asked.postDataJSON()).toMatchObject({ shared: true })
   await expect(page.getByRole("navigation", { name: "Menu" })).toBeVisible()
   const hours = ((await page.context().cookies()).find((c) => c.name === "__Host-pesacast")!.expires - Date.now() / 1000) / 3600
-  expect(hours).toBeGreaterThan(11.9)
-  expect(hours).toBeLessThan(12.1)
+  // The longest that an owner can choose. The server ends it before that.
+  expect(hours).toBeGreaterThan(23.9)
+  expect(hours).toBeLessThan(24.1)
 })

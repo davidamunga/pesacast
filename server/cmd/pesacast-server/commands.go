@@ -166,7 +166,8 @@ func resetOwner(ctx context.Context, args, environ []string, stdout io.Writer) e
 
   %s/reset#%s
 
-The link works once, within 24 hours. It also signs them out everywhere else.
+The link works once, within 24 hours. It also signs them out everywhere else,
+turns off two-step sign-in and removes their passkeys, in case the phone is lost.
 `, owners[0].Email, webAddress(ctx, db, cfg), code)
 	return err
 }

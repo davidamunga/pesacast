@@ -1,7 +1,7 @@
 import type { components, paths } from "./api.gen"
 
 export type Refused = components["schemas"]["Refusal"]
-export type Session = { state: "setup" | "signed_out"; person?: undefined } | components["schemas"]["SignedIn"]
+export type Session = { state: "setup" | "signed_out"; person?: undefined; two_step?: undefined; passkey?: undefined; must_set_up?: undefined; passkeys_at?: string; shared_hours?: number } | components["schemas"]["SignedIn"]
 export type Business = components["schemas"]["Business"]
 export type Person = components["schemas"]["Person"]
 export type Payment = components["schemas"]["Payment"]
@@ -16,14 +16,16 @@ export type Webhook = components["schemas"]["Webhook"]
 export type Key = components["schemas"]["Key"]
 export type Delivery = components["schemas"]["Delivery"]
 export type Connection = components["schemas"]["Connection"]
+export type Asked = components["responses"]["Asked"]["content"]["application/json"]
 export type Staff = components["schemas"]["Staff"]
+export type People = paths["/api/people"]["get"]["responses"][200]["content"]["application/json"]
 export type Share = components["schemas"]["Share"]
 export type MadeLink = components["responses"]["Link"]["content"]["application/json"]
 
 /** An answer that says no, with words that can be shown. */
 export class Refusal extends Error {
   constructor(
-    readonly code: Refused["code"] | "offline" | "not_kept",
+    readonly code: Refused["code"] | "offline" | "not_kept" | "no_answer",
     message: string,
     readonly field?: Refused["field"],
   ) {

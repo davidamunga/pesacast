@@ -1,6 +1,6 @@
 # ADR-0041: End sign-ins on shared devices, and remind owners about phones
 
-- **Status:** Accepted
+- **Status:** Accepted. The 12 hours of point 1 changed by [ADR-0043](0043-owners-decide-how-long-sign-ins-last.md)
 - **Date:** 2026-12-31
 
 ## Context

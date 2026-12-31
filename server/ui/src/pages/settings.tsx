@@ -358,6 +358,7 @@ export function ChangeAddress() {
   return (
     <Change title={now.data.address ? "Change the address" : "Add the address"} text="Where phones reach this server from the internet.">
       {now.data.address && <Warn>Connected phones keep using the old address. Keep it working until you have connected each phone again, or payments can be lost.</Warn>}
+      {now.data.passkeys > 0 && <Warn>Passkeys work only at the old address. {now.data.passkeys === 1 ? "1 person has" : `${now.data.passkeys} people have`} to add a new one, and sign in with a password until then.</Warn>}
       <Panel>
         <div className="p-5">
           <Form

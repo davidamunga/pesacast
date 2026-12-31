@@ -42,18 +42,22 @@ func (a *admin) rename(w http.ResponseWriter, r *http.Request, p store.Person) (
 	return nil, a.Store.RenamePerson(r.Context(), p.ID, name)
 }
 
-// confirm checks the current password, so that a browser left open is not enough to take an account
-// over. Wrong ones count like a wrong sign-in.
-func (a *admin) confirm(r *http.Request, p store.Person, current string) (hash string, err error) {
+// confirm checks the current password and, with two-step sign-in, a code, so that a browser left open
+// is not enough to take an account over. A passkey used a moment ago does instead. Wrong ones count
+// like a wrong sign-in.
+func (a *admin) confirm(r *http.Request, p store.Person, given proof) (hash string, err error) {
 	_, hash, err = a.Store.PersonByEmail(r.Context(), p.Email)
 	if err != nil {
 		return "", err
+	}
+	if given == (proof{}) && a.withPasskey.has(token(r), a.Now()) {
+		return hash, nil
 	}
 	giveBack, err := a.pay(r, p.Email, p.ID)
 	if err != nil {
 		return "", err
 	}
-	ok, err := auth.Matches(r.Context(), current, hash)
+	ok, err := auth.Matches(r.Context(), given.Current, hash)
 	if err != nil {
 		giveBack()
 		return "", err
@@ -64,13 +68,20 @@ func (a *admin) confirm(r *http.Request, p store.Person, current string) (hash s
 		return "", errNotCurrent
 	}
 	giveBack()
-	return hash, nil
+	s, err := a.second(r, p)
+	if err == nil && s.App {
+		err = a.useCode(r, p, given.Code)
+	}
+	return hash, err
 }
 
 var errNotCurrent = invalid("current", "This is not your current password.")
 
 func (a *admin) changeEmail(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
-	var form struct{ Email, Current string }
+	var form struct {
+		Email string
+		proof
+	}
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
@@ -78,7 +89,7 @@ func (a *admin) changeEmail(w http.ResponseWriter, r *http.Request, p store.Pers
 	if !looksLikeEmail(email) {
 		return nil, invalid("email", "Enter an email address, like jane@example.com.")
 	}
-	hash, err := a.confirm(r, p, form.Current)
+	hash, err := a.confirm(r, p, form.proof)
 	if err != nil {
 		return nil, err
 	}
@@ -95,11 +106,14 @@ func (a *admin) changeEmail(w http.ResponseWriter, r *http.Request, p store.Pers
 }
 
 func (a *admin) changePassword(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
-	var form struct{ Password, Current string }
+	var form struct {
+		Password string
+		proof
+	}
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
-	old, err := a.confirm(r, p, form.Current)
+	old, err := a.confirm(r, p, form.proof)
 	if err != nil {
 		return nil, err
 	}
