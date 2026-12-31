@@ -1945,8 +1945,22 @@ components:
         heard_at:
           type: string
           format: date-time
-          description: When its phone last made contact. It does so only when a payment arrives.
+          description: When its phone last made contact. Phones with a recent app do so every 15 minutes, others only when a payment arrives.
         waiting: { type: boolean, description: Whether a phone was given its token and has not made contact yet. }
+        phone_state: { $ref: "#/components/schemas/PhoneState" }
+    PhoneState:
+      description: What the phone last said about itself. Left out if it never checks in, because its app is older or it did not make contact since the server was updated.
+      type: object
+      required: [offline, heard_at, charging, reads_messages, unsent]
+      additionalProperties: false
+      properties:
+        offline: { type: boolean, description: Whether it has not made contact for 45 minutes. The rest is then from before. }
+        heard_at: { type: string, format: date-time, description: When this phone last made contact. }
+        battery: { type: integer, minimum: 0, maximum: 100, description: In percent. Left out if the phone did not know. }
+        charging: { type: boolean }
+        reads_messages: { type: boolean, description: Whether PesaCast may read messages on the phone. Without it no payment arrives. }
+        unsent: { type: integer, description: How many payments wait on the phone. }
+        app_version: { type: string }
     NumberDetails:
       type: object
       required: [id, name, phone, waiting]
@@ -1958,8 +1972,9 @@ components:
         heard_at:
           type: string
           format: date-time
-          description: When its phone last made contact. It does so only when a payment arrives.
+          description: When its phone last made contact. Phones with a recent app do so every 15 minutes, others only when a payment arrives.
         waiting: { type: boolean, description: Whether a phone was given its token and has not made contact yet. }
+        phone_state: { $ref: "#/components/schemas/PhoneState" }
         latest: { $ref: "#/components/schemas/Payment" }
     Payment:
       description: Money is in whole cents.
@@ -2206,7 +2221,7 @@ components:
         heard_at:
           type: string
           format: date-time
-          description: When its phone last made contact. It does so only when a payment arrives.
+          description: When its phone last made contact. Phones with a recent app do so every 15 minutes, others only when a payment arrives.
     Refusal:
       type: object
       required: [code, message]

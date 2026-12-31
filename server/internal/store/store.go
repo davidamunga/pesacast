@@ -30,8 +30,19 @@ type Number struct {
 	ID      string
 	Name    string
 	Phone   string
-	Heard   time.Time // when its phone last made contact, or zero
-	Waiting bool      // a phone was given its token and has not made contact yet
+	Heard   time.Time   // when its phone last made contact, or zero
+	Waiting bool        // a phone was given its token and has not made contact yet
+	State   *PhoneState // what its phone last said about itself, or nil if it never checks in
+}
+
+// PhoneState is what a phone says about itself in a check-in (ADR-0045).
+type PhoneState struct {
+	Heard    time.Time // when this phone last made contact in any way. Not used when saving
+	Battery  *int      // percent, or nil if it did not say
+	Charging bool
+	Reads    bool // it may read messages
+	Unsent   int  // payments that wait on the phone
+	Version  string
 }
 
 // NewSender holds what a phone or desktop needs to send payments. Token is shown only now: the
@@ -174,25 +185,39 @@ func (s *Store) AddNumber(ctx context.Context, business BusinessID, name, phone 
 
 // Numbers leaves out removed ones.
 func (s *Store) Numbers(ctx context.Context, business BusinessID) ([]Number, error) {
-	return list(ctx, s, scanNumber, selectNumbers+`ORDER BY created_at, id`, business)
+	return list(ctx, s, scanNumber, selectNumbers+`ORDER BY numbers.created_at, numbers.id`, business)
 }
 
 // Number finds one by its id, unless it was removed.
 func (s *Store) Number(ctx context.Context, business BusinessID, id string) (Number, error) {
-	n, err := scanNumber(s.queryRow(ctx, selectNumbers+`AND id = ?`, business, clean(id)))
+	n, err := scanNumber(s.queryRow(ctx, selectNumbers+`AND numbers.id = ?`, business, clean(id)))
 	return n, notFound(err)
 }
 
-const selectNumbers = `SELECT id, name, phone, (SELECT MAX(last_heard_at) FROM senders WHERE number_id = numbers.id),
-	EXISTS (SELECT 1 FROM senders WHERE number_id = numbers.id AND revoked_at IS NULL AND last_heard_at IS NULL)
-	FROM numbers WHERE business_id = ? AND removed_at IS NULL `
+const selectNumbers = `SELECT numbers.id, numbers.name, numbers.phone, (SELECT MAX(last_heard_at) FROM senders WHERE number_id = numbers.id),
+	EXISTS (SELECT 1 FROM senders WHERE number_id = numbers.id AND revoked_at IS NULL AND last_heard_at IS NULL),
+	p.last_heard_at, p.battery, p.charging, p.reads_messages, p.unsent, p.app_version
+	FROM numbers LEFT JOIN senders p ON p.id = (SELECT id FROM senders
+		WHERE number_id = numbers.id AND revoked_at IS NULL AND checked_in_at IS NOT NULL ORDER BY checked_in_at DESC, id LIMIT 1)
+	WHERE numbers.business_id = ? AND numbers.removed_at IS NULL `
 
 func scanNumber(r scanner) (n Number, err error) {
-	var heard *int64
-	if err = r.Scan(&n.ID, &n.Name, &n.Phone, &heard, &n.Waiting); heard != nil {
+	var heard, phoneHeard *int64
+	var p PhoneState
+	var charging, reads *bool
+	var unsent *int
+	var version *string
+	if err = r.Scan(&n.ID, &n.Name, &n.Phone, &heard, &n.Waiting, &phoneHeard, &p.Battery, &charging, &reads, &unsent, &version); err != nil {
+		return n, err
+	}
+	if heard != nil {
 		n.Heard = time.UnixMilli(*heard).UTC()
 	}
-	return n, err
+	if phoneHeard != nil && charging != nil && reads != nil && unsent != nil && version != nil {
+		p.Heard, p.Charging, p.Reads, p.Unsent, p.Version = time.UnixMilli(*phoneHeard).UTC(), *charging, *reads, *unsent, *version
+		n.State = &p
+	}
+	return n, nil
 }
 
 const activeNumber = `SELECT 1 FROM numbers WHERE id = ? AND business_id = ? AND removed_at IS NULL`
@@ -306,6 +331,21 @@ func (s *Store) Heard(ctx context.Context, business BusinessID, senderID string,
 	err := s.write(ctx, func(t tx) error {
 		_, err := t.heard(business, senderID, at.UnixMilli(), signed)
 		return err
+	})
+	if err == nil {
+		s.watching.tell(string(business))
+	}
+	return err
+}
+
+// CheckIn notes that a phone is on, and what it said about itself.
+func (s *Store) CheckIn(ctx context.Context, business BusinessID, senderID string, at time.Time, signed bool, p PhoneState) error {
+	err := s.write(ctx, func(t tx) error {
+		if _, err := t.heard(business, senderID, at.UnixMilli(), signed); err != nil {
+			return err
+		}
+		return t.exec(`UPDATE senders SET checked_in_at = ?, battery = ?, charging = ?, reads_messages = ?, unsent = ?, app_version = ? WHERE id = ? AND business_id = ?`,
+			at.UnixMilli(), p.Battery, p.Charging, p.Reads, p.Unsent, clean(p.Version), senderID, business)
 	})
 	if err == nil {
 		s.watching.tell(string(business))

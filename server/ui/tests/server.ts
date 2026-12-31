@@ -27,7 +27,8 @@ export type Server = {
 }
 
 export type Sent = { ref: string; amount: number; from?: string; direction?: string; account?: string; at?: Date; balance?: number }
-export type Phone = { test: () => Promise<void>; send: (...payments: Sent[]) => Promise<void> }
+export type State = { battery?: number; charging?: boolean; reads_messages?: boolean; waiting?: number; app_version?: string }
+export type Phone = { test: () => Promise<void>; checkIn: (state?: State) => Promise<void>; send: (...payments: Sent[]) => Promise<void> }
 
 export const business = "Baraka Hardware"
 
@@ -78,6 +79,7 @@ export const test = base.extend<{ server: Server; signedUp: typeof owner }>({
       }
       return {
         test: () => post({ schema_version: 1, test: true }),
+        checkIn: (state) => post({ schema_version: 1, test: true, transactions: [], count: 0, phone: { battery: 64, charging: true, reads_messages: true, waiting: 0, app_version: "0.16.0", ...state } }),
         send: (...payments) =>
           post({
             schema_version: 1,

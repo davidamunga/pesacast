@@ -21,6 +21,17 @@ export const daysAgo = (days: number, now: number, look: "weekday" | "date") => 
 export const inSentence = (dayName: string) => dayName.replace(/^(Today|Yesterday|Tomorrow)\b/, (d) => d.toLowerCase())
 export const lastContact = (at: string) => `${inSentence(dayName(at))}, ${time(at)}`
 
+
+/** The same without "today", as in "since 2:10 PM". */
+export const since = (at: string) => (dayName(at) === "Today" ? time(at) : lastContact(at))
+
+/** As "4 minutes ago". Only for what is new: after an hour, or if the clocks differ, it is the time. */
+export function ago(at: string, now = Date.now()) {
+  const minutes = Math.floor((now - new Date(at).getTime()) / 60_000)
+  if (minutes < -1 || minutes >= 60) return lastContact(at)
+  return minutes < 1 ? "just now" : `${count(minutes, "minute")} ago`
+}
+
 export const fileSize = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : bytes < 1e9 ? `${(bytes / 1e6).toFixed(1)} MB` : `${(bytes / 1e9).toFixed(1)} GB`)
 
 export const count = (n: number, one: string) => `${n === 0 ? "No" : n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`

@@ -40,6 +40,10 @@ const (
 	sayNotStored = "The server could not save this. It will be sent again."
 )
 
+// checkIn asks a phone to say that it is on, every 15 minutes (ADR-0045). The phone looks for it on each
+// answer that accepts something, and stops when it is no longer there.
+const checkIn = "X-PesaCast-Check-In"
+
 type Handler struct {
 	Store *store.Store
 	Log   *slog.Logger
@@ -89,10 +93,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if message.Test {
 		// This writes too, so a test that passes means that payments can be saved.
-		if err := h.Store.Heard(r.Context(), sender.Business, sender.SenderID, now, signed); err != nil {
+		if c := message.CheckIn; c != nil {
+			err = h.Store.CheckIn(r.Context(), sender.Business, sender.SenderID, now, signed,
+				store.PhoneState{Battery: c.Battery, Charging: c.Charging, Reads: c.Reads, Unsent: c.Waiting, Version: c.Version})
+		} else {
+			err = h.Store.Heard(r.Context(), sender.Business, sender.SenderID, now, signed)
+		}
+		if err != nil {
 			h.notStored(w, sender, err)
 			return
 		}
+		w.Header().Set(checkIn, "yes")
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -114,6 +125,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if message.Problem != "" {
 		h.Log.Warn("part of a message was set aside", "sender", sender.SenderID, "problem", message.Problem)
 	}
+	w.Header().Set(checkIn, "yes")
 	say(w, http.StatusOK, "Saved.")
 }
 

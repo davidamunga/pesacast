@@ -266,3 +266,82 @@ test("shows the last 7 and 30 days", async ({ page, server }) => {
   await expect(box.getByRole("list", { name: "Received each day" }).getByRole("listitem")).toHaveCount(30)
   await look(page, "payments-month")
 })
+
+/** Phones go silent only after 45 minutes, so this changes what the server says about them. */
+async function silence(page: Page, names: string[]) {
+  const at = new Date(Date.now() - 50 * 60_000).toISOString()
+  type N = { name: string; phone_state?: { offline: boolean; heard_at: string } }
+  await page.route(/\/api\/.*\/numbers(\/num_\w+)?$/, async (route) => {
+    const answer = await route.fetch()
+    const body = (await answer.json()) as N | N[]
+    for (const n of [body].flat()) if (n.phone_state && names.includes(n.name)) Object.assign(n.phone_state, { offline: true, heard_at: at })
+    await route.fulfill({ response: answer, json: body })
+  })
+}
+
+test("says how each phone is", async ({ page, server }) => {
+  const till = server.addNumber("Moi Avenue")
+  const fine = server.addNumber("Westlands")
+  const old = server.addNumber("Older app")
+  await till.send({ ref: "TLT8M3C7RK", amount: 1850, from: "Esther Nyambura" }, { ref: "TLT8M3C7RL", amount: 100 })
+  await old.test()
+  await fine.checkIn()
+  await enter(page, server.url)
+  await tab(page, "Numbers").click()
+  const row = (name: string) => page.getByRole("list", { name: "Numbers" }).getByRole("listitem").filter({ hasText: name })
+  await expect(row("Westlands")).toContainText("Working, last contact just now")
+  await expect(row("Older app")).toContainText("Update PesaCast on it to see if it’s working.")
+
+  // The open page hears of it.
+  await till.checkIn({ battery: 11, charging: false })
+  await expect(row("Moi Avenue")).toContainText("Battery at 11%, not charging")
+  await till.checkIn({ battery: 11 })
+  await expect(row("Moi Avenue")).toContainText("Working")
+  await till.checkIn({ reads_messages: false })
+  await expect(row("Moi Avenue")).toContainText("Can’t read M-PESA messages")
+  await look(page, "numbers-phones")
+  await tab(page, "Payments").click()
+  await expect(page.getByRole("region", { name: "Moi Avenue’s phone" })).toContainText("Its new payments don’t show here.")
+
+  await till.checkIn({ waiting: 2 })
+  await expect(page.getByRole("region", { name: "Moi Avenue’s phone" })).toHaveCount(0)
+  await tab(page, "Numbers").click()
+  await row("Moi Avenue").getByRole("link").click()
+  const facts = page.getByRole("region", { name: "Phone", exact: true })
+  await expect(facts).toContainText("64%, charging")
+  await expect(facts).toContainText("2 payments")
+  await expect(facts).toContainText("0.16.0")
+  await look(page, "number-phone")
+})
+
+test("says which phone is offline, and what to do", async ({ page, server }) => {
+  const till = server.addNumber("Moi Avenue")
+  await till.send({ ref: "TLT8M3C7RK", amount: 1850, from: "Esther Nyambura" }, { ref: "TLT8M3C7RL", amount: 100 })
+  await till.checkIn({ battery: 6, charging: false })
+  for (const name of ["Westlands", "Kilimani"]) await server.addNumber(name).checkIn()
+  const names = ["Moi Avenue"]
+  await silence(page, names)
+  await enter(page, server.url)
+  const card = page.getByRole("region", { name: "Moi Avenue’s phone" })
+  await expect(card).toContainText("Moi Avenue’s phone is offline")
+  await expect(card).toContainText(/Its payments since .* may be missing here/)
+  await expect(page.getByRole("region", { name: "Latest payment" })).toContainText("Moi Avenue only until")
+  await look(page, "payments-offline")
+
+  await follow(page, "What to do")
+  await title(page, "Moi Avenue")
+  await expect(page.getByText("Its battery was at 6% and not charging, so it may be off.")).toBeVisible()
+  await expect(page.getByRole("region", { name: "What to do" }).getByRole("listitem")).toHaveCount(3)
+  await expect(page.getByText("Battery then")).toBeVisible()
+  await look(page, "number-offline")
+  await follow(page, "Numbers")
+  await expect(page.getByRole("listitem").filter({ hasText: "Moi Avenue" })).toContainText("Offline since")
+  await look(page, "numbers-offline")
+
+  // One card for many.
+  names.push("Westlands", "Kilimani")
+  await page.reload()
+  await tab(page, "Payments").click()
+  await expect(page.getByText("3 phones don’t send payments now")).toBeVisible()
+  await look(page, "payments-many-offline")
+})

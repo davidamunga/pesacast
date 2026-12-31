@@ -608,6 +608,13 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 			t.Fatal("something was stored")
 		}
 	},
+	"CheckIn": func(t *testing.T, s *Store, mine, theirs shop) {
+		wantNotFound(t, s.CheckIn(t.Context(), mine.business, theirs.sender.ID, noon, true, PhoneState{}))
+		n, err := s.Number(t.Context(), theirs.business, theirs.number)
+		if must(t, err); n.State != nil {
+			t.Fatal("their phone checked in")
+		}
+	},
 	"Heard": func(t *testing.T, s *Store, mine, theirs shop) {
 		wantNotFound(t, s.Heard(t.Context(), mine.business, theirs.sender.ID, noon, true))
 		if c, err := s.Credentials(t.Context(), theirs.number); err != nil || c[0].MustSign {
@@ -1006,6 +1013,50 @@ func TestRemovingANumber(t *testing.T) {
 		}
 		if p := all(t, s, h.business); len(p) != 1 || p[0].NumberName != "Moi Avenue" {
 			t.Fatal("its payments must stay", p)
+		}
+	})
+}
+
+func TestAPhoneSaysHowItIs(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		s, ctx := open(t, o), t.Context()
+		h := newShop(t, s)
+		state := func() *PhoneState {
+			t.Helper()
+			n, err := s.Number(ctx, h.business, h.number)
+			must(t, err)
+			all, err := s.Numbers(ctx, h.business)
+			must(t, err)
+			if len(all) != 1 || !reflect.DeepEqual(all[0], n) {
+				t.Fatalf("%+v and %+v", all, n)
+			}
+			return n.State
+		}
+		must(t, s.Heard(ctx, h.business, h.sender.ID, noon, false))
+		if state() != nil {
+			t.Fatal("a phone that never checked in")
+		}
+		six := 6
+		must(t, s.CheckIn(ctx, h.business, h.sender.ID, noon, false, PhoneState{Battery: &six, Reads: true, Unsent: 2, Version: "0.16.0"}))
+		// A payment is contact too, and says nothing new about the phone.
+		must(t, s.Heard(ctx, h.business, h.sender.ID, noon.Add(time.Minute), false))
+		if got, want := state(), (&PhoneState{Heard: noon.Add(time.Minute), Battery: &six, Reads: true, Unsent: 2, Version: "0.16.0"}); !reflect.DeepEqual(got, want) {
+			t.Fatalf("%+v, want %+v", got, want)
+		}
+		must(t, s.CheckIn(ctx, h.business, h.sender.ID, noon.Add(time.Hour), false, PhoneState{Charging: true}))
+		if got, want := state(), (&PhoneState{Heard: noon.Add(time.Hour), Charging: true}); !reflect.DeepEqual(got, want) {
+			t.Fatalf("%+v, want %+v", got, want)
+		}
+
+		// The old phone goes on until the new one makes contact, and is forgotten then.
+		d, err := s.ReplaceSender(ctx, h.business, h.number)
+		must(t, err)
+		if state() == nil {
+			t.Fatal("the old phone still works")
+		}
+		must(t, s.Heard(ctx, h.business, d.ID, noon.Add(2*time.Hour), false))
+		if state() != nil {
+			t.Fatal("that was the old phone")
 		}
 	})
 }

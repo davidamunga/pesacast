@@ -19,6 +19,7 @@ export const Again = () => <Icon size={20}><path d="M20 11a8 8 0 0 0-14.5-3.5L3 
 
 export const Money = () => <Icon><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 11h18M7 15h3" /></Icon>
 export const Phone = () => <Icon><rect x="7" y="3" width="10" height="18" rx="2.5" /><path d="M11 17.5h2" /></Icon>
+export const Battery = () => <Icon><rect x="3" y="7.5" width="15.5" height="9" rx="2.5" /><path d="M21.5 11v2M6.5 11v2" /></Icon>
 export const Computer = () => <Icon><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M9 20h6M12 16v4" /></Icon>
 export const Shop = () => <Icon><path d="M4 9.5 5.5 4h13L20 9.5M5 12v8h14v-8M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0ZM10 20v-4h4v4" /></Icon>
 export const Plus = () => <Icon><path d="M12 5v14M5 12h14" /></Icon>

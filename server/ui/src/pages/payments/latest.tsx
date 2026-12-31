@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router"
-import type { Payment, Totals } from "../../api"
+import type { Payment, TillNumber, Totals } from "../../api"
 import { Panel } from "../../components/frame"
 import { Rings } from "../../components/icons"
-import { accountName, count, dayName, kind, money, time, who } from "../../format"
+import { accountName, count, dayName, kind, money, since, time, who } from "../../format"
 
 /** The newest payment that came in, and today's total in each account for someone who sees totals. */
-export function Latest({ business, payment: p, day, upTo }: { business: string; payment?: Payment; day?: Totals; upTo?: number }) {
+export function Latest({ business, payment: p, day, numbers, upTo }: { business: string; payment?: Payment; day?: Totals; numbers: TillNumber[]; upTo?: number }) {
+  const offline = numbers.flatMap((n) => (n.phone_state?.offline ? [`${n.name} only until ${since(n.phone_state.heard_at)}`] : []))
   const that = p && dayName(p.time)
   // Only a shop without a till can do without the name.
   const named = (account: string) => (day?.accounts.length ?? 0) > 1 || account === "till"
@@ -54,6 +55,7 @@ export function Latest({ business, payment: p, day, upTo }: { business: string; 
               </div>
             ))}
           </dl>
+          {offline.length > 0 && <p className="mt-2 text-[13px] font-medium text-warn wrap-anywhere">{offline.length > 2 ? `${offline.length} phones are offline` : offline.join(". ")}</p>}
           {day.accounts.length > 1 && <p className="mt-3 text-[13px] text-muted">M-PESA can include money you took out of the till.</p>}
         </div>}
       </div>

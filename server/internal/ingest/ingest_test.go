@@ -286,3 +286,59 @@ func TestLogsHoldNothingPrivate(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestCheckIn(t *testing.T) {
+	s := start(t)
+	d := s.number()
+	state := func() *store.PhoneState {
+		t.Helper()
+		n, err := s.Store.Number(t.Context(), s.business, d.number)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n.State
+	}
+	with := func(phone string) string {
+		return strings.Replace(ping, `"test":true`, `"test":true,"phone":`+phone, 1)
+	}
+
+	s.want("a plain test", fromPhone(d, ping, noon), 204, "")
+	if state() != nil {
+		t.Fatal("a test says nothing about the phone")
+	}
+	s.want("a check-in", fromPhone(d, with(`{"battery":64,"charging":true,"reads_messages":false,"waiting":3,"app_version":"0.16.0","later":1}`), noon), 204, "")
+	if p := state(); p == nil || *p.Battery != 64 || !p.Charging || p.Reads || p.Unsent != 3 || p.Version != "0.16.0" || !p.Heard.Equal(noon) {
+		t.Fatalf("%+v", p)
+	}
+	// It is on, whatever else it got wrong.
+	for _, odd := range []string{`{}`, `{"battery":null,"waiting":null}`, `{"battery":101,"charging":"yes","waiting":-1,"app_version":"` + strings.Repeat("9", 33) + `"}`, `{"battery":"full","waiting":9999999,"app_version":5}`} {
+		s.want(odd, fromPhone(d, with(odd), noon), 204, "")
+		if p := state(); p == nil || p.Battery != nil || p.Charging || !p.Reads || p.Unsent != 0 || p.Version != "" {
+			t.Fatalf("%s: %+v", odd, p)
+		}
+	}
+	s.want("not signed", fromDesktop(d, with(`{}`)), 401, sayMustSign)
+	if len(s.stored()) != 0 {
+		t.Fatal("a check-in was stored as a payment")
+	}
+}
+
+// The phone checks in only with a server that asks for it, on an answer that accepted something.
+func TestAsksPhonesToCheckIn(t *testing.T) {
+	s := start(t)
+	d := s.number()
+	for what, c := range map[string]struct {
+		r    *http.Request
+		asks string
+	}{
+		"test":    {fromPhone(d, ping, noon), "yes"},
+		"payment": {fromPhone(d, body("EXP1", "received"), noon), "yes"},
+		"refused": {fromPhone(d, ping, noon.Add(-time.Hour)), ""},
+	} {
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, c.r)
+		if got := w.Header().Get("X-PesaCast-Check-In"); got != c.asks {
+			t.Errorf("%s: %q, want %q", what, got, c.asks)
+		}
+	}
+}
