@@ -109,14 +109,16 @@ The "Save & send test" button sends the same envelope with `"test": true`, an em
 
 **Signature.** `v1=` plus the lowercase hex HMAC-SHA256 of the ASCII string `<timestamp>.` followed by the raw request body bytes, keyed with the signing secret (UTF-8). Verify with a constant-time comparison and reject timestamps older than a few minutes. See [webhooks.md](webhooks.md) for examples.
 
-**Delivery** is at-least-once and in order. The queue is persisted on the phone (max 500 items, 7 days, oldest dropped first).
+**Delivery** is at-least-once and in order. The queue is persisted on the phone (max 1,000 items, 90 days, oldest dropped first; [ADR-0037](adr/0037-phone-keeps-unsent-payments.md)).
 
 | Response | Behaviour |
 |---|---|
 | `2xx` | Delivered; item removed |
-| `408`, `429`, `5xx`, network error | Retried with backoff (5 s, doubling, max 15 min); the same `Idempotency-Key` |
+| `404`, `405`, `408`, `410`, `425`, `429`, `3xx`, `5xx`, network error | Retried with backoff (5 s, doubling, max 15 min); the same `Idempotency-Key`. Later items wait |
 | `401`, `403` | Delivery pauses and the queue is kept until settings change or the user retries |
-| `3xx`, other `4xx` | That item is dropped and the error shown in the app |
+| Other `4xx` | That item is dropped and the error shown in the app. The user can send it again |
+
+App versions before ADR-0037 also drop an item after `3xx`, `404`, `405`, `410` and `425`, and keep 500 items for 7 days.
 
 ## Server webhook (optional)
 

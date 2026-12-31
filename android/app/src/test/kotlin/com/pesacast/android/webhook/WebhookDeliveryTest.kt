@@ -138,13 +138,25 @@ class WebhookDeliveryTest {
     }
 
     @Test
-    fun `redirects are not followed and the item is dropped`() {
+    fun `redirects are not followed and the item is kept`() {
         respondWith(302)
-        val d = delivery()
+        val d = delivery(backoff = { 60_000 })
         d.enqueue(txn)
-        eventually("dropped") { queue.size() == 0 }
+        eventually("will try again") { d.status.value.nextTryAt != null }
         assertEquals("exactly one request, no follow", 1, received.size)
+        assertEquals(1, queue.size())
         assertTrue(d.status.value.lastError!!.contains("redirect"))
+    }
+
+    @Test
+    fun `answers about the address keep the payment, and later ones wait behind it`() {
+        val codes = intArrayOf(301, 307, 308, 404, 405, 410, 425)
+        respondWith(*codes)
+        val d = delivery(backoff = { 10 })
+        d.enqueueAll(listOf(txn, txn.replace("ABC123", "XYZ789")))
+        eventually("both delivered") { queue.size() == 0 && received.size == codes.size + 2 }
+        val keys = received.map { it.headers["idempotency-key"]!!.substringBefore('@') }
+        assertEquals(List(codes.size + 1) { "ABC123" } + "XYZ789", keys)
     }
 
     @Test

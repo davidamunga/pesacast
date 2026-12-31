@@ -168,6 +168,78 @@ class ServersTest {
     }
 
     @Test
+    fun `a payment that never got into the queue is sent after a restart`() {
+        val receiver = receiver()
+        val a = servers().addOn("Till", receiver.url)
+        // The app was stopped after it saved the payment and before it queued it.
+        payments.add(txn, null, setOf(a.destination))
+        restart().kick()
+        eventually("sent") { stateAt(a)?.state == DeliveryState.Sent }
+        assertEquals(1, receiver.tokens.size)
+    }
+
+    @Test
+    fun `a queue that cannot be read is filled again from the history`() {
+        val receiver = receiver(500)
+        val servers = servers()
+        val a = servers.addOn("Till", receiver.url)
+        servers.send()
+        eventually("tried") { a.delivery.status.value.nextTryAt != null }
+        scopes.forEach { it.cancel() }
+        File(folder.root, "webhook-queue-${a.id}.json").writeText("{not json")
+
+        val again = servers()
+        assertEquals(1, again.find(a.id)!!.delivery.status.value.pending)
+        receiver.code = 200
+        again.kick()
+        eventually("sent") { stateAt(a)?.state == DeliveryState.Sent }
+    }
+
+    @Test
+    fun `what was sent or refused is not queued again by a restart`() {
+        val servers = servers()
+        val sent = servers.addOn("Sent", receiver().url)
+        val refused = servers.addOn("Refused", receiver(400).url)
+        servers.send()
+        eventually("both done") { stateAt(sent)?.state == DeliveryState.Sent && stateAt(refused)?.state == DeliveryState.NotSent }
+        assertEquals(listOf(0, 0), restart().all.value.map { it.delivery.status.value.pending })
+    }
+
+    @Test
+    fun `unsent payments are sent again together, oldest first, to that server only`() {
+        val order = CopyOnWriteArrayList<String>()
+        val code = java.util.concurrent.atomic.AtomicInteger(400)
+        val http = MiniHttpServer { _, headers, _ ->
+            if (code.get() == 200) order += headers.entries.first { it.key.equals("Idempotency-Key", ignoreCase = true) }.value.substringBefore('@')
+            code.get()
+        }
+        try {
+            val servers = servers()
+            val a = servers.addOn("Till", "http://127.0.0.1:${http.port}/in/")
+            val other = servers.addOn("Other", receiver(400).url)
+            val txns = listOf("A", "B", "C").map { txn.copy(ref = it) }
+            for (t in txns) {
+                payments.add(t, null, setOf(a.destination, other.destination))
+                listOf(a, other).forEach { it.delivery.enqueue(Gson().toJson(t)) }
+            }
+            fun count(server: Server, state: DeliveryState) = payments.inState(server.destination, state).size
+            eventually("all refused") { count(a, DeliveryState.NotSent) == 3 && count(other, DeliveryState.NotSent) == 3 }
+
+            code.set(200)
+            a.settings.enabled = false
+            servers.sendUnsent(a.id)
+            assertEquals("a server that is off gets nothing", 3, count(a, DeliveryState.NotSent))
+            a.settings.enabled = true
+            servers.sendUnsent(a.id)
+            eventually("all sent") { count(a, DeliveryState.Sent) == 3 }
+            assertEquals(listOf("A", "B", "C"), order.toList())
+            assertEquals(3, count(other, DeliveryState.NotSent))
+        } finally {
+            http.stop()
+        }
+    }
+
+    @Test
     fun `removing a server drops only what was its own`() {
         val servers = servers()
         val gone = servers.addOn("Gone", receiver(500).url)

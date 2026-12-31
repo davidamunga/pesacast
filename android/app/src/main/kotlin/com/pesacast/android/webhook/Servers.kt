@@ -2,8 +2,11 @@ package com.pesacast.android.webhook
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.google.gson.Gson
 import com.pesacast.android.payments.Destination
+import com.pesacast.android.payments.DeliveryState
 import com.pesacast.android.payments.NotSentReason
+import com.pesacast.android.payments.Payment
 import com.pesacast.android.payments.PaymentStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -104,6 +107,17 @@ class Servers(
     /** Tries again now, for example because the network is back. */
     fun kick() = all.value.forEach { if (it.settings.enabled) it.delivery.kick() }
 
+    /**
+     * Queues every payment in the history that was given up on for this server again, oldest first.
+     * Receivers drop repeats by reference and time.
+     */
+    fun sendUnsent(id: String) {
+        val server = find(id)?.takeIf { it.settings.enabled } ?: return
+        val unsent = payments.inState(server.destination, DeliveryState.NotSent)
+        payments.markWaiting(unsent.mapTo(mutableSetOf()) { it.key }, server.destination)
+        server.delivery.enqueueAll(unsent.map { Gson().toJson(it.txn) })
+    }
+
     private fun commit(servers: List<Server>) {
         list.edit(commit = true) { putString(KEY_IDS, servers.joinToString(",") { it.id }) }
         _all.value = servers
@@ -124,11 +138,15 @@ class Servers(
         val destination = Destination(id)
         val settings = settings(id)
         val own = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext.job))
+        val queue = WebhookQueue(
+            queueFile(id),
+            onDiscarded = { payments.markNotSent(it.key, destination, NotSentReason.Expired) },
+        )
+        // What the history says is waiting must be in the queue. It is not if the app was stopped
+        // between writing the two files, or if the queue's file could not be read.
+        queue.addAll(payments.inState(destination, DeliveryState.Waiting).mapNotNull(::queued))
         val delivery = WebhookDelivery(
-            queue = WebhookQueue(
-                queueFile(id),
-                onDiscarded = { payments.markNotSent(it.key, destination, NotSentReason.Expired) },
-            ),
+            queue = queue,
             config = { settings.config()?.copy(deviceId = deviceId()) },
             poster = poster,
             scope = own,
@@ -139,6 +157,13 @@ class Servers(
             },
         )
         return Server(id, settings, delivery, own)
+    }
+
+    /** Null if it has no code or time to recognise it by, since it could then be sent again and again. */
+    private fun queued(payment: Payment): QueuedWebhook? {
+        val json = Gson().toJson(payment.txn)
+        val key = WebhookPayload.idempotencyKey(json) ?: return null
+        return QueuedWebhook(UUID.randomUUID().toString(), key, json, payment.receivedAt)
     }
 
     companion object {

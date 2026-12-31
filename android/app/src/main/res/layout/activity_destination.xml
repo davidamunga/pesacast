@@ -149,6 +149,13 @@
                 android:layout_marginTop="20dp"
                 android:visibility="gone" />
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSendUnsent"
+                style="@style/Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTest"
                 style="@style/Button.Secondary"
                 android:layout_width="match_parent"

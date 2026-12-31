@@ -96,10 +96,20 @@ paths:
           description: Credentials missing or wrong. **The phone pauses delivery and keeps the queue** until the user fixes the settings.
         "403":
           description: Refused. Same handling as 401; the app shows the first line of your response.
+        "404":
+          description: Retried later with backoff. Older app versions drop the transaction.
+        "405":
+          description: Retried later with backoff. Older app versions drop the transaction.
         "408":
           description: Retried later with backoff.
+        "410":
+          description: Retried later with backoff. Older app versions drop the transaction.
+        "425":
+          description: Retried later with backoff. Older app versions drop the transaction.
         "429":
           description: Retried later with backoff.
+        "3XX":
+          description: Never followed. Retried later with backoff. Older app versions drop the transaction.
         "5XX":
           description: Retried later with backoff, with the same `Idempotency-Key`.
         "4XX":
