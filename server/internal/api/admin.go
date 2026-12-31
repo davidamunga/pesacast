@@ -42,7 +42,7 @@ type admin struct {
 	withPasskey confirmations
 	spent       confirmations // answers of passkeys, each of which works once
 
-	tests auth.Limit // of each webhook, so that this server cannot be used to flood another
+	tests auth.Limit // of each webhook and of our own email and SMS, so that this server cannot be used to flood another
 }
 
 // A handler returns what to send as JSON, nil for an empty 204, or written.
@@ -90,6 +90,14 @@ func (a *admin) routes() map[string]handler {
 		"POST /api/settings/second-step":           a.needsSelf(runServer, a.needSecond),
 		"POST /api/settings/updates":               a.needs(runServer, a.changeUpdates),
 		"POST /api/settings/updates/check":         a.needs(runServer, a.checkUpdates),
+		"GET /api/settings/messages":               a.needs(runServer, a.messages),
+		"POST /api/settings/email":                 a.needsSelf(runServer, a.setEmail),
+		"DELETE /api/settings/email":               a.needs(runServer, a.removeEmail),
+		"POST /api/settings/email/test":            a.needsSelf(runServer, a.tryEmail),
+		"POST /api/settings/sms":                   a.needsSelf(runServer, a.setSMS),
+		"DELETE /api/settings/sms":                 a.needs(runServer, a.removeSMS),
+		"POST /api/settings/sms/test":              a.needs(runServer, a.trySMS),
+		"POST /api/settings/sms/limit":             a.needs(runServer, a.changeSMSLimit),
 		"POST /api/backups":                        a.needs(runServer, a.backUp),
 		"GET /api/backups/{backup}":                a.needsSelf(runServer, a.download),
 
@@ -103,6 +111,7 @@ func (a *admin) routes() map[string]handler {
 		"DELETE /api/invites/{invite}":          a.needs(runServer, a.removeInvite),
 
 		"PATCH /api/businesses/{business}":                         a.of(runBusiness, a.renameBusiness),
+		"POST /api/businesses/{business}/sms-sender":               a.of(runServer, a.changeSMSSender),
 		"POST /api/businesses/{business}/color":                    a.of(runBusiness, a.changeColor),
 		"GET /api/businesses/{business}/logo":                      a.of(seePayments, a.logo),
 		"POST /api/businesses/{business}/logo":                     a.of(runBusiness, a.changeLogo),
@@ -656,7 +665,7 @@ func badName(s string) string {
 
 func cleanEmail(s string) string { return strings.ToLower(norm.NFC.String(strings.TrimSpace(s))) }
 
-// Nothing is ever sent to it, so this only catches typing in the wrong box.
+// This only catches typing in the wrong box. Whether an email arrives is another matter.
 func looksLikeEmail(s string) bool {
 	name, domain, ok := strings.Cut(s, "@")
 	return ok && name != "" && domain != "" && !strings.ContainsAny(s, " \t\r\n\x00") && !strings.Contains(domain, "@") && len(s) <= maxEmail

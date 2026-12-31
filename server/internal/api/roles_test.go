@@ -89,10 +89,19 @@ var everyRole = map[string]string{
 	"POST /api/settings/second-step":        "o",
 	"POST /api/settings/sign-ins":           "o",
 	"POST /api/settings/updates/check":      "o",
+	"GET /api/settings/messages":            "o",
+	"POST /api/settings/email":              "o",
+	"DELETE /api/settings/email":            "o",
+	"POST /api/settings/email/test":         "o",
+	"POST /api/settings/sms":                "o",
+	"DELETE /api/settings/sms":              "o",
+	"POST /api/settings/sms/test":           "o",
+	"POST /api/settings/sms/limit":          "o",
 	"POST /api/backups":                     "o",
 	"GET /api/backups/{backup}":             "o",
 
 	"PATCH /api/businesses/{business}":                         "om",
+	"POST /api/businesses/{business}/sms-sender":               "o",
 	"POST /api/businesses/{business}/color":                    "om",
 	"GET /api/businesses/{business}/logo":                      "omfv",
 	"POST /api/businesses/{business}/logo":                     "om",
@@ -155,6 +164,8 @@ func TestEveryRouteAsEveryRole(t *testing.T) {
 			body = form{"color": "#007a2c"}
 		case strings.HasSuffix(path, "/updates"):
 			body = fields{"automatic": true}
+		case strings.HasSuffix(path, "/sms-sender"):
+			body = form{"sender": "x"}
 		case op["requestBody"] != nil:
 			body = form{"name": "x"}
 		}

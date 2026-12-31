@@ -143,6 +143,25 @@ func TestEveryChangeIsInTheActivityLog(t *testing.T) {
 	do("backup.downloaded", "GET /api/backups/{backup}", nil, backups[0].Name)
 
 	// A new server, or the first page of the log would be full.
+	s, b = ready(t)
+	inbox, gateway := newInbox(t), newGateway(t)
+	do("server.email_set_up", "POST /api/settings/email", inbox.form())
+	do("server.email_changed", "POST /api/settings/email", inbox.form())
+	do("server.email_tested", "POST /api/settings/email/test", nil)
+	do("server.email_off", "DELETE /api/settings/email", nil)
+	do("server.sms_set_up", "POST /api/settings/sms", gateway.form())
+	do("server.sms_changed", "POST /api/settings/sms", gateway.form().with("key", ""))
+	do("server.sms_tested", "POST /api/settings/sms/test", form{"to": "0712345678"})
+	do("server.sms_limit_changed", "POST /api/settings/sms/limit", fields{"daily_limit": 70})
+	do("server.sms_off", "DELETE /api/settings/sms", nil)
+	do("business.sms_sender_changed", "POST /api/businesses/{business}/sms-sender", form{"sender": "DUKA"}, string(s.till("Shop").business))
+	for _, private := range []string{gatewayKey, gateway.URL, "pay@example.co.ke", "712345678", "127.0.0.1"} {
+		if b.activity(); strings.Contains(b.last, private) {
+			t.Fatalf("%q is in the activity log", private)
+		}
+	}
+
+	// A new server, or the first page of the log would be full.
 	_, b = ready(t)
 	const at = "/api/businesses/{business}"
 	h := string(do("business.added", "POST /api/businesses", form{"name": "Shop"})["id"].(string))

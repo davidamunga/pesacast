@@ -574,6 +574,14 @@ var serverWide = map[string]string{
 	"DeleteEnded":         "the same limit for all",
 	"Close":               "reads nothing",
 	"KeyByToken":          "finds the business that a key is for",
+	"Provider":            "about the server",
+	"SetProvider":         "about the server",
+	"SetSMSLimit":         "about the server",
+	"TestedProvider":      "about the server",
+	"RemoveProvider":      "about the server",
+	"CountMessage":        "the same limit for all",
+	"UncountMessage":      "the same limit for all",
+	"SMSSenders":          "for the server's owner",
 	"DueWebhooks":         "for the sender of all of them, which then asks per business",
 	"Outbox":              "says only that there is something",
 }
@@ -620,6 +628,17 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		if c, err := s.Credentials(t.Context(), theirs.number); err != nil || c[0].MustSign {
 			t.Fatal("their sender was changed", err)
 		}
+	},
+	"SetSMSSender": func(t *testing.T, s *Store, mine, theirs shop) {
+		must(t, s.SetSMSSender(t.Context(), mine.business, "BARAKA"))
+		all, err := s.SMSSenders(t.Context())
+		must(t, err)
+		for _, v := range all {
+			if (v.Business.ID == mine.business) != (v.Name == "BARAKA") {
+				t.Fatal(v)
+			}
+		}
+		wantNotFound(t, s.SetSMSSender(t.Context(), "biz_none", "BARAKA"))
 	},
 	"SetColor": func(t *testing.T, s *Store, mine, theirs shop) {
 		if err := s.SetColor(t.Context(), mine.business, "#b91c1c"); err != nil {

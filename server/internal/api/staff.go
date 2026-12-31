@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/davidamunga/pesacast/server/internal/message"
 	"github.com/davidamunga/pesacast/server/internal/store"
 )
 
@@ -131,10 +132,14 @@ type link struct {
 	Address string    `json:"address"` // as in connection
 	Path    string    `json:"path"`    // what follows it, with the code after the #
 	EndsAt  time.Time `json:"ends_at"`
+	Emailed *tried    `json:"emailed,omitempty"` // an invite that we were asked to email
 }
 
 func (a *admin) invite(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
-	var form accountForm
+	var form struct {
+		accountForm
+		Email string // or empty, to pass the link on by hand
+	}
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
@@ -150,6 +155,13 @@ func (a *admin) invite(w http.ResponseWriter, r *http.Request, p store.Person) (
 	if err != nil {
 		return nil, err
 	}
+	to := strings.TrimSpace(form.Email)
+	var via message.SMTP
+	if to != "" {
+		if via, err = a.canEmailInvites(r, to, address); err != nil {
+			return nil, err
+		}
+	}
 	if _, err := a.confirm(r, p, form.proof); err != nil {
 		return nil, err
 	}
@@ -158,7 +170,17 @@ func (a *admin) invite(w http.ResponseWriter, r *http.Request, p store.Person) (
 		return nil, err
 	}
 	a.Log.Info("someone was invited", "person", p.ID)
-	return link{address, "/join#" + code, ends.UTC()}, nil
+	made := link{Address: address, Path: "/join#" + code, EndsAt: ends.UTC()}
+	if to != "" {
+		got, err := a.emailInvite(r, via, p, to, code, address+made.Path)
+		if err != nil {
+			// The invite is made, and its link is shown only now.
+			a.Log.Error("could not email an invite", "error", err)
+			got = tried{Problem: "failed"}
+		}
+		made.Emailed = &got
+	}
+	return made, nil
 }
 
 func (a *admin) removeInvite(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -202,7 +224,7 @@ func (a *admin) makeResetLink(w http.ResponseWriter, r *http.Request, p store.Pe
 		return nil, err
 	}
 	a.Log.Info("a reset link was made", "person", p.ID)
-	return link{address, "/reset#" + code, now.Add(store.LinkLasts).UTC()}, nil
+	return link{Address: address, Path: "/reset#" + code, EndsAt: now.Add(store.LinkLasts).UTC()}, nil
 }
 
 func (a *admin) signOutPerson(_ http.ResponseWriter, r *http.Request) (any, error) {
