@@ -102,7 +102,7 @@ All ids are random text with a prefix (`num_…`, `pay_…`). Money is whole cen
 | `subscriber_numbers` | What each one gets | Or "all, including new ones" |
 | `deliveries` | Payment, subscriber, state, attempts, next try, last result | **Unique** on payment and subscriber. States: waiting, held, delivered, failed |
 | `pairing_codes` | Hash, purpose, ends at, used | Purpose: sender or subscriber |
-| `people`, `business_people` | Name, email, password hash, role | At least one owner, checked inside the transaction |
+| `people`, `person_businesses`, `person_numbers` | Name, email, password hash, role, and which businesses and numbers they see | At least one owner, checked inside the transaction |
 | `sessions`, `invites`, `reset_links` | Token hashes, end times | |
 | `passkeys`, `two_step`, `recovery_codes` | Credentials; last code used | |
 | `activity` | Who, what, when | Names as they were, no customers, amounts or secrets (ADR-0038) |
@@ -240,7 +240,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 ## Release 4: accounts
 
 **PR 4.1, stronger sign-in.** Passkeys, two-step codes, recovery codes, *Confirm it's you*. ADR-0025. Setting a new password from a reset link must ask for the two-step code.
-**PR 4.2, people.** Invites, roles, reset links, sessions, the last-owner rule. Permissions live in one table in code, and a test tries every route as every role, so a new route without a rule fails.
+**PR 4.2, people.** The roles and what each can see are built ([ADR-0039](../adr/0039-server-roles.md)). Next: invites, reset links, sessions, the last-owner rule, then the pages.
 **PR 4.3, the owner's rule.** Require two-step or a passkey, the changed-sign-in notice. The activity log page is built (ADR-0038).
 - Draw first: the manager's view, and *you can't do this*.
 - Recovery codes: *Done* stays off until they are copied, downloaded or ticked as saved.
@@ -309,7 +309,7 @@ Then a security review by someone who did not build it, and fixes.
 
 | Decision | Instead |
 |---|---|
-| Viewers see money in, **not** money out or balances. The mockup shows them money out; I would change it | Show everything to every signed-in person |
+| Viewers see money in for 8 days, **not** money out, balances or totals (ADR-0039) | Show everything to every signed-in person |
 | A phone or computer that stays away keeps waiting payments for 7 days | Longer; costs only storage |
 | New subscribers start with the next payment, not past ones | Send today's payments on joining |
 | Both sides of a transfer between your own numbers are kept, and the received side counts in the day's total | Detect and leave out of totals |

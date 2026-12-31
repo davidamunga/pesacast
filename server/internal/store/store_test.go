@@ -484,7 +484,7 @@ func TestOldMessagesAreDeletedAndPaymentsAreNot(t *testing.T) {
 
 func overview(t *testing.T, s *Store, b BusinessID) Overview {
 	t.Helper()
-	all, err := s.Overviews(t.Context(), noon)
+	all, err := s.Overviews(t.Context(), Person{Role: Owner}, noon)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -504,7 +504,7 @@ var serverWide = map[string]string{
 	"Downloaded":          "a backup is the whole server",
 	"WrongPassword":       "a person is not part of a business",
 	"Businesses":          "for the server's owner",
-	"Overviews":           "for the server's owner",
+	"Overviews":           "takes the person, and finds their businesses",
 	"Sessions":            "a person is not part of a business",
 	"EndSessionByID":      "a person is not part of a business",
 	"EndOtherSessions":    "a person is not part of a business",
@@ -648,28 +648,28 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		wantNotFound(t, err)
 	},
 	"Payments": func(t *testing.T, s *Store, mine, theirs shop) {
-		if p, err := s.Payments(t.Context(), mine.business, Filter{}, 10); err != nil || len(p) != 1 || p[0].NumberID != mine.number {
+		if p, err := s.Payments(t.Context(), mine.business, FullView(), Filter{}, 10); err != nil || len(p) != 1 || p[0].NumberID != mine.number {
 			t.Fatal(p, err)
 		}
 		for _, f := range []Filter{{NumberID: theirs.number}, {Before: all(t, s, theirs.business)[0].ID}} {
-			if p, err := s.Payments(t.Context(), mine.business, f, 10); err != nil || len(p) != 0 {
+			if p, err := s.Payments(t.Context(), mine.business, FullView(), f, 10); err != nil || len(p) != 0 {
 				t.Fatal(f, p, err)
 			}
 		}
 	},
 	"Payment": func(t *testing.T, s *Store, mine, theirs shop) {
-		_, err := s.Payment(t.Context(), mine.business, all(t, s, theirs.business)[0].ID)
+		_, err := s.Payment(t.Context(), mine.business, FullView(), all(t, s, theirs.business)[0].ID)
 		wantNotFound(t, err)
 	},
 	"Search": func(t *testing.T, s *Store, mine, _ shop) {
 		for _, text := range []string{"EXP1", "500"} { // 500 also goes through the OR
-			if p, err := s.Search(t.Context(), mine.business, text, 10); err != nil || len(p) != 1 || p[0].NumberID != mine.number {
+			if p, err := s.Search(t.Context(), mine.business, FullView(), text, 10); err != nil || len(p) != 1 || p[0].NumberID != mine.number {
 				t.Fatal(p, err)
 			}
 		}
 	},
 	"Totals": func(t *testing.T, s *Store, mine, _ shop) {
-		d, err := s.Totals(t.Context(), mine.business, "", Period{Start: noon.Add(-time.Hour), Step: time.Hour, Steps: 2, Back: 24 * time.Hour}, noon)
+		d, err := s.Totals(t.Context(), mine.business, everything, "", Period{Start: noon.Add(-time.Hour), Step: time.Hour, Steps: 2, Back: 24 * time.Hour}, noon)
 		if err != nil || d.Accounts[0].Count != 1 || d.Sums[1] != 50_000 || len(d.Numbers) != 1 || d.Numbers[0].ID != mine.number {
 			t.Fatal(d, err)
 		}
@@ -703,6 +703,16 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		if c, err := s.Credentials(t.Context(), theirs.number); err != nil || len(c) != 1 {
 			t.Fatal("their phone was stopped", err)
 		}
+	},
+	"Reach": func(t *testing.T, s *Store, mine, theirs shop) {
+		p := give(t, s, Manager, mine.business, mine.number)
+		if v, err := s.Reach(t.Context(), mine.business, p); err != nil || v.EveryNumber || !v.Allows(mine.number) || v.Allows(theirs.number) {
+			t.Fatal(v, err)
+		}
+		_, err := s.Reach(t.Context(), theirs.business, p)
+		wantNotFound(t, err)
+		_, err = s.Reach(t.Context(), "biz_none", Person{Role: Owner})
+		wantNotFound(t, err)
 	},
 	"Watch": func(t *testing.T, s *Store, mine, theirs shop) {
 		changed, stop := s.Watch(mine.business)
@@ -942,10 +952,10 @@ func TestRemovingANumber(t *testing.T) {
 		h := newShop(t, s)
 		record(t, s, h, pay("EXP1"))
 		must(t, s.ChangeNumber(ctx, h.business, h.number, "Moi Avenue", "0711"))
-		if o, err := s.Overviews(ctx, noon); err != nil || len(o) != 1 || o[0].Numbers != 1 || o[0].Received != 50_000 {
+		if o, err := s.Overviews(ctx, Person{Role: Owner}, noon); err != nil || len(o) != 1 || o[0].Numbers != 1 || o[0].Received != 50_000 {
 			t.Fatal(o, err)
 		}
-		if o, err := s.Overviews(ctx, noon.Add(time.Second)); err != nil || o[0].Received != 0 {
+		if o, err := s.Overviews(ctx, Person{Role: Owner}, noon.Add(time.Second)); err != nil || o[0].Received != 0 {
 			t.Fatal(o, err)
 		}
 		must(t, s.RemoveNumber(ctx, h.business, h.number))

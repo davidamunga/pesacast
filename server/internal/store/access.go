@@ -265,14 +265,20 @@ func allowed(a Access, args []any) (string, []any) {
 		query += ` AND p.account = ?`
 		args = append(args, a.Account)
 	}
-	if !a.EveryNumber {
-		// Never empty in SQL: no payment has a number without an id.
-		query += ` AND p.number_id IN (''` + strings.Repeat(`, ?`, len(a.Numbers)) + `)`
-		for _, n := range a.Numbers {
-			args = append(args, n)
-		}
+	only, numbers := a.only()
+	return query + only, append(args, numbers...)
+}
+
+// only is the condition that keeps payments p to the numbers they may see.
+func (a Access) only() (condition string, args []any) {
+	if a.EveryNumber {
+		return "", nil
 	}
-	return query, args
+	for _, n := range a.Numbers {
+		args = append(args, n)
+	}
+	// Never empty in SQL: no payment has a number without an id.
+	return ` AND p.number_id IN (''` + strings.Repeat(`, ?`, len(a.Numbers)) + `)`, args
 }
 
 func (a Access) hide(p *StoredPayment) {

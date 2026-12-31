@@ -313,7 +313,7 @@ func (s *Store) NextOutgoing(ctx context.Context, business BusinessID, webhook s
 		business, webhook).Scan(&paymentID); err != nil {
 		return o, notFound(err)
 	}
-	if o.StoredPayment, err = s.Payment(ctx, business, paymentID); err != nil {
+	if o.StoredPayment, err = s.Payment(ctx, business, FullView(), paymentID); err != nil {
 		return o, err
 	}
 	var sender string

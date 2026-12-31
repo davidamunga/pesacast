@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -118,15 +119,29 @@ type Overview struct {
 	Till     int64 // and in tills. Never added to it, because money can go from one to the other
 }
 
-// Overviews lists every business with what came in since a time.
-func (s *Store) Overviews(ctx context.Context, since time.Time) ([]Overview, error) {
+// Overviews lists the businesses that a person sees, with what came in since a time to the numbers
+// that they see.
+func (s *Store) Overviews(ctx context.Context, p Person, since time.Time) ([]Overview, error) {
+	seen, numbers, payments := "", "", ""
+	var who, whoTwice []any
+	if p.Role != Owner {
+		given := func(id string) string {
+			return ` AND (EXISTS (SELECT 1 FROM person_businesses m WHERE m.person_id = ? AND m.business_id = b.id AND m.every_number)
+				OR ` + id + ` IN (SELECT number_id FROM person_numbers WHERE person_id = ?))`
+		}
+		seen = ` WHERE EXISTS (SELECT 1 FROM person_businesses WHERE person_id = ? AND business_id = b.id)`
+		numbers, payments = given("numbers.id"), given("payments.number_id")
+		who, whoTwice = []any{p.ID}, []any{p.ID, p.ID}
+	}
+	at := since.UnixMilli()
+	args := slices.Concat(whoTwice, []any{received, at, payment.Till}, whoTwice, []any{received, at, payment.Till}, whoTwice, who)
 	return list(ctx, s, func(r scanner) (o Overview, err error) {
 		return o, r.Scan(&o.ID, &o.Name, &o.Color, &o.Logo, &o.Numbers, &o.Received, &o.Till)
-	}, `SELECT id, name, color, COALESCE((SELECT version FROM logos WHERE business_id = businesses.id), ''),
-		(SELECT COUNT(*) FROM numbers WHERE business_id = businesses.id AND removed_at IS NULL),
-		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = businesses.id AND direction = ? AND time >= ? AND account <> ?),
-		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = businesses.id AND direction = ? AND time >= ? AND account = ?)
-		FROM businesses ORDER BY created_at, id`, received, since.UnixMilli(), payment.Till, received, since.UnixMilli(), payment.Till)
+	}, `SELECT b.id, b.name, b.color, COALESCE((SELECT version FROM logos WHERE business_id = b.id), ''),
+		(SELECT COUNT(*) FROM numbers WHERE business_id = b.id AND removed_at IS NULL`+numbers+`),
+		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = b.id AND direction = ? AND time >= ? AND account <> ?`+payments+`),
+		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = b.id AND direction = ? AND time >= ? AND account = ?`+payments+`)
+		FROM businesses b`+seen+` ORDER BY b.created_at, b.id`, args...)
 }
 
 func (s *Store) Businesses(ctx context.Context) ([]Business, error) {

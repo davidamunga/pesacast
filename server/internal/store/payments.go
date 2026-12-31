@@ -39,8 +39,8 @@ func scanPayment(r scanner) (p StoredPayment, err error) {
 }
 
 // Payments lists the newest first.
-func (s *Store) Payments(ctx context.Context, business BusinessID, f Filter, limit int) ([]StoredPayment, error) {
-	query, args := selectPayments, []any{business}
+func (s *Store) Payments(ctx context.Context, business BusinessID, v View, f Filter, limit int) ([]StoredPayment, error) {
+	query, args := v.payments(business)
 	and := func(condition string, values ...any) {
 		query += " AND " + condition
 		args = append(args, values...)
@@ -69,12 +69,14 @@ func (s *Store) Payments(ctx context.Context, business BusinessID, f Filter, lim
 	if f.Before != "" {
 		and(`(p.time, p.seq) < (SELECT time, seq FROM payments WHERE id = ? AND business_id = ?)`, clean(f.Before), business)
 	}
-	return list(ctx, s, scanPayment, query+` ORDER BY p.time DESC, p.seq DESC LIMIT ?`, append(args, limit)...)
+	return v.hideAll(list(ctx, s, scanPayment, query+` ORDER BY p.time DESC, p.seq DESC LIMIT ?`, append(args, limit)...))
 }
 
 // Payment finds one by its id.
-func (s *Store) Payment(ctx context.Context, business BusinessID, id string) (StoredPayment, error) {
-	p, err := scanPayment(s.queryRow(ctx, selectPayments+`AND p.id = ?`, business, clean(id)))
+func (s *Store) Payment(ctx context.Context, business BusinessID, v View, id string) (StoredPayment, error) {
+	query, args := v.payments(business)
+	p, err := scanPayment(s.queryRow(ctx, query+` AND p.id = ?`, append(args, clean(id))...))
+	v.hide(&p)
 	return p, notFound(err)
 }
 
@@ -82,14 +84,15 @@ const maxWords = 8
 
 // Search finds payments by code, name or amount, newest first. Every word has to be in the code or
 // the name, in any order: messages are not careful with spaces.
-func (s *Store) Search(ctx context.Context, business BusinessID, text string, limit int) ([]StoredPayment, error) {
+func (s *Store) Search(ctx context.Context, business BusinessID, v View, text string, limit int) ([]StoredPayment, error) {
 	text = strings.ToLower(clean(text))
 	words := strings.Fields(text)
 	if len(words) == 0 {
 		return nil, nil
 	}
 	words = words[:min(len(words), maxWords)]
-	found, args := make([]string, len(words)), []any{business}
+	query, args := v.payments(business)
+	found := make([]string, len(words))
 	for i, w := range words {
 		found[i] = `p.search LIKE ? ESCAPE '!'`
 		args = append(args, "%"+strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(w)+"%")
@@ -99,7 +102,7 @@ func (s *Store) Search(ctx context.Context, business BusinessID, text string, li
 		where = `(` + where + ` OR p.amount = ?)`
 		args = append(args, cents)
 	}
-	return list(ctx, s, scanPayment, selectPayments+`AND `+where+` ORDER BY p.time DESC, p.seq DESC LIMIT ?`, append(args, limit)...)
+	return v.hideAll(list(ctx, s, scanPayment, query+` AND `+where+` ORDER BY p.time DESC, p.seq DESC LIMIT ?`, append(args, limit)...))
 }
 
 // amount reads "1200", "1,200.50" or "KES 1,200" as cents.
@@ -141,15 +144,17 @@ type NumberTotal struct {
 	Amount            int64
 }
 
-// Totals adds up one account, or the first that has something if account is empty.
-func (s *Store) Totals(ctx context.Context, business BusinessID, account string, p Period, now time.Time) (t Totals, err error) {
+// Totals adds up one account, or the first that has something if account is empty. Of the access it
+// follows only the numbers. Whether they may see totals at all is for the caller.
+func (s *Store) Totals(ctx context.Context, business BusinessID, a Access, account string, p Period, now time.Time) (t Totals, err error) {
 	end, back := p.Start.Add(p.Step*time.Duration(p.Steps)), p
+	only, numbers := a.only()
 	back.Start = p.Start.Add(-p.Back)
-	t.Accounts, err = list(ctx, s, func(r scanner) (a AccountTotal, err error) {
-		return a, r.Scan(&a.Account, &a.Amount, &a.Count)
+	t.Accounts, err = list(ctx, s, func(r scanner) (one AccountTotal, err error) {
+		return one, r.Scan(&one.Account, &one.Amount, &one.Count)
 	}, `SELECT account, CAST(SUM(CASE WHEN time >= ? THEN amount ELSE 0 END) AS BIGINT), COUNT(CASE WHEN time >= ? THEN 1 END)
-		FROM payments WHERE business_id = ? AND direction = ? AND time >= ? AND time < ? GROUP BY account ORDER BY account DESC`,
-		p.Start.UnixMilli(), p.Start.UnixMilli(), business, received, back.Start.UnixMilli(), end.UnixMilli())
+		FROM payments p WHERE business_id = ? AND direction = ? AND time >= ? AND time < ?`+only+` GROUP BY account ORDER BY account DESC`,
+		append([]any{p.Start.UnixMilli(), p.Start.UnixMilli(), business, received, back.Start.UnixMilli(), end.UnixMilli()}, numbers...)...)
 	if err != nil {
 		return t, err
 	}
@@ -160,13 +165,13 @@ func (s *Store) Totals(ctx context.Context, business BusinessID, account string,
 			t.Account = t.Accounts[0].Account
 		}
 	}
-	if t.Sums, err = s.sums(ctx, business, t.Account, p, end); err != nil {
+	if t.Sums, err = s.sums(ctx, business, a, t.Account, p, end); err != nil {
 		return t, err
 	}
-	if t.Before, err = s.sums(ctx, business, t.Account, back, end.Add(-p.Back)); err != nil {
+	if t.Before, err = s.sums(ctx, business, a, t.Account, back, end.Add(-p.Back)); err != nil {
 		return t, err
 	}
-	soFar, err := s.sums(ctx, business, t.Account, back, now.Add(-p.Back))
+	soFar, err := s.sums(ctx, business, a, t.Account, back, now.Add(-p.Back))
 	if err != nil {
 		return t, err
 	}
@@ -176,18 +181,19 @@ func (s *Store) Totals(ctx context.Context, business BusinessID, account string,
 	t.Numbers, err = list(ctx, s, func(r scanner) (n NumberTotal, err error) {
 		return n, r.Scan(&n.ID, &n.Name, &n.Account, &n.Amount)
 	}, `SELECT n.id, n.name, p.account, CAST(SUM(p.amount) AS BIGINT) AS total FROM payments p JOIN numbers n ON n.id = p.number_id
-		WHERE p.business_id = ? AND p.direction = ? AND p.time >= ? AND p.time < ?
-		GROUP BY n.id, n.name, p.account ORDER BY total DESC, n.id, p.account DESC`, business, received, p.Start.UnixMilli(), end.UnixMilli())
+		WHERE p.business_id = ? AND p.direction = ? AND p.time >= ? AND p.time < ?`+only+`
+		GROUP BY n.id, n.name, p.account ORDER BY total DESC, n.id, p.account DESC`, append([]any{business, received, p.Start.UnixMilli(), end.UnixMilli()}, numbers...)...)
 	return t, err
 }
 
-func (s *Store) sums(ctx context.Context, business BusinessID, account string, p Period, to time.Time) (sums []int64, err error) {
+func (s *Store) sums(ctx context.Context, business BusinessID, a Access, account string, p Period, to time.Time) (sums []int64, err error) {
 	type step struct{ at, sum int64 }
+	only, numbers := a.only()
 	all, err := list(ctx, s, func(r scanner) (v step, err error) {
 		return v, r.Scan(&v.at, &v.sum)
-	}, `SELECT (time - ?) / ? AS step, CAST(SUM(amount) AS BIGINT) FROM payments
-		WHERE business_id = ? AND direction = ? AND account = ? AND time >= ? AND time < ? GROUP BY 1`,
-		p.Start.UnixMilli(), p.Step.Milliseconds(), business, received, account, p.Start.UnixMilli(), to.UnixMilli())
+	}, `SELECT (time - ?) / ? AS step, CAST(SUM(amount) AS BIGINT) FROM payments p
+		WHERE business_id = ? AND direction = ? AND account = ? AND time >= ? AND time < ?`+only+` GROUP BY 1`,
+		append([]any{p.Start.UnixMilli(), p.Step.Milliseconds(), business, received, account, p.Start.UnixMilli(), to.UnixMilli()}, numbers...)...)
 	sums = make([]int64, p.Steps)
 	for _, v := range all {
 		sums[v.at] = v.sum

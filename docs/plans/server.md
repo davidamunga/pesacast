@@ -88,7 +88,7 @@ The first release must work with the phone and desktop apps **unchanged**. I rea
 
 **In the Android app:** first launch asks what the phone should do, *Catch payments* or *Get shared payments*. A subscribed phone scans a code, checks what it is joining, then shows a live list and an alert for each payment. It also shows clearly when it is not connected or was removed. A phone that only subscribes needs no SMS permission.
 
-**Roles:** the *owner* runs the whole server; a *manager* runs the businesses they are given; a *viewer* sees payments. Staff who only need to see payments need no account, just a subscribed phone. Balances and money going out are hidden from a subscriber unless switched on. A hidden balance is left out, never sent as zero.
+**Roles** ([ADR-0039](../adr/0039-server-roles.md)): the *owner* runs the whole server; a *manager* looks after the businesses or numbers they are given; *finance* sees and exports the same figures; a *viewer* sees money that came in lately. Staff who only need to see payments need no account, just a subscribed phone. Balances and money going out are hidden from a subscriber unless switched on. A hidden balance is left out, never sent as zero.
 
 ## Accounts and sign-in
 
