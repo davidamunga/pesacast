@@ -648,6 +648,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who sends email and SMS for this server */
+        get: operations["messages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test email, and keep the settings if it works
+         * @description What was set up before stays on until then. The saved password is used if none is sent and the mail server is the same.
+         */
+        post: operations["setEmail"];
+        /** Turn off email, and delete its settings */
+        delete: operations["removeEmail"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/email/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test email to yourself */
+        post: operations["testEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test SMS, and keep the settings if it works
+         * @description What was set up before stays on until then. The saved key or password is used if none is sent and the address has the same host.
+         */
+        post: operations["setSMS"];
+        /** Turn off SMS, and delete its settings */
+        delete: operations["removeSMS"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/sms/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test SMS
+         * @description The provider charges for it.
+         */
+        post: operations["testSMS"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/sms/limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say how many SMS may go out in a day */
+        post: operations["changeSMSLimit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backups": {
         parameters: {
             query?: never;
@@ -816,6 +929,25 @@ export interface paths {
         put?: never;
         /** Change the color of a business in the admin */
         post: operations["changeColor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/sms-sender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change the name that SMS of a business come from */
+        post: operations["changeSMSSender"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1421,7 +1553,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {unknown} */
-            action: "server.set_up" | "server.restored" | "server.address_changed" | "server.updates_on" | "server.updates_off" | "server.second_step_needed" | "server.second_step_optional" | "server.sign_ins_changed" | "backup.downloaded" | "person.signed_in" | "person.sign_in_failed" | "person.password_wrong" | "person.session_ended" | "person.renamed" | "person.email_changed" | "person.password_changed" | "person.reset_link_made" | "person.password_reset" | "person.two_step_on" | "person.two_step_off" | "person.two_step_moved" | "person.recovery_codes_made" | "person.recovery_code_used" | "person.code_wrong" | "person.passkey_added" | "person.passkey_removed" | "person.second_step_reset" | "person.invited" | "person.invite_removed" | "person.joined" | "person.access_changed" | "person.signed_out" | "person.removed" | "business.added" | "business.renamed" | "business.look_changed" | "business.payments_exported" | "number.added" | "number.changed" | "number.removed" | "number.phone_replaced" | "key.added" | "key.removed" | "webhook.added" | "webhook.changed" | "webhook.redirected" | "webhook.removed" | "webhook.secret_replaced" | "webhook.started" | "webhook.paused" | "webhook.sent_again";
+            action: "server.set_up" | "server.restored" | "server.address_changed" | "server.updates_on" | "server.updates_off" | "server.second_step_needed" | "server.second_step_optional" | "server.sign_ins_changed" | "server.email_set_up" | "server.email_changed" | "server.email_tested" | "server.email_off" | "server.sms_set_up" | "server.sms_changed" | "server.sms_tested" | "server.sms_limit_changed" | "server.sms_off" | "backup.downloaded" | "person.signed_in" | "person.sign_in_failed" | "person.password_wrong" | "person.session_ended" | "person.renamed" | "person.email_changed" | "person.password_changed" | "person.reset_link_made" | "person.password_reset" | "person.two_step_on" | "person.two_step_off" | "person.two_step_moved" | "person.recovery_codes_made" | "person.recovery_code_used" | "person.code_wrong" | "person.passkey_added" | "person.passkey_removed" | "person.second_step_reset" | "person.invited" | "person.invite_removed" | "person.joined" | "person.access_changed" | "person.signed_out" | "person.removed" | "business.added" | "business.renamed" | "business.look_changed" | "business.sms_sender_changed" | "business.payments_exported" | "number.added" | "number.changed" | "number.removed" | "number.phone_replaced" | "key.added" | "key.removed" | "webhook.added" | "webhook.changed" | "webhook.redirected" | "webhook.removed" | "webhook.secret_replaced" | "webhook.started" | "webhook.paused" | "webhook.sent_again";
             /** @description Who did it, with the name they had then. Missing for a command on the server, and for someone who could not sign in. */
             by?: {
                 id: string;
@@ -1431,7 +1563,7 @@ export interface components {
             business?: components["schemas"]["NumberName"];
             /** @description The name of what it was done to, as it was then. */
             item?: string;
-            /** @description A new name or address, or which browser. */
+            /** @description A new name, address or limit, or which browser. */
             detail?: string;
             /** @description What a new key or webhook can see, or what is different about a number or webhook that was changed. */
             changes?: ("name" | "phone" | "money_out_on" | "money_out_off" | "balances_on" | "balances_off" | "every_number" | "some_numbers" | "other_numbers" | "till_only" | "mpesa_only" | "both_accounts" | "role_owner" | "role_manager" | "role_finance" | "role_viewer" | "businesses")[];
@@ -1614,6 +1746,99 @@ export interface components {
             /** @description How many people have a passkey that works only at this address. */
             passkeys: number;
         };
+        Messages: {
+            email?: components["schemas"]["EmailSettings"];
+            sms?: components["schemas"]["SMSSettings"];
+            senders: components["schemas"]["SMSSender"][];
+            /** @description Whether an email server or gateway may be on the same network as this server. */
+            private_allowed: boolean;
+        };
+        EmailSettings: {
+            /** @description Like smtp.example.com. */
+            host: string;
+            port: number;
+            /**
+             * @description How the connection is encrypted. With none only on a private network, if the server allows that, and never with a password.
+             * @enum {unknown}
+             */
+            security: "starttls" | "tls" | "none";
+            /** @description Empty if it needs none. */
+            username: string;
+            /** @description The name that people see. */
+            from_name: string;
+            /** @description The address that emails come from. */
+            from: string;
+            /** Format: date-time */
+            tested_at: string;
+            /** @description Of the last test. */
+            problem?: components["schemas"]["SendProblem"];
+            status?: number;
+            /** @description After a backup was put back, until a test works. Nothing else is sent. */
+            paused: boolean;
+            sent_today: number;
+        };
+        SMSSettings: {
+            /** @description Where the request goes. */
+            url: string;
+            /** @enum {unknown} */
+            sign_in: "key" | "password";
+            /** @description For password. */
+            username: string;
+            /**
+             * @description Where a key goes.
+             * @enum {unknown}
+             */
+            key_in: "header" | "body";
+            /** @description Its name, like Authorization. */
+            header: string;
+            /** @description With {key} in it, like Bearer {key}. */
+            header_value: string;
+            /** @enum {unknown} */
+            format: "json" | "form";
+            /** @description JSON with {to} and {text} in it, and {sender} and {key} if the provider wants them there. For a form too. */
+            body: string;
+            /** @description The name that messages come from, for a business without its own. */
+            sender: string;
+            /** @description Which value in the answer says that it was accepted, like status or data.0.code. Empty if any success code will do. */
+            success_field: string;
+            /** @description What that value is then. Several with commas between them. */
+            success_is: string;
+            /**
+             * @description 254712345678, +254712345678 or 0712345678.
+             * @enum {unknown}
+             */
+            numbers: "plain" | "plus" | "local";
+            daily_limit: number;
+            /** Format: date-time */
+            tested_at: string;
+            /** @description Of the last test. */
+            problem?: components["schemas"]["SendProblem"];
+            status?: number;
+            /** @description After a backup was put back, until a test works. Nothing else is sent. */
+            paused: boolean;
+            sent_today: number;
+        };
+        SMSSender: {
+            /** @description Of the business. */
+            id: string;
+            name: string;
+            /** @description Empty for the one in the settings. */
+            sender: string;
+        };
+        Tried: {
+            /** @description The provider took it. That is not proof that it arrived. */
+            ok: boolean;
+            problem?: components["schemas"]["SendProblem"];
+            /** @description The code that the provider answered with, if it did. */
+            status?: number;
+            /** @description What was sent for an SMS that failed, with the key hidden. */
+            request?: string;
+        };
+        /**
+         * @description Why a message was not sent. After no_receipt it may have been.
+         * @enum {unknown}
+         */
+        SendProblem: "settings" | "message" | "insecure" | "sign_in" | "refused" | "no_receipt" | "timeout" | "name" | "certificate" | "not_allowed" | "unreachable" | "failed";
         Updates: {
             /** @description Whether the server looks by itself every 6 hours. */
             automatic: boolean;
@@ -1778,14 +2003,14 @@ export interface components {
         };
         Refusal: {
             /** @enum {unknown} */
-            code: "after_too_high" | "already_set_up" | "bad_request" | "busy" | "code_needed" | "confirm" | "failed" | "fixed" | "invalid" | "last_owner" | "link_ended" | "no_key" | "no_passkeys" | "no_secret" | "not_allowed" | "not_found" | "other_site" | "passkey_needed" | "passkey_wrong" | "set_up_first" | "signed_out" | "slow_down" | "still_needed" | "wrong_password";
+            code: "after_too_high" | "already_set_up" | "bad_request" | "busy" | "code_needed" | "confirm" | "failed" | "fixed" | "invalid" | "last_owner" | "limit" | "link_ended" | "no_key" | "no_passkeys" | "no_secret" | "not_allowed" | "not_found" | "other_site" | "passkey_needed" | "passkey_wrong" | "set_up_first" | "signed_out" | "slow_down" | "still_needed" | "wrong_password";
             /** @description Can be shown as it is. */
             message: string;
             /**
              * @description What to correct.
              * @enum {unknown}
              */
-            field?: "name" | "role" | "businesses" | "email" | "password" | "current" | "two_step" | "phone" | "address" | "url" | "numbers" | "account" | "color" | "logo" | "automatic" | "days";
+            field?: "name" | "role" | "businesses" | "email" | "password" | "current" | "two_step" | "phone" | "address" | "url" | "numbers" | "account" | "color" | "logo" | "automatic" | "days" | "host" | "port" | "security" | "username" | "from_name" | "from" | "to" | "sign_in" | "key_in" | "key" | "header" | "header_value" | "body" | "sender" | "success_field" | "success_is" | "daily_limit";
         };
     };
     responses: {
@@ -1842,6 +2067,8 @@ export interface components {
                     path: string;
                     /** Format: date-time */
                     ends_at: string;
+                    /** @description How it went, for an invite with an email. */
+                    emailed?: components["schemas"]["Tried"];
                 };
             };
         };
@@ -2388,6 +2615,8 @@ export interface operations {
                     role: components["schemas"]["Role"];
                     /** @description Needed for all but an owner, who sees everything. */
                     businesses?: components["schemas"]["ShareForm"][];
+                    /** @description Where to send the link, if email is set up. The answer has the link either way. */
+                    email?: string;
                     /** @description Your current password. */
                     current: string;
                     two_step?: components["schemas"]["Code"];
@@ -2975,6 +3204,284 @@ export interface operations {
             503: components["responses"]["Refused"];
         };
     };
+    messages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What is set up. A password or key is never in it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Messages"];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    setEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Like smtp.example.com. */
+                    host: string;
+                    port: number;
+                    /**
+                     * @description How the connection is encrypted. With none only on a private network, if the server allows that, and never with a password.
+                     * @enum {unknown}
+                     */
+                    security: "starttls" | "tls" | "none";
+                    /** @description Empty if it needs none. */
+                    username: string;
+                    /** @description The name that people see. */
+                    from_name: string;
+                    /** @description The address that emails come from. */
+                    from: string;
+                    password?: string;
+                    /** @description Who gets the test. */
+                    to: string;
+                    /** @description Your password. */
+                    current: string;
+                    two_step?: components["schemas"]["Code"];
+                };
+            };
+        };
+        responses: {
+            /** @description How the test went. If it is not ok, nothing was saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tried"];
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    removeEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    testEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How the test went. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tried"];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    setSMS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Where the request goes. */
+                    url: string;
+                    /** @enum {unknown} */
+                    sign_in: "key" | "password";
+                    /** @description For password. */
+                    username: string;
+                    /**
+                     * @description Where a key goes.
+                     * @enum {unknown}
+                     */
+                    key_in: "header" | "body";
+                    /** @description Its name, like Authorization. */
+                    header: string;
+                    /** @description With {key} in it, like Bearer {key}. */
+                    header_value: string;
+                    /** @enum {unknown} */
+                    format: "json" | "form";
+                    /** @description JSON with {to} and {text} in it, and {sender} and {key} if the provider wants them there. For a form too. */
+                    body: string;
+                    /** @description The name that messages come from, for a business without its own. */
+                    sender: string;
+                    /** @description Which value in the answer says that it was accepted, like status or data.0.code. Empty if any success code will do. */
+                    success_field: string;
+                    /** @description What that value is then. Several with commas between them. */
+                    success_is: string;
+                    /**
+                     * @description 254712345678, +254712345678 or 0712345678.
+                     * @enum {unknown}
+                     */
+                    numbers: "plain" | "plus" | "local";
+                    daily_limit: number;
+                    key?: string;
+                    password?: string;
+                    /** @description Who gets the test. The provider charges for it. */
+                    to: string;
+                    /** @description Your password. */
+                    current: string;
+                    two_step?: components["schemas"]["Code"];
+                };
+            };
+        };
+        responses: {
+            /** @description How the test went. If it is not ok, nothing was saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tried"];
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    removeSMS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    testSMS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    to: string;
+                    /** @description Whose sender name to use. Left out for the one in the settings. */
+                    business?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description How the test went. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tried"];
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    changeSMSLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    daily_limit: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Refused"];
+        };
+    };
     makeBackup: {
         parameters: {
             query?: never;
@@ -3236,6 +3743,39 @@ export interface operations {
         };
         responses: {
             /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    changeSMSSender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Empty for the one in the settings. */
+                    sender: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
             204: {
                 headers: {
                     [name: string]: unknown;

@@ -28,6 +28,15 @@ const words: Record<Entry["action"], (e: Entry) => string> = {
     const [days, hours] = (e.detail ?? "").match(/\d+/g) ?? []
     return `Made sign-ins last ${count(Number(days), "day")}, or ${count(Number(hours), "hour")} on shared devices`
   },
+  "server.email_set_up": () => "Set up email",
+  "server.email_changed": () => "Changed how email is sent",
+  "server.email_tested": () => "Sent a test email",
+  "server.email_off": () => "Turned off email",
+  "server.sms_set_up": () => "Set up SMS",
+  "server.sms_changed": () => "Changed how SMS are sent",
+  "server.sms_tested": () => "Sent a test SMS",
+  "server.sms_limit_changed": (e) => `Changed the limit to ${e.detail} SMS a day`,
+  "server.sms_off": () => "Turned off SMS",
   "backup.downloaded": () => "Downloaded a backup",
   "person.signed_in": () => "Signed in",
   "person.sign_in_failed": (e) => (e.item ? `Wrong password for ${e.item}` : "Tried to sign in with an unknown email"),
@@ -56,6 +65,7 @@ const words: Record<Entry["action"], (e: Entry) => string> = {
   "business.added": (e) => `Added the business ${e.item}`,
   "business.renamed": (e) => `Renamed ${e.item} to ${e.detail}`,
   "business.look_changed": (e) => `Changed the logo or color of ${e.item}`,
+  "business.sms_sender_changed": (e) => (e.detail ? `Changed the SMS sender of ${e.item} to ${e.detail}` : `Changed the SMS sender of ${e.item} to the server’s`),
   "business.payments_exported": () => "Exported payments",
   "number.added": (e) => `Added the number ${e.item}`,
   "number.changed": (e) => `Changed the number ${e.item}`,

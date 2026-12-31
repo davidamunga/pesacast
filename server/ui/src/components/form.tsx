@@ -10,8 +10,8 @@ import { Button, ButtonLink } from "./ui/button"
 import { TextField } from "./ui/field"
 import type { ComponentProps } from "react"
 
-type Name = NonNullable<Refused["field"]> | "code"
-type Row = Omit<ComponentProps<typeof TextField>, "name" | "problem" | "onEdit"> & { name: Name }
+export type Name = NonNullable<Refused["field"]> | "code"
+type Row = Omit<ComponentProps<typeof TextField>, "name" | "problem" | "onEdit"> & { name: Name; /** Told as it is typed. */ onType?: (value: string) => void }
 
 /** A code from the app, for a form that also takes a recovery code. */
 export const eitherCode = { name: "two_step" as const, label: "Code from the app", hint: "Or one of your recovery codes", autoComplete: "one-time-code", autoCapitalize: "characters", spellCheck: false, maxLength: 20, code: true, missing: "Enter the code from your authenticator app." }
@@ -25,7 +25,7 @@ export const Or = () => (
  * for your current password also asks for a code if you have two-step sign-in, or takes a passkey in
  * place of both.
  */
-export function Form<N extends Name>({ fields: given, button, look, cancel, send, extra, children }: { fields: (Row & { name: N })[]; button: string; look?: ComponentProps<typeof Button>["look"]; cancel?: ReactElement<{ className?: string }>; send: (values: Record<N, string> & { two_step?: string }) => Promise<unknown>; /** Other choices. They come before your current password, or last. */ extra?: (problem: (field: Name) => string | undefined, edited: () => void) => ReactNode; children?: ReactNode }) {
+export function Form<N extends Name>({ fields: given, button, look, cancel, send, extra, extraFields = ["numbers", "businesses"], children }: { fields: (Row & { name: N })[]; button: string; look?: ComponentProps<typeof Button>["look"]; cancel?: ReactElement<{ className?: string }>; send: (values: Record<N, string> & { two_step?: string }) => Promise<unknown>; /** Other choices. They come before your current password, or last. */ extra?: (problem: (field: Name) => string | undefined, edited: () => void) => ReactNode; /** What `extra` shows a problem of by itself. */ extraFields?: Name[]; children?: ReactNode }) {
   const [problem, setProblem] = useState<Refusal>()
   const form = useRef<HTMLFormElement>(null)
   const finished = useRef<() => void>(undefined)
@@ -46,8 +46,8 @@ export function Form<N extends Name>({ fields: given, button, look, cancel, send
       setProblem(no)
       if (confirmed && no.field === "current") setConfirmed(false) // that was too long ago
       const about = fields.find((f) => f.name === no.field) ?? (no.code === "wrong_password" ? fields.find((f) => f.name === "password") : undefined)
-      const input = about && form.current?.elements.namedItem(about.name)
-      if (input instanceof HTMLInputElement) input.focus()
+      const input = form.current?.elements.namedItem(about?.name ?? no.field ?? "")
+      if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) input.focus()
     } finally {
       finished.current?.()
     }
@@ -62,7 +62,7 @@ export function Form<N extends Name>({ fields: given, button, look, cancel, send
   }
 
   const about = (field: Name) => (problem?.field === field ? problem.message : undefined)
-  const inField = fields.some((f) => f.name === problem?.field) || (!!extra && (problem?.field === "numbers" || problem?.field === "businesses"))
+  const inField = fields.some((f) => f.name === problem?.field) || (!!extra && !!problem?.field && extraFields.includes(problem.field))
   return (
     <form
       ref={form}
@@ -72,7 +72,7 @@ export function Form<N extends Name>({ fields: given, button, look, cancel, send
         void submit()
       }}
     >
-      {fields.map((f, i) => (
+      {fields.map(({ onType, ...f }, i) => (
         <Fragment key={f.name}>
           {f.name === "current" && extra?.(about, () => setProblem(undefined))}
           {f.name === "current" && passkey && (
@@ -84,7 +84,7 @@ export function Form<N extends Name>({ fields: given, button, look, cancel, send
               <Or />
             </>
           )}
-          <TextField autoFocus={i === 0 && !passkey} {...f} problem={about(f.name)} onEdit={() => setProblem(undefined)} />
+          <TextField autoFocus={i === 0 && !passkey} {...f} problem={about(f.name)} onEdit={(value) => (setProblem(undefined), onType?.(value))} />
         </Fragment>
       ))}
       {!fields.some((f) => f.name === "current") && extra?.(about, () => setProblem(undefined))}
