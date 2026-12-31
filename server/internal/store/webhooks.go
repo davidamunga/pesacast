@@ -364,7 +364,7 @@ func (s *Store) Settle(ctx context.Context, business BusinessID, tried Webhook, 
 			o.Problem, o.Status, at, o.NextAt.UnixMilli(), o.Pause, tried.ID, business, tried.URL)
 	})
 	if err == nil {
-		s.watching.tell(business)
+		s.watching.tell(string(business))
 	}
 	return err
 }
@@ -434,7 +434,7 @@ func (s *Store) SendAgain(ctx context.Context, business BusinessID, webhook, pay
 		return t.exec(`UPDATE deliveries SET state = 'waiting' WHERE webhook_id = ? AND payment_id = ? AND business_id = ?`, webhook, paymentID, business)
 	})
 	if err == nil {
-		s.watching.tell(business)
+		s.watching.tell(string(business))
 		s.wake()
 	}
 	return err

@@ -76,7 +76,7 @@ func TestSessionsAndLinks(t *testing.T) {
 		if p, err := s.CheckResetLink(t.Context(), code, noon); err != nil || p != jane {
 			t.Fatal(p, err)
 		}
-		if _, err := s.CheckResetLink(t.Context(), code, noon.Add(linkLasts)); !errors.Is(err, ErrLinkEnded) {
+		if _, err := s.CheckResetLink(t.Context(), code, noon.Add(LinkLasts)); !errors.Is(err, ErrLinkEnded) {
 			t.Fatal(err)
 		}
 		p, second, err := s.ResetPassword(t.Context(), code, "hash 2", "Chrome on Mac", noon)

@@ -84,7 +84,7 @@ func (a *admin) changeEmail(w http.ResponseWriter, r *http.Request, p store.Pers
 	}
 	switch err := a.Store.ChangeEmail(r.Context(), p.ID, hash, email); {
 	case errors.Is(err, store.ErrTaken):
-		return nil, invalid("email", "Someone else signs in with this email.")
+		return nil, errTaken
 	case errors.Is(err, store.ErrNotFound):
 		return nil, errNotCurrent // changed a moment ago
 	case err != nil:

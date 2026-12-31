@@ -91,6 +91,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/join/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say what an invite gives, without using it up */
+        post: operations["checkInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make an account with an invite, and sign in */
+        post: operations["join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everyone who can sign in, and the invites that still work */
+        get: operations["listPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{person}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove someone and sign them out everywhere
+         * @description Phones that they connected go on working. They saw the token of each, so connect those again: `phones` of a person lists them.
+         */
+        delete: operations["removePerson"];
+        options?: never;
+        head?: never;
+        /** Give someone another role, or other businesses and numbers */
+        patch: operations["changePerson"];
+        trace?: never;
+    };
+    "/api/people/{person}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a link that sets a new password for someone. An earlier one stops working */
+        post: operations["makeResetLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{person}/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Sign someone out everywhere */
+        delete: operations["signOutPerson"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a link with which someone can make an account */
+        post: operations["invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invites/{invite}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** End an invite before it is used */
+        delete: operations["removeInvite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/businesses": {
         parameters: {
             query?: never;
@@ -885,8 +1033,53 @@ export interface components {
             id: string;
             name: string;
             email: string;
-            /** @enum {unknown} */
-            role: "owner" | "manager" | "finance" | "viewer";
+            role: components["schemas"]["Role"];
+        };
+        /** @enum {unknown} */
+        Role: "owner" | "manager" | "finance" | "viewer";
+        ShareForm: {
+            /** @description Of the business. */
+            id: string;
+            /** @description Also ones that are added later. */
+            every_number: boolean;
+            /** @description Their ids, if not every one. */
+            numbers?: string[];
+        };
+        Share: {
+            id: string;
+            name: string;
+            every_number: boolean;
+            /** @description Their ids, if not every one. */
+            numbers: string[];
+        };
+        Staff: {
+            id: string;
+            name: string;
+            email: string;
+            role: components["schemas"]["Role"];
+            /** @description Empty for an owner, who sees everything. */
+            businesses: components["schemas"]["Share"][];
+            /**
+             * Format: date-time
+             * @description When they last used PesaCast, to the hour. Left out if they are not signed in anywhere.
+             */
+            used_at?: string;
+            /** @description Numbers whose phone they connected. They saw its token and secret. */
+            phones: {
+                id: string;
+                name: string;
+                /** @description Its id. */
+                business: string;
+            }[];
+        };
+        Invite: {
+            id: string;
+            /** @description Who it is for. */
+            name: string;
+            role: components["schemas"]["Role"];
+            businesses: components["schemas"]["Share"][];
+            /** Format: date-time */
+            ends_at: string;
         };
         Activity: {
             entries: components["schemas"]["Entry"][];
@@ -898,7 +1091,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {unknown} */
-            action: "server.set_up" | "server.restored" | "server.address_changed" | "server.updates_on" | "server.updates_off" | "backup.downloaded" | "person.signed_in" | "person.sign_in_failed" | "person.password_wrong" | "person.session_ended" | "person.renamed" | "person.email_changed" | "person.password_changed" | "person.reset_link_made" | "person.password_reset" | "business.added" | "business.renamed" | "business.look_changed" | "business.payments_exported" | "number.added" | "number.changed" | "number.removed" | "number.phone_replaced" | "key.added" | "key.removed" | "webhook.added" | "webhook.changed" | "webhook.redirected" | "webhook.removed" | "webhook.secret_replaced" | "webhook.started" | "webhook.paused" | "webhook.sent_again";
+            action: "server.set_up" | "server.restored" | "server.address_changed" | "server.updates_on" | "server.updates_off" | "backup.downloaded" | "person.signed_in" | "person.sign_in_failed" | "person.password_wrong" | "person.session_ended" | "person.renamed" | "person.email_changed" | "person.password_changed" | "person.reset_link_made" | "person.password_reset" | "person.invited" | "person.invite_removed" | "person.joined" | "person.access_changed" | "person.signed_out" | "person.removed" | "business.added" | "business.renamed" | "business.look_changed" | "business.payments_exported" | "number.added" | "number.changed" | "number.removed" | "number.phone_replaced" | "key.added" | "key.removed" | "webhook.added" | "webhook.changed" | "webhook.redirected" | "webhook.removed" | "webhook.secret_replaced" | "webhook.started" | "webhook.paused" | "webhook.sent_again";
             /** @description Who did it, with the name they had then. Missing for a command on the server, and for someone who could not sign in. */
             by?: {
                 id: string;
@@ -911,7 +1104,7 @@ export interface components {
             /** @description A new name or address, or which browser. */
             detail?: string;
             /** @description What a new key or webhook can see, or what is different about a number or webhook that was changed. */
-            changes?: ("name" | "phone" | "money_out_on" | "money_out_off" | "balances_on" | "balances_off" | "every_number" | "some_numbers" | "other_numbers" | "till_only" | "mpesa_only" | "both_accounts")[];
+            changes?: ("name" | "phone" | "money_out_on" | "money_out_off" | "balances_on" | "balances_off" | "every_number" | "some_numbers" | "other_numbers" | "till_only" | "mpesa_only" | "both_accounts" | "role_owner" | "role_manager" | "role_finance" | "role_viewer" | "businesses")[];
             /** @description How many wrong passwords there were within an hour, or in a day with emails that nobody has. 1 for everything else. */
             times: number;
             /**
@@ -1221,14 +1414,14 @@ export interface components {
         };
         Refusal: {
             /** @enum {unknown} */
-            code: "after_too_high" | "already_set_up" | "bad_request" | "busy" | "confirm" | "failed" | "fixed" | "invalid" | "link_ended" | "no_key" | "no_secret" | "not_allowed" | "not_found" | "other_site" | "signed_out" | "slow_down" | "wrong_password";
+            code: "after_too_high" | "already_set_up" | "bad_request" | "busy" | "confirm" | "failed" | "fixed" | "invalid" | "last_owner" | "link_ended" | "no_key" | "no_secret" | "not_allowed" | "not_found" | "other_site" | "signed_out" | "slow_down" | "wrong_password";
             /** @description Can be shown as it is. */
             message: string;
             /**
              * @description What to correct.
              * @enum {unknown}
              */
-            field?: "name" | "email" | "password" | "current" | "phone" | "address" | "url" | "numbers" | "account" | "color" | "logo" | "automatic";
+            field?: "name" | "role" | "businesses" | "email" | "password" | "current" | "phone" | "address" | "url" | "numbers" | "account" | "color" | "logo" | "automatic";
         };
     };
     responses: {
@@ -1241,6 +1434,22 @@ export interface components {
                 "application/json": components["schemas"]["SignedIn"] | {
                     /** @enum {unknown} */
                     state: "setup" | "signed_out";
+                };
+            };
+        };
+        /** @description A link to pass on by hand. It works once, and is shown only now. */
+        Link: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description The server's own address, or empty if it does not know it. */
+                    address: string;
+                    /** @description What follows the address: /join or /reset, and the code after a #. */
+                    path: string;
+                    /** Format: date-time */
+                    ends_at: string;
                 };
             };
         };
@@ -1466,6 +1675,261 @@ export interface operations {
             410: components["responses"]["Refused"];
             422: components["responses"]["Invalid"];
             429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    checkInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Code"];
+        responses: {
+            /** @description The code works. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Who the owner made it for. */
+                        name: string;
+                        role: components["schemas"]["Role"];
+                        /** @description Their names. Empty for an owner. */
+                        businesses: string[];
+                    };
+                };
+            };
+            400: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            410: components["responses"]["Refused"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    name: string;
+                    email: string;
+                    /** @description At least 12 characters. */
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["SignedIn"];
+            400: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            410: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    listPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Both, people oldest first and invites newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        people: components["schemas"]["Staff"][];
+                        invites: components["schemas"]["Invite"][];
+                    };
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    removePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    changePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    role: components["schemas"]["Role"];
+                    /** @description Needed for all but an owner, who sees everything. */
+                    businesses?: components["schemas"]["ShareForm"][];
+                    /** @description Your current password. */
+                    current: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. Their open pages follow at once. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    makeResetLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Your current password. */
+                    current: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Link"];
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    signOutPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Who it is for. */
+                    name: string;
+                    role: components["schemas"]["Role"];
+                    /** @description Needed for all but an owner, who sees everything. */
+                    businesses?: components["schemas"]["ShareForm"][];
+                    /** @description Your current password. */
+                    current: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Link"];
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    removeInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
             503: components["responses"]["Refused"];
         };
     };

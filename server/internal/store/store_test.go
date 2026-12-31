@@ -524,6 +524,15 @@ var serverWide = map[string]string{
 	"BackupProblem":       "about the server",
 	"Kind":                "about the server",
 	"NeedsBackup":         "about the server",
+	"Invite":              "checks each business itself",
+	"Invites":             "for the server's owner",
+	"RemoveInvite":        "for the server's owner",
+	"CheckInvite":         "finds what a code gives",
+	"Join":                "gives what the invite says",
+	"People":              "for the server's owner",
+	"ChangePerson":        "checks each business itself",
+	"RemovePerson":        "a person is not part of a business",
+	"SignOutPerson":       "a person is not part of a business",
 	"IsSetUp":             "about the server",
 	"NewSetupLink":        "about the server",
 	"CheckSetupLink":      "about the server",
@@ -715,7 +724,7 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		wantNotFound(t, err)
 	},
 	"Watch": func(t *testing.T, s *Store, mine, theirs shop) {
-		changed, stop := s.Watch(mine.business)
+		changed, stop := s.Watch(mine.business, "per_1")
 		defer stop()
 		record(t, s, theirs, pay("EXP2"))
 		select {

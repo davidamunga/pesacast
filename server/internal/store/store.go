@@ -263,9 +263,9 @@ func (s *Store) addSender(ctx context.Context, business BusinessID, numberID str
 				return err
 			}
 		}
-		return t.exec(`INSERT INTO senders (id, business_id, number_id, token_hash, sealed_secret, must_sign, created_at, replaces)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-			n.ID, business, numberID, hash(n.Token), s.key.Seal("sender:"+n.ID, n.Secret), false, now(), replaces)
+		return t.exec(`INSERT INTO senders (id, business_id, number_id, token_hash, sealed_secret, must_sign, created_at, replaces, added_by)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			n.ID, business, numberID, hash(n.Token), s.key.Seal("sender:"+n.ID, n.Secret), false, now(), replaces, t.by.ID)
 	})
 	if err != nil {
 		return NewSender{}, err
@@ -306,7 +306,7 @@ func (s *Store) Heard(ctx context.Context, business BusinessID, senderID string,
 		return err
 	})
 	if err == nil {
-		s.watching.tell(business)
+		s.watching.tell(string(business))
 	}
 	return err
 }
@@ -383,7 +383,7 @@ func (s *Store) Record(ctx context.Context, business BusinessID, e Event) ([]Rec
 		return nil, err
 	}
 	// Also if nothing was new. The first try may have been saved after its sender stopped waiting.
-	s.watching.tell(business)
+	s.watching.tell(string(business))
 	s.wake()
 	return out, nil
 }

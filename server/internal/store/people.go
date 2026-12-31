@@ -27,7 +27,7 @@ type Person struct {
 const (
 	setupLink = "setup"
 	resetLink = "reset"
-	linkLasts = 24 * time.Hour
+	LinkLasts = 24 * time.Hour
 
 	// A session ends after this long unused, and this long in any case.
 	sessionUnused = 30 * 24 * time.Hour
@@ -67,6 +67,9 @@ func (s *Store) NewSetupLink(ctx context.Context, now time.Time) (code string, e
 func (s *Store) NewResetLink(ctx context.Context, personID string, now time.Time) (code string, err error) {
 	code = newID("reset")
 	return code, s.write(ctx, func(t tx) error {
+		if err := t.mustBeOwner(); err != nil {
+			return err
+		}
 		if err := t.note(didMakeResetLink, "", "people", personID, ""); err != nil {
 			return err
 		}
@@ -94,8 +97,8 @@ func (t tx) addLink(kind string, personID *string, code string, now time.Time) e
 	if err != nil {
 		return err
 	}
-	return t.exec(`INSERT INTO links (code_hash, kind, person_id, ends_at) VALUES (?, ?, ?, ?)`,
-		hash(code), kind, personID, now.Add(linkLasts).UnixMilli())
+	return t.exec(`INSERT INTO links (code_hash, kind, person_id, ends_at, made_by) VALUES (?, ?, ?, ?, ?)`,
+		hash(code), kind, personID, now.Add(LinkLasts).UnixMilli(), t.by.ID)
 }
 
 // useLink removes a link while reading it, so it cannot work twice.
@@ -181,6 +184,7 @@ func (s *Store) ResetPassword(ctx context.Context, code, passwordHash, device st
 	if err != nil {
 		return Person{}, "", err
 	}
+	s.watching.tell(p.ID)
 	return p, session, nil
 }
 
@@ -218,6 +222,15 @@ func (s *Store) StartSession(ctx context.Context, personID, passwordHash, device
 	return session, nil
 }
 
+// writeAbout also tells the person's open pages, some of which may have to close.
+func (s *Store) writeAbout(ctx context.Context, personID string, do func(tx) error) error {
+	err := s.write(ctx, do)
+	if err == nil {
+		s.watching.tell(personID)
+	}
+	return err
+}
+
 func (t tx) addSession(personID, device string, now time.Time) (string, error) {
 	token, at := newID("ses"), now.UnixMilli()
 	return token, t.exec(`INSERT INTO sessions (token_hash, id, device, person_id, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?)`,
@@ -245,9 +258,18 @@ func (s *Store) PersonBySession(ctx context.Context, session string, now time.Ti
 
 // EndSession signs out. Doing it twice is fine.
 func (s *Store) EndSession(ctx context.Context, session string) error {
-	return s.write(ctx, func(t tx) error {
-		return t.exec(`DELETE FROM sessions WHERE token_hash = ?`, hash(session))
+	var personID string
+	err := s.write(ctx, func(t tx) error {
+		err := t.queryRow(`DELETE FROM sessions WHERE token_hash = ? RETURNING person_id`, hash(session)).Scan(&personID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		return err
 	})
+	if err == nil && personID != "" {
+		s.watching.tell(personID)
+	}
+	return err
 }
 
 // Session is one browser that a person is signed in with.
@@ -273,7 +295,7 @@ func (s *Store) Sessions(ctx context.Context, personID, session string, now time
 
 // EndSessionByID signs a person out of one browser. Doing it twice is fine.
 func (s *Store) EndSessionByID(ctx context.Context, personID, id string) error {
-	return s.write(ctx, func(t tx) error {
+	return s.writeAbout(ctx, personID, func(t tx) error {
 		var device string
 		err := t.queryRow(`DELETE FROM sessions WHERE person_id = ? AND id = ? RETURNING device`, personID, clean(id)).Scan(&device)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -288,7 +310,7 @@ func (s *Store) EndSessionByID(ctx context.Context, personID, id string) error {
 
 // EndOtherSessions signs a person out everywhere but here.
 func (s *Store) EndOtherSessions(ctx context.Context, personID, session string) error {
-	return s.write(ctx, func(t tx) error {
+	return s.writeAbout(ctx, personID, func(t tx) error {
 		if err := t.mustExist(`SELECT 1 FROM sessions WHERE person_id = ? AND token_hash <> ? LIMIT 1`, personID, hash(session)); err != nil {
 			if errors.Is(err, ErrNotFound) {
 				return nil // there are none
@@ -347,7 +369,7 @@ func (s *Store) ChangeEmail(ctx context.Context, personID, passwordHash, email s
 
 // ChangePassword also signs the person out everywhere but here, and ends their reset links.
 func (s *Store) ChangePassword(ctx context.Context, personID, passwordHash, newHash, session string) error {
-	return s.write(ctx, func(t tx) error {
+	return s.writeAbout(ctx, personID, func(t tx) error {
 		if err := t.mustExist(`SELECT 1 FROM people WHERE id = ? AND password_hash = ?`, personID, passwordHash); err != nil {
 			return err
 		}
@@ -368,6 +390,9 @@ func (s *Store) ChangePassword(ctx context.Context, personID, passwordHash, newH
 func (s *Store) DeleteEnded(ctx context.Context, now time.Time) error {
 	return s.write(ctx, func(t tx) error {
 		if err := t.exec(`DELETE FROM links WHERE ends_at <= ?`, now.UnixMilli()); err != nil {
+			return err
+		}
+		if err := t.exec(`DELETE FROM invites WHERE ends_at <= ?`, now.UnixMilli()); err != nil {
 			return err
 		}
 		return t.exec(`DELETE FROM sessions WHERE created_at <= ? OR last_used_at <= ?`,

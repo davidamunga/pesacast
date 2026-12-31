@@ -54,6 +54,8 @@ func (a *admin) routes() map[string]handler {
 		"POST /api/setup":       a.setUp,
 		"POST /api/reset/check": a.checkReset,
 		"POST /api/reset":       a.reset,
+		"POST /api/join/check":  a.checkJoin,
+		"POST /api/join":        a.join,
 		"GET /api/businesses":   a.needsSelf(seePayments, a.businesses),
 		"POST /api/businesses":  a.needs(runServer, a.addBusiness),
 
@@ -73,6 +75,14 @@ func (a *admin) routes() map[string]handler {
 		"POST /api/backups":                a.needs(runServer, a.backUp),
 		"GET /api/backups/{backup}":        a.needsSelf(runServer, a.download),
 
+		"GET /api/people":                     a.needs(runServer, a.people),
+		"PATCH /api/people/{person}":          a.needsSelf(runServer, a.changePerson),
+		"DELETE /api/people/{person}":         a.needsSelf(runServer, a.removePerson),
+		"POST /api/people/{person}/reset":     a.needsSelf(runServer, a.makeResetLink),
+		"DELETE /api/people/{person}/devices": a.needs(runServer, a.signOutPerson),
+		"POST /api/invites":                   a.needsSelf(runServer, a.invite),
+		"DELETE /api/invites/{invite}":        a.needs(runServer, a.removeInvite),
+
 		"PATCH /api/businesses/{business}":                         a.of(runBusiness, a.renameBusiness),
 		"POST /api/businesses/{business}/color":                    a.of(runBusiness, a.changeColor),
 		"GET /api/businesses/{business}/logo":                      a.of(seePayments, a.logo),
@@ -86,7 +96,7 @@ func (a *admin) routes() map[string]handler {
 
 		"GET /api/businesses/{business}/numbers":            a.ofView(seePayments, a.numbers),
 		"GET /api/businesses/{business}/totals":             a.ofView(seeFigures, a.totals),
-		"GET /api/businesses/{business}/live":               a.of(seePayments, a.live),
+		"GET /api/businesses/{business}/live":               a.ofSelf(seePayments, a.live),
 		"GET /api/businesses/{business}/payments":           a.ofView(seePayments, a.payments),
 		"GET /api/businesses/{business}/payments.csv":       a.ofView(seeFigures, a.export),
 		"POST /api/businesses/{business}/payments/search":   a.ofView(seePayments, a.search),
@@ -158,6 +168,7 @@ var (
 	errWrong     = &refusal{Status: http.StatusUnauthorized, Code: "wrong_password", Message: "The email or password is wrong."}
 	errLinkEnded = &refusal{Status: http.StatusGone, Code: "link_ended", Message: "This link or code has expired."}
 	errIsSetUp   = &refusal{Status: http.StatusConflict, Code: "already_set_up", Message: "PesaCast is already set up. Sign in instead."}
+	errLastOwner = &refusal{Status: http.StatusConflict, Code: "last_owner", Message: "There must be at least one owner. Make someone else an owner first."}
 	errBusy      = &refusal{Status: http.StatusServiceUnavailable, Code: "busy", Message: "The server is busy. Try again in a moment.", Wait: 5 * time.Second}
 	errFailed    = &refusal{Status: http.StatusServiceUnavailable, Code: "failed", Message: "The server could not do this. Try again."}
 	errNotJSON   = &refusal{Status: http.StatusBadRequest, Code: "bad_request", Message: "The request could not be read."}
@@ -196,6 +207,10 @@ func (a *admin) explain(err error) *refusal {
 		return errNoSuch
 	case errors.Is(err, store.ErrLinkEnded):
 		return errLinkEnded
+	case errors.Is(err, store.ErrNotOwner):
+		return errNotAllowed
+	case errors.Is(err, store.ErrLastOwner):
+		return errLastOwner
 	case errors.Is(err, store.ErrAlreadySetUp):
 		return errIsSetUp
 	case errors.Is(err, auth.ErrBusy):
@@ -410,14 +425,7 @@ func (a *admin) setUp(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := a.checkSetupCode(r, form.Code); err != nil {
 		return nil, err
 	}
-	p := store.Person{Name: cleanName(form.Name), Email: cleanEmail(form.Email)}
-	if why := badName(p.Name); why != "" {
-		return nil, invalid("name", why)
-	}
-	if !looksLikeEmail(p.Email) {
-		return nil, invalid("email", "Enter an email address, like jane@example.com.")
-	}
-	hash, err := newPassword(r, form.Password, p.Email)
+	p, hash, err := newAccount(r, form.Name, form.Email, form.Password)
 	if err != nil {
 		return nil, err
 	}

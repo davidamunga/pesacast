@@ -49,6 +49,8 @@ var everyRole = map[string]string{
 	"POST /api/setup":       "open",
 	"POST /api/reset/check": "open",
 	"POST /api/reset":       "open",
+	"POST /api/join/check":  "open",
+	"POST /api/join":        "open",
 
 	"PATCH /api/account":                   "omfv",
 	"POST /api/account/email":              "omfv",
@@ -58,15 +60,22 @@ var everyRole = map[string]string{
 	"DELETE /api/account/devices":          "omfv",
 	"DELETE /api/account/devices/{device}": "omfv",
 
-	"GET /api/businesses":              "omfv",
-	"POST /api/businesses":             "o",
-	"GET /api/activity":                "o",
-	"GET /api/settings":                "o",
-	"POST /api/settings/address":       "o",
-	"POST /api/settings/updates":       "o",
-	"POST /api/settings/updates/check": "o",
-	"POST /api/backups":                "o",
-	"GET /api/backups/{backup}":        "o",
+	"GET /api/businesses":                 "omfv",
+	"POST /api/businesses":                "o",
+	"GET /api/people":                     "o",
+	"PATCH /api/people/{person}":          "o",
+	"DELETE /api/people/{person}":         "o",
+	"POST /api/people/{person}/reset":     "o",
+	"DELETE /api/people/{person}/devices": "o",
+	"POST /api/invites":                   "o",
+	"DELETE /api/invites/{invite}":        "o",
+	"GET /api/activity":                   "o",
+	"GET /api/settings":                   "o",
+	"POST /api/settings/address":          "o",
+	"POST /api/settings/updates":          "o",
+	"POST /api/settings/updates/check":    "o",
+	"POST /api/backups":                   "o",
+	"GET /api/backups/{backup}":           "o",
 
 	"PATCH /api/businesses/{business}":                         "om",
 	"POST /api/businesses/{business}/color":                    "om",
@@ -105,7 +114,7 @@ func TestEveryRouteAsEveryRole(t *testing.T) {
 	t.Parallel()
 	s, owner := ready(t)
 	mine, other := s.till("Mine"), s.till("Other")
-	people := map[string]*browser{"o": owner, "m": mine.staff(store.Manager), "f": mine.staff(store.Finance), "v": mine.staff(store.Viewer), "?": mine.staff("unknown")}
+	people := map[string]*browser{"o": owner, "m": mine.staff(store.Manager), "f": mine.staff(store.Finance), "v": mine.staff(store.Viewer)}
 	routes := (&admin{}).routes()
 	for route := range everyRole {
 		if routes[route] == nil {
@@ -138,10 +147,10 @@ func TestEveryRouteAsEveryRole(t *testing.T) {
 
 		about := strings.Contains(path, "{business}")
 		in := func(b store.BusinessID) string {
-			return strings.NewReplacer("{business}", string(b), "{", "", "}", "").Replace(path)
+			return strings.NewReplacer("{business}", string(b), "{person}", "per_none", "{", "", "}", "").Replace(path)
 		}
 		for role, b := range people {
-			if !strings.Contains(who, role) && !(role == "?" && strings.HasPrefix(path, "/api/account")) {
+			if !strings.Contains(who, role) {
 				b.want(403, "not_allowed", method, in(mine.business), body)
 				continue
 			}
@@ -162,6 +171,20 @@ func TestEveryRouteAsEveryRole(t *testing.T) {
 				b.want(404, "not_found", method, in(other.business), body)
 				b.want(404, "not_found", method, in("biz_none"), body)
 			}
+		}
+	}
+}
+
+// One that this version does not know, for example after going back to it from a newer one.
+func TestAnUnknownRoleCanDoNothing(t *testing.T) {
+	t.Parallel()
+	s, _ := ready(t)
+	h := s.till("Shop")
+	b := h.staff("unknown")
+	for route, who := range everyRole {
+		method, path, _ := strings.Cut(route, " ")
+		if who != "open" && !strings.HasPrefix(path, "/api/account") {
+			b.want(403, "not_allowed", method, strings.Replace(path, "{business}", string(h.business), 1), form{"name": "x"})
 		}
 	}
 }

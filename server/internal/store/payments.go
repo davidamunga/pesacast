@@ -204,36 +204,41 @@ func (s *Store) sums(ctx context.Context, business BusinessID, a Access, account
 // watchers are the live pages that are open.
 type watchers struct {
 	mu sync.Mutex
-	of map[BusinessID]map[chan struct{}]bool
+	of map[string]map[chan struct{}]bool // by the id of a business or a person
 }
 
-// Watch gives a channel that gets a value after something arrived for a business. It does not say
-// what: whoever watches asks again, so permissions are checked in one place. Several arrivals can
-// come as one value.
-func (s *Store) Watch(business BusinessID) (changed <-chan struct{}, stop func()) {
+// Watch gives a channel that gets a value after something arrived for a business, or after what the
+// person who watches may see was changed. It does not say what: whoever watches asks again, so
+// permissions are checked in one place. Several arrivals can come as one value.
+func (s *Store) Watch(business BusinessID, personID string) (changed <-chan struct{}, stop func()) {
 	c, w := make(chan struct{}, 1), &s.watching
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.of == nil {
-		w.of = map[BusinessID]map[chan struct{}]bool{}
+		w.of = map[string]map[chan struct{}]bool{}
 	}
-	if w.of[business] == nil {
-		w.of[business] = map[chan struct{}]bool{}
+	about := []string{string(business), personID}
+	for _, id := range about {
+		if w.of[id] == nil {
+			w.of[id] = map[chan struct{}]bool{}
+		}
+		w.of[id][c] = true
 	}
-	w.of[business][c] = true
 	return c, func() {
 		w.mu.Lock()
 		defer w.mu.Unlock()
-		if delete(w.of[business], c); len(w.of[business]) == 0 {
-			delete(w.of, business)
+		for _, id := range about {
+			if delete(w.of[id], c); len(w.of[id]) == 0 {
+				delete(w.of, id)
+			}
 		}
 	}
 }
 
-func (w *watchers) tell(business BusinessID) {
+func (w *watchers) tell(id string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	for c := range w.of[business] {
+	for c := range w.of[id] {
 		select {
 		case c <- struct{}{}:
 		default: // it has not looked since the last one
