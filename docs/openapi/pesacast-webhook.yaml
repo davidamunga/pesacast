@@ -87,11 +87,27 @@ paths:
                   test: true
                   count: 0
                   transactions: []
+              checkIn:
+                summary: A check-in, every 15 minutes, only if you ask for it
+                value:
+                  schema_version: 1
+                  source: android
+                  device_id: 5b0f6c1e-6a9a-4f4f-9e0e-2c5d7c0a9d11
+                  exported_at: "2026-10-24T10:00:01.234Z"
+                  test: true
+                  count: 0
+                  transactions: []
+                  phone: { battery: 64, charging: true, reads_messages: true, waiting: 0, app_version: 0.16.0 }
       responses:
         "200":
           description: Accepted (or a duplicate you already have). The item is removed from the phone's queue.
+          headers:
+            X-PesaCast-Check-In: &checkIn
+              description: "Answer `yes`, here or with 204, to hear from the phone every 15 minutes, also when no payment arrives. Leave it out to stop that."
+              schema: { type: string, enum: ["yes"] }
         "204":
           description: Accepted with no body. Same effect as 200. Use it for test pings.
+          headers: { X-PesaCast-Check-In: *checkIn }
         "401":
           description: Credentials missing or wrong. **The phone pauses delivery and keeps the queue** until the user fixes the settings.
         "403":

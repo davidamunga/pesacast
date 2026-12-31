@@ -107,6 +107,14 @@ Body: the envelope below. The desktop app's push uses the same envelope with `"s
 
 The "Save & send test" button sends the same envelope with `"test": true`, an empty `transactions` array and `"count": 0`. Receivers must not record it as a transaction. Receivers must ignore unknown fields.
 
+**Check-ins.** A server that wants to know whether the phone still works answers accepted requests (`2xx`) with the header `X-PesaCast-Check-In: yes`. The phone then sends it a test every 15 minutes, with `phone` in the envelope, and stops when an accepted request comes back without the header. Others never get one. Android can put a check-in off by some minutes. See [ADR-0045](adr/0045-phone-check-ins.md).
+
+```json
+"phone": { "battery": 64, "charging": true, "reads_messages": true, "waiting": 0, "app_version": "0.16.0" }
+```
+
+`battery` is in percent and left out if the phone does not know it. `waiting` counts the payments that wait for this server. A failed check-in is not tried again, and changes nothing for the payments.
+
 **Signature.** `v1=` plus the lowercase hex HMAC-SHA256 of the ASCII string `<timestamp>.` followed by the raw request body bytes, keyed with the signing secret (UTF-8). Verify with a constant-time comparison and reject timestamps older than a few minutes. See [webhooks.md](webhooks.md) for examples.
 
 **Delivery** is at-least-once and in order. The queue is persisted on the phone (max 1,000 items, 90 days, oldest dropped first; [ADR-0037](adr/0037-phone-keeps-unsent-payments.md)).

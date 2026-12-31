@@ -234,7 +234,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 - Uses the WebSocket library already in the app. A test proves it refuses a certificate for the wrong name.
 - The phone needs neither SMS nor Bluetooth permission for this.
 
-**PR 3.4, Android: show the catching phone is alive.** It opens the same connection. The admin can now say *Offline since…*, and staff phones *Payments may be missing since…*.
+**PR 3.4, Android: show the catching phone is alive.** It opens the same connection. The admin can now say *Offline since…*, and staff phones *Payments may be missing since…*. The admin part is done without a connection: see [ADR-0045](../adr/0045-phone-check-ins.md).
 
 **Before release:** redraw the 13 phone screens in the current look.
 **Done when** a locked second phone alerts within 5 seconds, catches up after an hour in flight mode, and does both on the phones from release 0.
