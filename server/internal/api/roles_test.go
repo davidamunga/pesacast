@@ -276,6 +276,13 @@ func TestStaffSeeOnlyTheirPayments(t *testing.T) {
 	if all := viewer.list("/api/businesses"); len(all) != 1 || all[0]["received"] != nil || all[0]["till"] != nil {
 		t.Error(all)
 	}
+	manager, _ := owner.joins("whole", "manager", sees(h.business))
+	part, _ := owner.joins("part", "manager", sees(h.business, h.number.ID))
+	for who, may := range map[*browser]bool{owner: true, manager: true, part: false, finance: false, viewer: false} {
+		if all := who.list("/api/businesses"); all[0]["manage"] != may {
+			t.Error("manage must be", may, all)
+		}
+	}
 	if all := owner.list("/api/businesses"); len(all) != 2 || all[0]["received"] != 100_000.0 || all[0]["numbers"] != 2.0 {
 		t.Error(all)
 	}

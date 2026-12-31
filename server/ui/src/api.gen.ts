@@ -1065,12 +1065,14 @@ export interface components {
              */
             used_at?: string;
             /** @description Numbers whose phone they connected. They saw its token and secret. */
-            phones: {
-                id: string;
-                name: string;
-                /** @description Its id. */
-                business: string;
-            }[];
+            phones: components["schemas"]["PhoneOf"][];
+        };
+        PhoneOf: {
+            /** @description Of the number. */
+            id: string;
+            name: string;
+            /** @description Its id. */
+            business: string;
         };
         Invite: {
             id: string;
@@ -1126,6 +1128,8 @@ export interface components {
             received?: number;
             /** @description What came in to tills today, in cents. */
             till?: number;
+            /** @description Whether you can change its name and look, and add numbers. */
+            manage: boolean;
         };
         NumberName: {
             id: string;
@@ -1540,6 +1544,8 @@ export interface operations {
                 "application/json": {
                     email: string;
                     password: string;
+                    /** @description On a shared device. The sign-in then ends after 12 hours. */
+                    shared?: boolean;
                 };
             };
         };
@@ -1755,6 +1761,8 @@ export interface operations {
                     "application/json": {
                         people: components["schemas"]["Staff"][];
                         invites: components["schemas"]["Invite"][];
+                        /** @description Numbers whose phone was connected by someone who was removed since. They saw its token and secret. */
+                        connect_again: components["schemas"]["PhoneOf"][];
                     };
                 };
             };

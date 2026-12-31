@@ -117,12 +117,13 @@ type Overview struct {
 	Numbers  int
 	Received int64 // since a time, in M-PESA
 	Till     int64 // and in tills. Never added to it, because money can go from one to the other
+	Whole    bool  // the person sees every number, also ones that are added later
 }
 
 // Overviews lists the businesses that a person sees, with what came in since a time to the numbers
 // that they see.
 func (s *Store) Overviews(ctx context.Context, p Person, since time.Time) ([]Overview, error) {
-	seen, numbers, payments := "", "", ""
+	seen, numbers, payments, whole := "", "", "", "1 = 1"
 	var who, whoTwice []any
 	if p.Role != Owner {
 		given := func(id string) string {
@@ -131,16 +132,17 @@ func (s *Store) Overviews(ctx context.Context, p Person, since time.Time) ([]Ove
 		}
 		seen = ` WHERE EXISTS (SELECT 1 FROM person_businesses WHERE person_id = ? AND business_id = b.id)`
 		numbers, payments = given("numbers.id"), given("payments.number_id")
+		whole = `EXISTS (SELECT 1 FROM person_businesses w WHERE w.person_id = ? AND w.business_id = b.id AND w.every_number)`
 		who, whoTwice = []any{p.ID}, []any{p.ID, p.ID}
 	}
 	at := since.UnixMilli()
-	args := slices.Concat(whoTwice, []any{received, at, payment.Till}, whoTwice, []any{received, at, payment.Till}, whoTwice, who)
+	args := slices.Concat(whoTwice, []any{received, at, payment.Till}, whoTwice, []any{received, at, payment.Till}, whoTwice, who, who)
 	return list(ctx, s, func(r scanner) (o Overview, err error) {
-		return o, r.Scan(&o.ID, &o.Name, &o.Color, &o.Logo, &o.Numbers, &o.Received, &o.Till)
+		return o, r.Scan(&o.ID, &o.Name, &o.Color, &o.Logo, &o.Numbers, &o.Received, &o.Till, &o.Whole)
 	}, `SELECT b.id, b.name, b.color, COALESCE((SELECT version FROM logos WHERE business_id = b.id), ''),
 		(SELECT COUNT(*) FROM numbers WHERE business_id = b.id AND removed_at IS NULL`+numbers+`),
 		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = b.id AND direction = ? AND time >= ? AND account <> ?`+payments+`),
-		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = b.id AND direction = ? AND time >= ? AND account = ?`+payments+`)
+		(SELECT CAST(COALESCE(SUM(amount), 0) AS BIGINT) FROM payments WHERE business_id = b.id AND direction = ? AND time >= ? AND account = ?`+payments+`), `+whole+`
 		FROM businesses b`+seen+` ORDER BY b.created_at, b.id`, args...)
 }
 

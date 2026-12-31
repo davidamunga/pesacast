@@ -86,9 +86,9 @@ func TestSessionsAndLinks(t *testing.T) {
 		_, err = s.PersonBySession(t.Context(), first, noon)
 		wantNotFound(t, err)
 		// Someone whose old password was checked just before the change does not get in just after it.
-		_, err = s.StartSession(t.Context(), jane.ID, "hash 1", "Chrome on Mac", noon)
+		_, err = s.StartSession(t.Context(), jane.ID, "hash 1", "Chrome on Mac", false, noon)
 		wantNotFound(t, err)
-		third, err := s.StartSession(t.Context(), jane.ID, "hash 2", "Chrome on Mac", noon)
+		third, err := s.StartSession(t.Context(), jane.ID, "hash 2", "Chrome on Mac", false, noon)
 		must(t, err)
 
 		must(t, s.EndSession(t.Context(), third))
@@ -107,6 +107,37 @@ func TestSessionsAndLinks(t *testing.T) {
 		if count(t, s, "sessions")+count(t, s, "links") != 0 {
 			t.Fatal("kept what no longer works")
 		}
+	})
+}
+
+func TestASharedDeviceIsSignedOut(t *testing.T) {
+	onEach(t, func(t *testing.T, o Options) {
+		s := open(t, o)
+		jane, first := setUp(t, s)
+		shared, err := s.StartSession(t.Context(), jane.ID, "hash 1", "Chrome on Windows", true, noon)
+		must(t, err)
+		before, ends := noon.Add(SharedLasts-time.Second), noon.Add(SharedLasts)
+		// Using it does not make it last longer.
+		_, err = s.PersonBySession(t.Context(), shared, before)
+		must(t, err)
+		if all, err := s.Sessions(t.Context(), jane.ID, first, before); err != nil || len(all) != 2 {
+			t.Fatal(all, err)
+		}
+		must(t, s.DeleteEnded(t.Context(), before))
+		if n := count(t, s, "sessions"); n != 2 {
+			t.Fatal(n)
+		}
+		_, err = s.PersonBySession(t.Context(), shared, ends)
+		wantNotFound(t, err)
+		if all, err := s.Sessions(t.Context(), jane.ID, first, ends); err != nil || len(all) != 1 {
+			t.Fatal(all, err)
+		}
+		must(t, s.DeleteEnded(t.Context(), ends))
+		if n := count(t, s, "sessions"); n != 1 {
+			t.Fatal(n)
+		}
+		_, err = s.PersonBySession(t.Context(), first, ends)
+		must(t, err)
 	})
 }
 
@@ -160,7 +191,7 @@ func TestManagingYourAccount(t *testing.T) {
 		s := open(t, o)
 		ctx := t.Context()
 		jane, here := setUp(t, s)
-		there, err := s.StartSession(ctx, jane.ID, "hash 1", "Safari on iPhone", noon.Add(time.Hour))
+		there, err := s.StartSession(ctx, jane.ID, "hash 1", "Safari on iPhone", false, noon.Add(time.Hour))
 		must(t, err)
 		later := noon.Add(2 * time.Hour)
 		all, err := s.Sessions(ctx, jane.ID, here, later)
@@ -190,7 +221,7 @@ func TestManagingYourAccount(t *testing.T) {
 
 		link, err := s.NewResetLink(ctx, jane.ID, noon)
 		must(t, err)
-		there, err = s.StartSession(ctx, jane.ID, "hash 1", "Safari on iPhone", noon)
+		there, err = s.StartSession(ctx, jane.ID, "hash 1", "Safari on iPhone", false, noon)
 		must(t, err)
 		wantNotFound(t, s.ChangePassword(ctx, jane.ID, "hash 0", "hash 2", here))
 		must(t, s.ChangePassword(ctx, jane.ID, "hash 1", "hash 2", here))

@@ -357,7 +357,7 @@ func TestAnUpdateMakesABackupFirst(t *testing.T) {
 		s := open(t, o)
 		newShop(t, s)
 		must(t, s.write(t.Context(), func(x tx) error {
-			return errors.Join(x.exec(`DROP TABLE invites`), x.exec(`ALTER TABLE links DROP COLUMN made_by`), x.exec(`ALTER TABLE senders DROP COLUMN added_by`), x.exec(`DROP TABLE person_numbers`), x.exec(`DROP TABLE person_businesses`), x.exec(`DROP TABLE activity`), x.exec(`ALTER TABLE payments DROP COLUMN account`), x.exec(`ALTER TABLE subscribers DROP COLUMN account`), x.exec(`DELETE FROM goose_db_version WHERE version_id >= 6`))
+			return errors.Join(x.exec(`DROP TABLE invites`), x.exec(`ALTER TABLE sessions DROP COLUMN ends_at`), x.exec(`ALTER TABLE links DROP COLUMN made_by`), x.exec(`ALTER TABLE senders DROP COLUMN added_by`), x.exec(`DROP TABLE person_numbers`), x.exec(`DROP TABLE person_businesses`), x.exec(`DROP TABLE activity`), x.exec(`ALTER TABLE payments DROP COLUMN account`), x.exec(`ALTER TABLE subscribers DROP COLUMN account`), x.exec(`DELETE FROM goose_db_version WHERE version_id >= 6`))
 		}))
 		must(t, s.Close())
 		s = open(t, o)

@@ -155,7 +155,26 @@ func TestManagingStaff(t *testing.T) {
 	b.state("signed_out")
 	b.signIn(200, "", "sam@example.com", password+" 2")
 
+	// Whoever connected a phone still knows its token after they are removed.
+	again := func() []any {
+		t.Helper()
+		return owner.want(200, "", "GET", "/api/people", nil)["connect_again"].([]any)
+	}
+	b.want(200, "", "POST", h.path("/numbers/"+added.(string)+"/replace"), nil)
+	gone := b.want(200, "", "POST", h.path("/numbers"), form{"name": "Till C", "phone": "0713"})["number"].(string)
+	if all := again(); len(all) != 0 {
+		t.Fatal("they are still here", all)
+	}
+
 	owner.want(204, "", "DELETE", at, nil)
+	if all := again(); len(all) != 2 || all[0].(map[string]any)["id"] != added || all[0].(map[string]any)["business"] != string(h.business) || all[1].(map[string]any)["id"] != gone {
+		t.Fatal(all)
+	}
+	owner.want(204, "", "DELETE", h.path("/numbers/"+gone), nil)
+	owner.want(200, "", "POST", h.path("/numbers/"+added.(string)+"/replace"), nil)
+	if all := again(); len(all) != 0 {
+		t.Fatal("connected again, or removed", all)
+	}
 	b.state("signed_out")
 	b.signIn(401, "wrong_password", "sam@example.com", password+" 2")
 	for method, path := range map[string]string{"DELETE": at, "PATCH": at} {
@@ -164,6 +183,30 @@ func TestManagingStaff(t *testing.T) {
 			body = gets("owner", nil).with("businesses", []fields{})
 		}
 		owner.want(404, "not_found", method, path, body)
+	}
+}
+
+func TestSigningInOnASharedDevice(t *testing.T) {
+	t.Parallel()
+	s, _ := ready(t)
+	for shared, seconds := range map[bool]int{true: 12 * 60 * 60, false: 90 * 24 * 60 * 60} {
+		b := s.browser("203.0.113.8")
+		res, answer := b.send("POST", "/api/session", fields{"email": email, "password": password, "shared": shared})
+		var last *http.Cookie
+		for _, c := range res.Cookies() {
+			if c.Name == sessionCookie {
+				last = c
+			}
+		}
+		if last == nil || last.MaxAge != seconds {
+			t.Fatal(shared, answer, last)
+		}
+		start := s.now
+		s.now = start.Add(12*time.Hour - time.Second)
+		b.state("signed_in")
+		s.now = start.Add(12 * time.Hour)
+		b.state(map[bool]string{true: "signed_out", false: "signed_in"}[shared])
+		s.now = start
 	}
 }
 

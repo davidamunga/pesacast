@@ -35,6 +35,14 @@ type staff struct {
 	Phones     []phone    `json:"phones"`
 }
 
+func phonesOut(all []store.Phone) []phone {
+	out := make([]phone, len(all))
+	for i, n := range all {
+		out[i] = phone{numberName{n.NumberID, n.Name}, n.Business}
+	}
+	return out
+}
+
 type invite struct {
 	ID         string    `json:"id"`
 	Name       string    `json:"name"`
@@ -52,16 +60,17 @@ func (a *admin) people(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	again, err := a.Store.PhonesOfRemoved(r.Context())
+	if err != nil {
+		return nil, err
+	}
 	out := struct {
 		People  []staff  `json:"people"`
 		Invites []invite `json:"invites"`
-	}{make([]staff, len(all)), make([]invite, len(invites))}
+		Phones  []phone  `json:"connect_again"`
+	}{make([]staff, len(all)), make([]invite, len(invites)), phonesOut(again)}
 	for i, p := range all {
-		one := staff{person{p.ID, p.Name, p.Email, p.Role}, sharesOut(p.Shares), at(p.Used), make([]phone, len(p.Phones))}
-		for j, n := range p.Phones {
-			one.Phones[j] = phone{numberName{n.NumberID, n.Name}, n.Business}
-		}
-		out.People[i] = one
+		out.People[i] = staff{person{p.ID, p.Name, p.Email, p.Role}, sharesOut(p.Shares), at(p.Used), phonesOut(p.Phones)}
 	}
 	for i, v := range invites {
 		out.Invites[i] = invite{v.ID, v.Name, v.Role, sharesOut(v.Shares), v.Ends}
@@ -234,7 +243,7 @@ func (a *admin) join(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	a.keep(w, p, token)
+	a.keep(w, p, token, store.SessionLasts)
 	a.Log.Info("someone joined", "person", p.ID)
 	return signedIn(p), nil
 }
