@@ -67,11 +67,15 @@ func TestServesUntilToldToStop(t *testing.T) {
 		done <- run(ctx, []string{"serve"}, []string{"PESACAST_LISTEN=127.0.0.1:0", "PESACAST_DATA_DIR=" + t.TempDir(), "PESACAST_LISTN=s3cret"}, &output{}, &errs)
 	}()
 	var addr string
-	for i := 0; i < 200 && addr == ""; i++ {
+	// Migrations take a while on a busy computer with the race detector on.
+	for end := time.Now().Add(30 * time.Second); addr == "" && time.Now().Before(end); {
 		if m := regexp.MustCompile(`listen=(\S+)`).FindStringSubmatch(errs.String()); m != nil {
 			addr = m[1]
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+	if addr == "" {
+		t.Fatal("did not start", errs.String())
 	}
 	res, err := http.Get("http://" + addr + "/healthz")
 	if err != nil {
@@ -87,7 +91,7 @@ func TestServesUntilToldToStop(t *testing.T) {
 		if code != 0 {
 			t.Fatal(code, errs.String())
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(30 * time.Second):
 		t.Fatal("did not stop")
 	}
 	got := errs.String()
