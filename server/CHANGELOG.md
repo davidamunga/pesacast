@@ -1,5 +1,15 @@
 # pesacast-server
 
+## 0.7.0
+
+### Minor Changes
+
+- a7a9d2b: See when a phone goes offline, can't read M-PESA messages or has a low battery. Payments and Numbers say so, since when payments may be missing, and what to do. This needs the PesaCast app that comes with this version, or a newer one.
+
+### Patch Changes
+
+- fcc8d6e: The image is also on Docker Hub, as `damunga/pesacast`. It is the same one as in GitHub's registry, so there is nothing to change on a server that runs.
+
 ## 0.6.0
 
 ### Minor Changes
