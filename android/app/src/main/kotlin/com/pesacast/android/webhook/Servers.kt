@@ -32,6 +32,8 @@ class Server(
 ) {
     val destination = Destination(id)
 
+    val wantsCheckIns: Boolean get() = settings.enabled && settings.wantsCheckIns
+
     internal fun stop() = scope.cancel()
 }
 
@@ -51,6 +53,8 @@ class Servers(
     private val payments: PaymentStore,
     private val deviceId: () -> String,
     private val validateUrl: (String) -> String? = WebhookUrl::validate,
+    /** Told when a server starts or stops asking for check-ins. */
+    private val onCheckInsChanged: () -> Unit = {},
 ) {
     private val list = preferences("pesacast_servers")
     private val _all = MutableStateFlow(savedIds().map(::open))
@@ -60,6 +64,9 @@ class Servers(
 
     /** True if at least one server is switched on. */
     val anyOn: Boolean get() = all.value.any { it.settings.enabled }
+
+    /** True if at least one server that is on asked for check-ins (ADR-0045). */
+    val anyWantsCheckIns: Boolean get() = all.value.any { it.wantsCheckIns }
 
     val canAdd: Boolean get() = all.value.size < MAX
 
@@ -106,6 +113,11 @@ class Servers(
 
     /** Tries again now, for example because the network is back. */
     fun kick() = all.value.forEach { if (it.settings.enabled) it.delivery.kick() }
+
+    /** The servers to check in with, except those that took something in the last [recentMs]. */
+    fun toCheckIn(recentMs: Long, now: Long = System.currentTimeMillis()): List<Server> = all.value.filter {
+        it.wantsCheckIns && (it.delivery.lastContactAt?.let { at -> now - at >= recentMs } ?: true)
+    }
 
     /**
      * Queues every payment in the history that was given up on for this server again, oldest first.
@@ -154,6 +166,12 @@ class Servers(
             onFinished = { key, accepted ->
                 if (accepted) payments.markSent(key, destination)
                 else payments.markNotSent(key, destination, NotSentReason.Refused)
+            },
+            onAccepted = { wanted ->
+                if (wanted != settings.wantsCheckIns) {
+                    settings.wantsCheckIns = wanted
+                    onCheckInsChanged()
+                }
             },
         )
         return Server(id, settings, delivery, own)

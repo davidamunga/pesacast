@@ -39,6 +39,7 @@ flowchart LR
 | `updates/` (`UpdateCheck`) | Asks GitHub for a newer version when the app is opened, and offers its file. See [ADR-0035](adr/0035-android-app-checks-for-updates.md) |
 | `setup/` (`SetupChecklist`, `ProvisionActivity`) | Setup, one step at a time, ending with a test, and provisioning from a computer over `adb`. See [ADR-0015](adr/0015-setup-checklist-and-provisioning.md) and [ADR-0017](adr/0017-destinations-and-setup-screens.md) |
 | `service/MirrorService` | Foreground service that keeps transports running; `BootReceiver` restarts it |
+| `service/CheckInReceiver` | Wakes the phone every 15 minutes to check in with the servers that asked. See [ADR-0045](adr/0045-phone-check-ins.md) |
 | `ui/` | Payments and Destinations tabs; screens for a payment, a destination, adding a computer or server, and this phone's health |
 
 ## Desktop (`desktop/`)
@@ -71,7 +72,7 @@ flowchart LR
 - **SMS → app:** only M-PESA formats are parsed; the SMS body is never sent as-is.
 - **Phone ↔ desktop (BLE):** relies on OS-level BLE proximity; no application-level authentication.
 - **Phone ↔ desktop (WiFi):** private-network peers only; encrypted channel (ECDH + AES-GCM) authenticated by the pairing token. There is no plaintext mode. See [ADR-0003](adr/0003-wifi-transport-token-websocket.md), [ADR-0011](adr/0011-encrypt-wifi-transport.md) and [ADR-0012](adr/0012-remove-wifi-v1-plaintext.md).
-- **Phone → your webhooks (optional):** HTTPS only, no redirects, optional bearer token and HMAC signature, persisted retry queue on the phone. Off by default. Each server has its own credentials, and gets only its own. See [ADR-0013](adr/0013-phone-webhook-delivery.md).
+- **Phone → your webhooks (optional):** HTTPS only, no redirects, optional bearer token and HMAC signature, persisted retry queue on the phone. Off by default. Each server has its own credentials, and gets only its own. See [ADR-0013](adr/0013-phone-webhook-delivery.md). A server that asks for it also hears every 15 minutes that the phone works, and its battery level. See [ADR-0045](adr/0045-phone-check-ins.md).
 - **Phone or desktop → self-hosted server (optional):** each has its own token and signing secret. A sender that has signed once must always sign. HTTPS comes from the proxy in front. See [ADR-0020](adr/0020-server-trust-boundary.md).
 - **Browser → server's admin:** people sign in with email and password. What they can see and do depends on their role and on the businesses and numbers they were given. See [ADR-0039](adr/0039-server-roles.md). Only owners let someone in, with a link. See [ADR-0040](adr/0040-server-invites.md). A sign-in can end sooner on a shared device, and owners decide how long each lasts. See [ADR-0041](adr/0041-server-shared-devices.md) and [ADR-0043](adr/0043-owners-decide-how-long-sign-ins-last.md). They can add a code from an app, or a passkey, and an owner can require one from owners and managers. See [ADR-0042](adr/0042-server-more-than-a-password.md). Whoever can run commands on the server can become the owner. See [ADR-0021](adr/0021-server-sign-in.md).
 - **Server → people's webhooks (optional):** HTTPS, always signed, no redirects, and never to the server's own network unless a setting allows it. Money movements other than payments received, and balances, only if the owner chose them.

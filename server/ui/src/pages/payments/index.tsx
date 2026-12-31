@@ -16,6 +16,7 @@ import { Earlier } from "./earlier"
 import { First } from "./first"
 import { Found } from "./found"
 import { Latest } from "./latest"
+import { SilentPhones } from "./silent"
 
 export type { Chosen } from "../../payments"
 export { isChosen } from "./earlier"
@@ -62,11 +63,14 @@ export function Payments({ person, business }: { person: Person; business: Busin
     </Panel>
   )
 
+  const silent = <SilentPhones business={business.id} numbers={till.data} opens={figures} />
+
   // Without the figures only the last days show, so the only payment need not be the first.
   if (page.payments.length === 0 || (figures && page.payments.length === 1 && page.payments[0]?.direction === "received")) {
     return (
       <main className="grid grid-cols-[minmax(0,1fr)] gap-5">
         {lost}
+        {silent}
         <First business={business} numbers={till.data} payment={page.payments[0]} connects={runsNumbers(person)} lately={!figures} />
       </main>
     )
@@ -85,7 +89,8 @@ export function Payments({ person, business }: { person: Person; business: Busin
       ) : (
         <>
           {isOwner(person) && <StoppedWebhooks business={business.id} />}
-          <Latest business={business.id} payment={latest} day={day.data} upTo={connected ? undefined : day.dataUpdatedAt} />
+          {silent}
+          <Latest business={business.id} payment={latest} day={day.data} numbers={till.data} upTo={connected ? undefined : day.dataUpdatedAt} />
           {/* It is about everything below it. */}
           {(both || account) && (
             <div>

@@ -30,6 +30,18 @@
       "description": "Present and true on the connectivity check sent by \"Save & send test\" in the app, or by starting a webhook on the server. Such a request has no transactions and must not be recorded.",
       "type": "boolean"
     },
+    "phone": {
+      "description": "Only in a check-in: a test request that says how the phone is. The phone sends one every 15 minutes, only to a server that answers with the header X-PesaCast-Check-In: yes. The rest of the request is that of a test.",
+      "type": "object",
+      "required": ["charging", "reads_messages", "waiting", "app_version"],
+      "properties": {
+        "battery": { "description": "In percent. Left out if the phone does not know.", "type": "integer", "minimum": 0, "maximum": 100 },
+        "charging": { "type": "boolean" },
+        "reads_messages": { "description": "Whether PesaCast may read messages. Without it no payment arrives.", "type": "boolean" },
+        "waiting": { "description": "How many payments wait on the phone for this server.", "type": "integer", "minimum": 0 },
+        "app_version": { "type": "string" }
+      }
+    },
     "transactions": {
       "type": "array",
       "items": { "$ref": "#/$defs/transaction" }

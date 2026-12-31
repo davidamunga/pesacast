@@ -137,6 +137,31 @@ func TestNumbersSayWhenTheirPhoneWasHeard(t *testing.T) {
 	}
 }
 
+func TestNumbersSayWhenTheirPhoneIsOffline(t *testing.T) {
+	t.Parallel()
+	s, b := ready(t)
+	h := s.till("Mama Njeri Stores")
+	must(t, s.store.Heard(t.Context(), h.business, h.sender.ID, s.now, false))
+	if _, body := b.raw(h.path("/numbers")); strings.Contains(body, "phone_state") {
+		t.Fatal("nobody knows how a phone is that never checks in", body)
+	}
+	battery := 6
+	must(t, s.store.CheckIn(t.Context(), h.business, h.sender.ID, s.now, false, store.PhoneState{Battery: &battery, Reads: true, Unsent: 2, Version: "0.16.0"}))
+	says := func(offline string) {
+		t.Helper()
+		want := `"phone_state":{"offline":` + offline + `,"heard_at":"2026-12-29T09:00:00Z","battery":6,"charging":false,"reads_messages":true,"unsent":2,"app_version":"0.16.0"}`
+		for _, path := range []string{"/numbers", "/numbers/" + h.number.ID} {
+			if _, body := b.raw(h.path(path)); !strings.Contains(body, want) {
+				t.Errorf("%s: %s, want %s", path, body, want)
+			}
+		}
+	}
+	s.now = s.now.Add(45 * time.Minute)
+	says("false") // two check-ins may be late
+	s.now = s.now.Add(time.Second)
+	says("true")
+}
+
 func TestTodayIsADayInKenya(t *testing.T) {
 	t.Parallel()
 	s, b := ready(t)

@@ -43,6 +43,11 @@ class WebhookSettings(private val prefs: SharedPreferences, private val cipher: 
     /** What the app calls this server: its name, or else the host in its address. */
     val label: String get() = name.ifBlank { WebhookUrl.host(url) }
 
+    /** Whether this server asked, on the last answer that accepted something, that the phone checks in. */
+    var wantsCheckIns: Boolean
+        get() = prefs.getBoolean(KEY_CHECK_INS, false)
+        set(value) = prefs.edit { putBoolean(KEY_CHECK_INS, value) }
+
     var url: String
         get() = prefs.getString(KEY_URL, "").orEmpty()
         set(value) = prefs.edit { putString(KEY_URL, value.trim()) }
@@ -88,6 +93,7 @@ class WebhookSettings(private val prefs: SharedPreferences, private val cipher: 
         const val KEY_ENABLED = "enabled"
         const val KEY_NAME = "name"
         const val KEY_URL = "url"
+        const val KEY_CHECK_INS = "wants_check_ins"
         const val KEY_TOKEN = "token_enc"
         const val KEY_SECRET = "secret_enc"
         const val KEY_VERIFIED = "verified_digest"

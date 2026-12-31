@@ -40,7 +40,7 @@ data class WebhookStatus(
 )
 
 sealed class TestResult {
-    data class Success(val httpCode: Int) : TestResult()
+    data class Success(val httpCode: Int, val wantsCheckIns: Boolean = false) : TestResult()
     data class Failure(val message: String) : TestResult()
 }
 
@@ -61,11 +61,17 @@ class WebhookDelivery(
     private val backoffMs: (attempts: Int) -> Long = ::defaultBackoffMs,
     /** Told the idempotency key of each item that leaves the queue, and whether the server accepted it. */
     private val onFinished: (key: String, accepted: Boolean) -> Unit = { _, _ -> },
+    /** Told after each answer that accepted something whether the server wants check-ins (ADR-0045). */
+    private val onAccepted: (wantsCheckIns: Boolean) -> Unit = {},
 ) {
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val _status = MutableStateFlow(WebhookStatus(pending = queue.size()))
     val status: StateFlow<WebhookStatus> = _status.asStateFlow()
     private var worker: kotlinx.coroutines.Job? = null
+
+    /** When the server last accepted anything from this run of the app, or null. */
+    @Volatile var lastContactAt: Long? = null
+        private set
 
     private sealed class Outcome {
         data object Delivered : Outcome()
@@ -104,6 +110,32 @@ class WebhookDelivery(
     fun settingsChanged() {
         _status.value = WebhookStatus(pending = queue.size())
         kick()
+    }
+
+    /**
+     * Tells the server that this phone still works. Blocking. False if it did not get through, which
+     * needs no other try: the server notices when several in a row are missing.
+     */
+    fun checkIn(phone: PhoneState): Boolean {
+        val cfg = config()?.takeIf { it.enabled && validateUrl(it.url) == null } ?: return false
+        val now = clock()
+        val body = WebhookPayload.checkIn(cfg.deviceId, phone, queue.size())
+        val response = try {
+            poster.post(cfg.url.trim(), headers(cfg, "test-check-in-$now", body, now), body)
+        } catch (_: IOException) {
+            return false
+        }
+        if (response.code !in 200..299) return false
+        accepted(response.wantsCheckIns)
+        // It answers, so what waits for the next try can go now.
+        if (queue.size() > 0) kick()
+        return true
+    }
+
+    /** The server took something. Also for a test, which is sent from elsewhere. */
+    fun accepted(wantsCheckIns: Boolean) {
+        lastContactAt = clock()
+        onAccepted(wantsCheckIns)
     }
 
     /** Drops everything still waiting, because the user removed the server it was meant for. */
@@ -178,7 +210,7 @@ class WebhookDelivery(
         return try {
             val response = poster.post(url, headers(cfg, item.key, body, clock()), body)
             when (val code = response.code) {
-                in 200..299 -> Outcome.Delivered
+                in 200..299 -> Outcome.Delivered.also { accepted(response.wantsCheckIns) }
                 401, 403 -> Outcome.Pause(describe(response))
                 in 300..399 -> Outcome.Retry("The server redirected (HTTP $code); redirects are not followed")
                 else -> if (code >= 500 || mayPass(code)) Outcome.Retry(describe(response)) else Outcome.Drop(describe(response))
@@ -210,7 +242,7 @@ class WebhookDelivery(
             val body = WebhookPayload.test(cfg.deviceId)
             return try {
                 val response = poster.post(cfg.url.trim(), headers(cfg, "test-$now", body, now), body)
-                if (response.code in 200..299) TestResult.Success(response.code)
+                if (response.code in 200..299) TestResult.Success(response.code, response.wantsCheckIns)
                 else TestResult.Failure(describe(response))
             } catch (e: IOException) {
                 TestResult.Failure("Could not reach the server: ${e.javaClass.simpleName}")

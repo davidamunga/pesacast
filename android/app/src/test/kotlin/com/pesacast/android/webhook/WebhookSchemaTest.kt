@@ -60,6 +60,16 @@ class WebhookSchemaTest {
     fun `a test body conforms to the schema`() = check(WebhookPayload.test("5b0f6c1e-6a9a-4f4f-9e0e-2c5d7c0a9d11"))
 
     @Test
+    fun `a check-in conforms to the schema`() {
+        for (battery in listOf(64, null)) {
+            val body = WebhookPayload.checkIn("5b0f6c1e-6a9a-4f4f-9e0e-2c5d7c0a9d11", PhoneState(battery, true, true, "0.16.0"), waiting = 2)
+            check(body)
+            val phone = JsonParser.parseString(String(body)).asJsonObject.getAsJsonObject("phone")
+            checkAgainst(phone, schema.getAsJsonObject("properties").getAsJsonObject("phone"), "phone")
+        }
+    }
+
+    @Test
     fun `the schema's own constants match the code`() {
         val props = schema.getAsJsonObject("properties")
         assertEquals(WebhookPayload.SCHEMA_VERSION, props.getAsJsonObject("schema_version")["const"].asInt)

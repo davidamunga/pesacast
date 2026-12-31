@@ -58,7 +58,9 @@ On Android 13 and newer, open the app's info screen, tap the three dots, and cho
 | You lost the phone with your codes | Use a recovery code. Or ask an owner: **Settings**, **Staff**, your name, **Reset** |
 | **Passkeys** says "Not available here" | They need your server's own web address. Open PesaCast there, not at an IP address. |
 | The only owner forgot the password, or lost the phone | `docker compose exec server pesacast-server reset-owner` |
-| Payments stopped | Open **Numbers** to see when each phone was last heard from. Then open PesaCast on that phone. |
+| A phone shows as offline | It made no contact for 45 minutes. Charge it, turn it on and check its internet, then open PesaCast on it. If it keeps happening while the phone is on, finish the battery and auto-start steps under **Check this phone**. |
+| A number doesn't say if its phone is working | Update PesaCast on that phone, then send a test from it. |
+| Payments stopped | Open **Numbers** to see if each phone is working. Then open PesaCast on that phone. |
 
 ## Your webhook is paused
 

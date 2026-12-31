@@ -93,6 +93,14 @@ class ManifestSecurityTest {
     }
 
     @Test
+    fun `only our own alarm can start a check-in, and it needs no permission`() {
+        val receiver = elements("receiver").single { attr(it, "name") == ".service.CheckInReceiver" }
+        assertEquals("false", attr(receiver, "exported"))
+        assertEquals(0, receiver.getElementsByTagName("intent-filter").length)
+        for (p in listOf("SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM", "WAKE_LOCK")) assertFalse(p, "android.permission.$p" in declaredPermissions)
+    }
+
+    @Test
     fun `the service starts again after a reboot and after an update`() {
         val boot = elements("receiver").single { attr(it, "name") == ".service.BootReceiver" }
         val actions = boot.getElementsByTagName("action")

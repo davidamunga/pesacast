@@ -306,6 +306,7 @@ func TestBackupsMoveBetweenDatabases(t *testing.T) {
 			record(t, s, h, many...)
 		}
 		must(t, s.Heard(t.Context(), h.business, h.sender.ID, noon, true)) // a yes, beside the many that are no
+		must(t, s.CheckIn(t.Context(), h.business, h.sender.ID, noon, true, PhoneState{Charging: true, Version: "0.16.0"}))
 		must(t, s.SetLogo(t.Context(), h.business, []byte{0, 1, 0xff}))
 		must(t, s.SetColor(t.Context(), h.business, "#b91c1c"))
 		hook := addWebhook(t, s, h, everything)

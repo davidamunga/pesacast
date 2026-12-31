@@ -14,16 +14,33 @@ import (
 type number struct {
 	numberName
 	Phone string `json:"phone"`
-	// HeardAt is the last contact. A phone makes contact only when a payment arrives, so it says
-	// nothing about whether the phone is on now.
-	HeardAt *time.Time `json:"heard_at,omitempty"`
-	Waiting bool       `json:"waiting"`
+	// HeardAt is the last contact. It says whether the phone is on only if it also checks in.
+	HeardAt *time.Time  `json:"heard_at,omitempty"`
+	Waiting bool        `json:"waiting"`
+	State   *phoneState `json:"phone_state,omitempty"`
 }
 
-func numberOut(n store.Number) number {
+type phoneState struct {
+	Offline  bool      `json:"offline"`
+	HeardAt  time.Time `json:"heard_at"`
+	Battery  *int      `json:"battery,omitempty"`
+	Charging bool      `json:"charging"`
+	Reads    bool      `json:"reads_messages"`
+	Unsent   int       `json:"unsent"`
+	Version  string    `json:"app_version,omitempty"`
+}
+
+// offlineAfter allows for two check-ins that did not come, because Android may put one off for some
+// minutes (ADR-0045).
+const offlineAfter = 45 * time.Minute
+
+func numberOut(n store.Number, now time.Time) number {
 	out := number{numberName: numberName{n.ID, n.Name}, Phone: n.Phone, Waiting: n.Waiting}
 	if !n.Heard.IsZero() {
 		out.HeardAt = &n.Heard
+	}
+	if p := n.State; p != nil {
+		out.State = &phoneState{now.Sub(p.Heard) > offlineAfter, p.Heard, p.Battery, p.Charging, p.Reads, p.Unsent, p.Version}
 	}
 	return out
 }
@@ -36,7 +53,7 @@ func (a *admin) numbers(_ http.ResponseWriter, r *http.Request, b store.Business
 	all = slices.DeleteFunc(all, func(n store.Number) bool { return !v.Allows(n.ID) })
 	list := make([]number, len(all)) // never null in JSON
 	for i, n := range all {
-		list[i] = numberOut(n)
+		list[i] = numberOut(n, a.Now())
 	}
 	return list, nil
 }
@@ -64,7 +81,7 @@ func (a *admin) number(_ http.ResponseWriter, r *http.Request, b store.BusinessI
 	if err != nil {
 		return nil, err
 	}
-	d := numberDetails{number: numberOut(n)}
+	d := numberDetails{number: numberOut(n, a.Now())}
 	if len(latest) > 0 {
 		p := out(latest[0])
 		d.Latest = &p

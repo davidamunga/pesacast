@@ -11,6 +11,7 @@ import { dayName, lastContact, money, time } from "../../format"
 import { oneNumber, useLive } from "../../payments"
 import { isOwner, runsNumbers } from "../../roles"
 import { Trouble } from "../states"
+import { PhoneFacts, PhoneTrouble } from "./phone-state"
 
 export type Details = components["schemas"]["NumberDetails"]
 type At = { business: string; number: string }
@@ -70,6 +71,7 @@ export function OneNumber({ person, business: { id: business } }: { person: Pers
               </Line>
             </Panel>
           )}
+          {n.phone_state && <PhoneTrouble phone={n.phone_state} />}
           <Part title="Details">
             <Panel>
               <dl>
@@ -83,11 +85,12 @@ export function OneNumber({ person, business: { id: business } }: { person: Pers
                     "None yet"
                   )}
                 </Fact>
-                {n.heard_at && <Fact name="Phone’s last contact"><span className="inline-block first-letter:uppercase">{lastContact(n.heard_at)}</span></Fact>}
+                {n.heard_at && !n.phone_state && <Fact name="Phone’s last contact"><span className="inline-block first-letter:uppercase">{lastContact(n.heard_at)}</span></Fact>}
               </dl>
             </Panel>
-            {n.heard_at && <p className="px-1 text-[13px] text-muted">The phone makes contact when a payment arrives, so a quiet number isn’t always a problem.</p>}
+            {n.heard_at && !n.phone_state && <p className="px-1 text-[13px] text-muted">This phone makes contact only when a payment arrives, so a quiet number isn’t always a problem. To see here if it’s working, update PesaCast on it, then send a test from it.</p>}
           </Part>
+          {n.phone_state && <PhoneFacts phone={n.phone_state} />}
           {mayChange && <Part title="Manage">
             <Lines>
               <li>

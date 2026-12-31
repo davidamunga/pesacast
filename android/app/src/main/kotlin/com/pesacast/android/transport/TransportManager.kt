@@ -11,11 +11,13 @@ import com.pesacast.android.payments.Destination
 import com.pesacast.android.payments.NotSentReason
 import com.pesacast.android.payments.PaymentStore
 import com.pesacast.android.setup.ServerTest
+import com.pesacast.android.service.CheckInReceiver
 import com.pesacast.android.setup.TestReport
 import com.pesacast.android.util.PermissionPlan
 import com.pesacast.android.util.PreferencesManager
 import com.pesacast.android.webhook.DeviceId
 import com.pesacast.android.webhook.KeystoreSecretCipher
+import com.pesacast.android.webhook.PhoneState
 import com.pesacast.android.webhook.Servers
 import com.pesacast.android.webhook.TestResult
 import com.pesacast.android.webhook.UrlConnectionPoster
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "TransportManager"
 
@@ -44,6 +47,12 @@ interface DeliveryListener {
 
 /** A desktop that has not connected for this long is not reported as missing. */
 private const val DESKTOP_IN_USE_MS = 7L * 24 * 60 * 60 * 1000
+
+/** Android gives a broadcast a minute, and a server that does not answer can take most of it. */
+private const val CHECK_IN_TIMEOUT_MS = 45_000L
+
+/** When the network or the service comes back, a server that heard from this phone just before needs no check-in. */
+private const val HEARD_RECENTLY_MS = 5L * 60 * 1000
 
 /** Combined connection state across BLE and WiFi transports. */
 sealed class TransportState {
@@ -93,6 +102,11 @@ class TransportManager(private val context: Context) {
         scope = scope,
         payments = payments,
         deviceId = deviceId::get,
+        onCheckInsChanged = {
+            CheckInReceiver.schedule(context)
+            // A server that just asked knows nothing about this phone yet.
+            checkIn()
+        },
     )
 
     /**
@@ -143,6 +157,30 @@ class TransportManager(private val context: Context) {
         if (prefs.mirroringEnabled) startDesktopLinks()
         // Deliver anything left in the queues from before a restart or reboot.
         servers.kick()
+        CheckInReceiver.schedule(context)
+        checkIn(HEARD_RECENTLY_MS)
+    }
+
+    /** The network is back: sends what waits, and tells the servers that this phone is there again. */
+    fun online() {
+        servers.kick()
+        checkIn(HEARD_RECENTLY_MS)
+    }
+
+    /**
+     * Tells the servers that asked for it that this phone still works (ADR-0045), except those that
+     * heard from it in the last [recentMs]. Calls [done] after that, or once it takes too long.
+     */
+    fun checkIn(recentMs: Long = 0, done: () -> Unit = {}) {
+        scope.launch {
+            try {
+                val phone = PhoneState.of(context)
+                val sent = servers.toCheckIn(recentMs).map { scope.async(Dispatchers.IO) { it.delivery.checkIn(phone) } }
+                withTimeoutOrNull(CHECK_IN_TIMEOUT_MS) { sent.awaitAll() }
+            } finally {
+                done()
+            }
+        }
     }
 
     private fun startDesktopLinks() {
@@ -235,6 +273,8 @@ class TransportManager(private val context: Context) {
             server.settings.markVerified()
             server.settings.enabled = true
             server.delivery.settingsChanged()
+            server.settings.wantsCheckIns = false // what another address wanted
+            server.delivery.accepted(result.wantsCheckIns)
         }
         return result
     }
@@ -245,6 +285,8 @@ class TransportManager(private val context: Context) {
         if (enabled && !it.settings.canEnable()) return false
         it.settings.enabled = enabled
         if (enabled) it.delivery.kick()
+        CheckInReceiver.schedule(context)
+        if (enabled) checkIn(HEARD_RECENTLY_MS)
         return true
     }
 
@@ -263,6 +305,7 @@ class TransportManager(private val context: Context) {
             tested.map { server ->
                 async(Dispatchers.IO) {
                     server.settings.config()?.let { ServerTest(server.settings.label, sendWebhookTest(it)) }
+                        ?.also { (it.result as? TestResult.Success)?.let { ok -> server.delivery.accepted(ok.wantsCheckIns) } }
                 }
             }.awaitAll().filterNotNull()
         }

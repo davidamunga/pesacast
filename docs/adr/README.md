@@ -46,3 +46,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0042](0042-server-more-than-a-password.md) | Ask for more than a password: codes from an app, and passkeys | Accepted |
 | [0043](0043-owners-decide-how-long-sign-ins-last.md) | Let owners decide how long sign-ins last | Accepted |
 | [0044](0044-setup-links.md) | Connect a phone to a server with a link that holds a one-time code | Accepted |
+| [0045](0045-phone-check-ins.md) | Let the phone tell a server that it still works, every 15 minutes | Accepted |

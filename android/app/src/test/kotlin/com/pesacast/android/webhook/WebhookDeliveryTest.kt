@@ -68,6 +68,23 @@ class WebhookDeliveryTest {
     private val txn = """{"type":"mpesa_txn","ref":"ABC123","time":"2026-10-24T10:00:00Z","amount":500.0}"""
 
     @Test
+    fun `a check-in is a signed test that says how the phone is`() {
+        queue.add(QueuedWebhook("1", "k", txn, System.currentTimeMillis()))
+        defaultResponse.set(500) // so that what waits stays
+        assertFalse(delivery().checkIn(PhoneState(6, false, true, "0.16.0")))
+        val r = received.single()
+        assertEquals(WebhookSigner.sign("sec", r.headers["x-pesacast-timestamp"]!!.toLong(), r.body), r.headers["x-pesacast-signature"])
+        assertTrue("receivers skip tests by this key", r.headers["idempotency-key"]!!.startsWith("test-"))
+        val body = JsonParser.parseString(String(r.body)).asJsonObject
+        assertTrue(body["test"].asBoolean)
+        assertEquals(0, body.getAsJsonArray("transactions").size())
+        assertEquals(
+            JsonParser.parseString("""{"battery":6,"charging":false,"reads_messages":true,"waiting":1,"app_version":"0.16.0"}"""),
+            body["phone"],
+        )
+    }
+
+    @Test
     fun `a transaction is posted with auth, idempotency and a valid signature, then removed`() {
         val d = delivery()
         d.enqueue(txn)

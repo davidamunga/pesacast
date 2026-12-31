@@ -21,11 +21,12 @@ export const totals = (business: string, period: Period, account?: string) =>
     refetchInterval: 5 * minute,
   })
 
+// No news is what makes a phone offline, so nothing tells an open page about it.
 export const numbers = (business: string) =>
-  queryOptions({ queryKey: [...all(business), "numbers"], queryFn: () => ask("get", "/api/businesses/{business}/numbers", undefined, { in: { business } }) })
+  queryOptions({ queryKey: [...all(business), "numbers"], queryFn: () => ask("get", "/api/businesses/{business}/numbers", undefined, { in: { business } }), refetchInterval: minute })
 
 export const oneNumber = (business: string, number: string) =>
-  queryOptions({ queryKey: [...all(business), "number", number], queryFn: () => ask("get", "/api/businesses/{business}/numbers/{number}", undefined, { in: { business, number } }) })
+  queryOptions({ queryKey: [...all(business), "number", number], queryFn: () => ask("get", "/api/businesses/{business}/numbers/{number}", undefined, { in: { business, number } }), refetchInterval: minute })
 
 // An open page hears about a payment that arrives, but not about one that was sent on.
 export const integrations = (business: string) =>

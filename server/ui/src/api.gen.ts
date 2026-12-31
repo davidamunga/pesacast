@@ -1470,11 +1470,30 @@ export interface components {
             phone: string;
             /**
              * Format: date-time
-             * @description When its phone last made contact. It does so only when a payment arrives.
+             * @description When its phone last made contact. Phones with a recent app do so every 15 minutes, others only when a payment arrives.
              */
             heard_at?: string;
             /** @description Whether a phone was given its token and has not made contact yet. */
             waiting: boolean;
+            phone_state?: components["schemas"]["PhoneState"];
+        };
+        /** @description What the phone last said about itself. Left out if it never checks in, because its app is older or it did not make contact since the server was updated. */
+        PhoneState: {
+            /** @description Whether it has not made contact for 45 minutes. The rest is then from before. */
+            offline: boolean;
+            /**
+             * Format: date-time
+             * @description When this phone last made contact.
+             */
+            heard_at: string;
+            /** @description In percent. Left out if the phone did not know. */
+            battery?: number;
+            charging: boolean;
+            /** @description Whether PesaCast may read messages on the phone. Without it no payment arrives. */
+            reads_messages: boolean;
+            /** @description How many payments wait on the phone. */
+            unsent: number;
+            app_version?: string;
         };
         NumberDetails: {
             id: string;
@@ -1483,11 +1502,12 @@ export interface components {
             phone: string;
             /**
              * Format: date-time
-             * @description When its phone last made contact. It does so only when a payment arrives.
+             * @description When its phone last made contact. Phones with a recent app do so every 15 minutes, others only when a payment arrives.
              */
             heard_at?: string;
             /** @description Whether a phone was given its token and has not made contact yet. */
             waiting: boolean;
+            phone_state?: components["schemas"]["PhoneState"];
             latest?: components["schemas"]["Payment"];
         };
         /** @description Money is in whole cents. */
@@ -1752,7 +1772,7 @@ export interface components {
             phone: string;
             /**
              * Format: date-time
-             * @description When its phone last made contact. It does so only when a payment arrives.
+             * @description When its phone last made contact. Phones with a recent app do so every 15 minutes, others only when a payment arrives.
              */
             heard_at?: string;
         };

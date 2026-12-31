@@ -24,7 +24,7 @@ The payments, so that the app can show them. Payments that wait to be sent are k
 
 ## What is kept on a server
 
-If you run one, it keeps every payment, and what the phones sent, as it came, for 30 days. It makes a backup every night on its own disk. Tokens and secrets are never stored as plain text.
+If you run one, it keeps every payment, and what the phones sent, as it came, for 30 days. Every 15 minutes, each phone also tells it that it still works: its battery level, whether it is charging, whether PesaCast can read messages, how many payments wait, and the app's version. Never where it is. Other servers get this only if they ask for it. It makes a backup every night on its own disk. Tokens and secrets are never stored as plain text.
 
 A company that you rent the server from could technically read it. If you use Cloudflare Tunnel, Cloudflare passes the payments on, and could technically read them too.
 

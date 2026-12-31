@@ -52,9 +52,19 @@ func Moved(direction string) bool {
 type Message struct {
 	Test     bool // from the app's test button; it holds no payment
 	Payments []Payment
-	Source   string // android or desktop, or empty if it did not say
-	Device   string // the app's own id for itself, or empty
-	Problem  string // why some of it could not be read, if so. Never repeats what was sent
+	Source   string   // android or desktop, or empty if it did not say
+	Device   string   // the app's own id for itself, or empty
+	Problem  string   // why some of it could not be read, if so. Never repeats what was sent
+	CheckIn  *CheckIn // what the phone said about itself, if this is a check-in
+}
+
+// CheckIn is what a phone says about itself, every 15 minutes (ADR-0045).
+type CheckIn struct {
+	Battery  *int // percent, or nil if it did not say
+	Charging bool
+	Reads    bool // it may read messages
+	Waiting  int  // payments that it could not send yet
+	Version  string
 }
 
 // ErrUnreadable is for what no version of this server could ever read.
@@ -67,6 +77,8 @@ const (
 	maxRef       = 64
 	maxDirection = 32
 	maxDevice    = 64
+	maxVersion   = 32
+	maxWaiting   = 1e6
 )
 
 // The phone's test button sends this to a desktop, and desktops up to 0.10 pass it on like a payment.
@@ -81,7 +93,7 @@ func Read(body []byte) (Message, error) {
 		return Message{}, ErrUnreadable
 	}
 	if string(top["test"]) == "true" {
-		return Message{Test: true}, nil
+		return Message{Test: true, CheckIn: readCheckIn(top["phone"])}, nil
 	}
 	if string(top["schema_version"]) != supportedVersion {
 		return Message{Problem: "sent in a format this version does not know"}, nil
@@ -111,6 +123,29 @@ func Read(body []byte) (Message, error) {
 	}
 	m.Test = tests == len(items)
 	return m, nil
+}
+
+// readCheckIn returns nil for a plain test. What a phone got wrong is left out: that it is on is what
+// matters.
+func readCheckIn(phone json.RawMessage) *CheckIn {
+	var is map[string]json.RawMessage
+	if json.Unmarshal(phone, &is) != nil || is == nil {
+		return nil
+	}
+	c := CheckIn{Charging: string(is["charging"]) == "true", Reads: string(is["reads_messages"]) != "false"}
+	var n int
+	if json.Unmarshal(is["battery"], &n) == nil && string(is["battery"]) != "null" && n >= 0 && n <= 100 {
+		c.Battery = &n
+	}
+	var waiting int
+	if json.Unmarshal(is["waiting"], &waiting) == nil && waiting > 0 && waiting <= maxWaiting {
+		c.Waiting = waiting
+	}
+	var version string
+	if json.Unmarshal(is["app_version"], &version) == nil && plain(version, maxVersion) {
+		c.Version = version
+	}
+	return &c
 }
 
 func readOne(item json.RawMessage) (Payment, string) {
