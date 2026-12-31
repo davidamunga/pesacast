@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -27,11 +28,12 @@ func numberOut(n store.Number) number {
 	return out
 }
 
-func (a *admin) numbers(_ http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
+func (a *admin) numbers(_ http.ResponseWriter, r *http.Request, b store.BusinessID, v store.View) (any, error) {
 	all, err := a.Store.Numbers(r.Context(), b)
 	if err != nil {
 		return nil, err
 	}
+	all = slices.DeleteFunc(all, func(n store.Number) bool { return !v.Allows(n.ID) })
 	list := make([]number, len(all)) // never null in JSON
 	for i, n := range all {
 		list[i] = numberOut(n)
@@ -44,12 +46,21 @@ type numberDetails struct {
 	Latest *paymentOut `json:"latest,omitempty"`
 }
 
-func (a *admin) number(_ http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
+// oneNumber is the one in the address, if they may see it.
+func (a *admin) oneNumber(r *http.Request, b store.BusinessID, v store.View) (store.Number, error) {
 	n, err := a.Store.Number(r.Context(), b, r.PathValue("number"))
+	if err == nil && !v.Allows(n.ID) {
+		return store.Number{}, store.ErrNotFound
+	}
+	return n, err
+}
+
+func (a *admin) number(_ http.ResponseWriter, r *http.Request, b store.BusinessID, v store.View) (any, error) {
+	n, err := a.oneNumber(r, b, v)
 	if err != nil {
 		return nil, err
 	}
-	latest, err := a.Store.Payments(r.Context(), b, store.Filter{NumberID: n.ID, In: true}, 1)
+	latest, err := a.Store.Payments(r.Context(), b, v, store.Filter{NumberID: n.ID, In: true}, 1)
 	if err != nil {
 		return nil, err
 	}
@@ -112,12 +123,16 @@ func (a *admin) addNumber(w http.ResponseWriter, r *http.Request, b store.Busine
 	return a.connection(r, n.ID, s)
 }
 
-func (a *admin) changeNumber(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
+func (a *admin) changeNumber(w http.ResponseWriter, r *http.Request, b store.BusinessID, v store.View) (any, error) {
 	name, phone, err := readNumber(w, r)
 	if err != nil {
 		return nil, err
 	}
-	return nil, a.Store.ChangeNumber(r.Context(), b, r.PathValue("number"), name, phone)
+	n, err := a.oneNumber(r, b, v)
+	if err != nil {
+		return nil, err
+	}
+	return nil, a.Store.ChangeNumber(r.Context(), b, n.ID, name, phone)
 }
 
 func (a *admin) removeNumber(_ http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
@@ -132,8 +147,8 @@ func (a *admin) removeNumber(_ http.ResponseWriter, r *http.Request, b store.Bus
 	return nil, nil
 }
 
-func (a *admin) replacePhone(_ http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
-	n, err := a.Store.Number(r.Context(), b, r.PathValue("number"))
+func (a *admin) replacePhone(_ http.ResponseWriter, r *http.Request, b store.BusinessID, v store.View) (any, error) {
+	n, err := a.oneNumber(r, b, v)
 	if err != nil {
 		return nil, err
 	}

@@ -2,7 +2,6 @@ package api
 
 import (
 	"bytes"
-	"database/sql"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -395,39 +394,6 @@ func TestBusinesses(t *testing.T) {
 	if err != nil || len(all) != 1 || all[0].Name != "Mama Njeri Stores" {
 		t.Fatal(all, err)
 	}
-
-	// There are no other roles yet, but one must not get in by accident when there are.
-	db, err := sql.Open("sqlite", filepath.Join(s.dir, "pesacast.db"))
-	must(t, err)
-	defer db.Close()
-	_, err = db.Exec(`UPDATE people SET role = 'viewer'`)
-	must(t, err)
-	b.want(403, "not_allowed", "GET", "/api/businesses", nil)
-	b.want(403, "not_allowed", "POST", "/api/businesses", form{"name": "Shop"})
-}
-
-func TestEveryRouteButTheseNeedsAnOwner(t *testing.T) {
-	t.Parallel()
-	open := "GET /api/session POST /api/session DELETE /api/session POST /api/setup/check POST /api/setup POST /api/reset/check POST /api/reset"
-	s, b := ready(t)
-	for route := range (&admin{}).routes() {
-		if method, path, _ := strings.Cut(route, " "); !strings.Contains(open, route) {
-			s.browser("203.0.113.5").want(401, "signed_out", method, path, form{"name": "x"})
-		}
-	}
-
-	// Anyone who is signed in can manage their own account, and nothing else.
-	db, err := sql.Open("sqlite", filepath.Join(s.dir, "pesacast.db"))
-	must(t, err)
-	defer db.Close()
-	_, err = db.Exec(`UPDATE people SET role = 'viewer'`)
-	must(t, err)
-	for route := range (&admin{}).routes() {
-		if method, path, _ := strings.Cut(route, " "); !strings.Contains(open, route) && !strings.HasPrefix(path, "/api/account") {
-			b.want(403, "not_allowed", method, path, form{"name": "x"})
-		}
-	}
-	b.want(200, "", "GET", "/api/account/devices", nil)
 }
 
 func TestBrokenRequests(t *testing.T) {

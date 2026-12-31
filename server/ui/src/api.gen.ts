@@ -886,7 +886,7 @@ export interface components {
             name: string;
             email: string;
             /** @enum {unknown} */
-            role: "owner" | "manager" | "viewer";
+            role: "owner" | "manager" | "finance" | "viewer";
         };
         Activity: {
             entries: components["schemas"]["Entry"][];
@@ -927,12 +927,12 @@ export interface components {
             color: string;
             /** @description The version of its logo. Empty if it has none. */
             logo: string;
-            /** @description How many it has. */
+            /** @description How many of them you see. */
             numbers: number;
-            /** @description What came in to M-PESA today, in cents. */
-            received: number;
+            /** @description What came in to M-PESA today, in cents. Left out if you do not see totals, and so is till. */
+            received?: number;
             /** @description What came in to tills today, in cents. */
-            till: number;
+            till?: number;
         };
         NumberName: {
             id: string;

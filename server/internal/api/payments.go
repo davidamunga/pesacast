@@ -26,25 +26,6 @@ type written struct{}
 
 var errNoSuch = &refusal{Status: http.StatusNotFound, Code: "not_found", Message: "There is nothing here."}
 
-// of is for a route about one business. Only owners can see them so far. When managers and viewers
-// exist, this is where their businesses are checked.
-func (a *admin) of(next func(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error)) handler {
-	return a.ofSelf(func(w http.ResponseWriter, r *http.Request, b store.BusinessID, _ store.Person) (any, error) {
-		return next(w, r, b)
-	})
-}
-
-// ofSelf is for such a route that has to know who asks.
-func (a *admin) ofSelf(next func(w http.ResponseWriter, r *http.Request, b store.BusinessID, p store.Person) (any, error)) handler {
-	return a.ownerSelf(func(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
-		b, err := a.Store.Business(r.Context(), store.BusinessID(r.PathValue("business")))
-		if err != nil {
-			return nil, err
-		}
-		return next(w, r, b.ID, p)
-	})
-}
-
 type numberName struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -91,8 +72,8 @@ func (a *admin) filter(r *http.Request) store.Filter {
 	return store.Filter{In: q.Get("show") == "in", Out: q.Get("show") == "out", Moved: q.Get("show") == "moved", Account: q.Get("account"), NumberID: q.Get("number"), Before: q.Get("before")}
 }
 
-func (a *admin) payments(_ http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
-	all, err := a.Store.Payments(r.Context(), b, a.filter(r), pageSize+1)
+func (a *admin) payments(_ http.ResponseWriter, r *http.Request, b store.BusinessID, v store.View) (any, error) {
+	all, err := a.Store.Payments(r.Context(), b, v, a.filter(r), pageSize+1)
 	if err != nil {
 		return nil, err
 	}
@@ -100,20 +81,20 @@ func (a *admin) payments(_ http.ResponseWriter, r *http.Request, b store.Busines
 }
 
 // search is a POST so that names and codes stay out of the logs of a proxy.
-func (a *admin) search(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
+func (a *admin) search(w http.ResponseWriter, r *http.Request, b store.BusinessID, v store.View) (any, error) {
 	var form struct{ Text string }
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
-	all, err := a.Store.Search(r.Context(), b, form.Text, maxFound+1)
+	all, err := a.Store.Search(r.Context(), b, v, form.Text, maxFound+1)
 	if err != nil {
 		return nil, err
 	}
 	return cut(all, maxFound), nil
 }
 
-func (a *admin) payment(_ http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
-	p, err := a.Store.Payment(r.Context(), b, r.PathValue("payment"))
+func (a *admin) payment(_ http.ResponseWriter, r *http.Request, b store.BusinessID, v store.View) (any, error) {
+	p, err := a.Store.Payment(r.Context(), b, v, r.PathValue("payment"))
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +132,7 @@ func (a *admin) startOfDay() (start, now time.Time) {
 
 const day = 24 * time.Hour // in Kenya, always
 
-func (a *admin) totals(_ http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
+func (a *admin) totals(_ http.ResponseWriter, r *http.Request, b store.BusinessID, v store.View) (any, error) {
 	start, now := a.startOfDay()
 	// The same weekday, because shops are busy on some days and not on others.
 	period := store.Period{Start: start, Step: time.Hour, Steps: 24, Back: 7 * day}
@@ -161,11 +142,11 @@ func (a *admin) totals(_ http.ResponseWriter, r *http.Request, b store.BusinessI
 	case "month":
 		period = store.Period{Start: start.Add(-29 * day), Step: day, Steps: 30, Back: 30 * day}
 	}
-	all, err := a.Store.Totals(r.Context(), b, r.URL.Query().Get("account"), period, now)
+	all, err := a.Store.Totals(r.Context(), b, v.Access, r.URL.Query().Get("account"), period, now)
 	if err != nil {
 		return nil, err
 	}
-	latest, err := a.Store.Payments(r.Context(), b, store.Filter{In: true}, 1)
+	latest, err := a.Store.Payments(r.Context(), b, v, store.Filter{In: true}, 1)
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +167,7 @@ func (a *admin) totals(_ http.ResponseWriter, r *http.Request, b store.BusinessI
 	return t, nil
 }
 
-func (a *admin) export(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
+func (a *admin) export(w http.ResponseWriter, r *http.Request, b store.BusinessID, v store.View) (any, error) {
 	f := a.filter(r)
 	start, now := a.startOfDay()
 	name := "all"
@@ -194,7 +175,7 @@ func (a *admin) export(w http.ResponseWriter, r *http.Request, b store.BusinessI
 		f.From, f.To, name = start, start.Add(day), now.Format(time.DateOnly)
 	}
 	// Read before anything is sent, so that a failure can still be answered as one.
-	page, err := a.Store.Payments(r.Context(), b, f, csvPage)
+	page, err := a.Store.Payments(r.Context(), b, v, f, csvPage)
 	if err != nil {
 		return nil, err
 	}
@@ -220,7 +201,7 @@ func (a *admin) export(w http.ResponseWriter, r *http.Request, b store.BusinessI
 			return written{}, nil
 		}
 		f.Before = page[len(page)-1].ID
-		if page, err = a.Store.Payments(r.Context(), b, f, csvPage); err != nil {
+		if page, err = a.Store.Payments(r.Context(), b, v, f, csvPage); err != nil {
 			a.Log.Error("an export stopped halfway", "error", err)
 			panic(http.ErrAbortHandler) // so that the browser says it failed, and does not keep half a file
 		}
@@ -280,7 +261,8 @@ func harmless(cell string) string {
 	return cell
 }
 
-// live tells a page that something changed, until the page leaves or its person is signed out.
+// live tells a page that something changed, until the page leaves or its person may not see the
+// business any more. It does not say what: that can be a payment they do not see.
 func (a *admin) live(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
 	changed, stop := a.Store.Watch(b)
 	defer stop()
@@ -306,7 +288,10 @@ func (a *admin) live(w http.ResponseWriter, r *http.Request, b store.BusinessID)
 				}
 			}
 		case <-beat.C:
-			_, err := a.who(r)
+			p, err := a.who(r)
+			if err == nil {
+				_, _, err = a.view(r, p, seePayments)
+			}
 			ok = err == nil && send(": still here\n\n")
 		case <-r.Context().Done():
 			return written{}, nil

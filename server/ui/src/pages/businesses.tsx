@@ -26,7 +26,7 @@ export function Businesses({ all }: { all: Business[] }) {
             <Link to="/b/$business" params={{ business: b.id }} className="min-w-0 flex-1 -outline-offset-3 hover:bg-fill/50">
               <Line wide icon={b.logo ? <Logo of={b} size={40} /> : <Shop />} title={b.name} text={b.numbers ? count(b.numbers, "number") : "No numbers yet"}>
                 <span className="ml-auto flex flex-none items-center gap-3">
-                  <Both till={b.till} mpesa={b.received} named={all.some((one) => one.till > 0)} />
+                  {b.received !== undefined && <Both till={b.till ?? 0} mpesa={b.received} named={all.some((one) => one.till)} />}
                   <span className="text-muted">
                     <Next />
                   </span>

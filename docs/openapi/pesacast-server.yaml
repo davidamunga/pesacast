@@ -1183,7 +1183,7 @@ components:
         id: { type: string }
         name: { type: string }
         email: { type: string }
-        role: { enum: [owner, manager, viewer] }
+        role: { enum: [owner, manager, finance, viewer] }
     Activity:
       type: object
       required: [entries, more]
@@ -1252,15 +1252,15 @@ components:
         last_at: { type: string, format: date-time, description: "When the last of them was, if there were several." }
     Business:
       type: object
-      required: [id, name, color, logo, numbers, received, till]
+      required: [id, name, color, logo, numbers]
       additionalProperties: false
       properties:
         id: { type: string }
         name: { type: string }
         color: { type: string, description: "Like #007a2c. Empty for PesaCast's own." }
         logo: { type: string, description: The version of its logo. Empty if it has none. }
-        numbers: { type: integer, description: How many it has. }
-        received: { type: integer, description: "What came in to M-PESA today, in cents." }
+        numbers: { type: integer, description: How many of them you see. }
+        received: { type: integer, description: "What came in to M-PESA today, in cents. Left out if you do not see totals, and so is till." }
         till: { type: integer, description: "What came in to tills today, in cents." }
     NumberName:
       type: object

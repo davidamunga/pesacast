@@ -54,8 +54,8 @@ func (a *admin) routes() map[string]handler {
 		"POST /api/setup":       a.setUp,
 		"POST /api/reset/check": a.checkReset,
 		"POST /api/reset":       a.reset,
-		"GET /api/businesses":   a.owner(a.businesses),
-		"POST /api/businesses":  a.owner(a.addBusiness),
+		"GET /api/businesses":   a.needsSelf(seePayments, a.businesses),
+		"POST /api/businesses":  a.needs(runServer, a.addBusiness),
 
 		"PATCH /api/account":                   a.self(a.rename),
 		"POST /api/account/email":              a.self(a.changeEmail),
@@ -65,45 +65,45 @@ func (a *admin) routes() map[string]handler {
 		"DELETE /api/account/devices/{device}": a.self(a.signOutDevice),
 
 		"POST /api/account/confirm":        a.self(a.confirmYou),
-		"GET /api/activity":                a.owner(a.activity),
-		"GET /api/settings":                a.owner(a.settings),
-		"POST /api/settings/address":       a.ownerSelf(a.changeAddress),
-		"POST /api/settings/updates":       a.owner(a.changeUpdates),
-		"POST /api/settings/updates/check": a.owner(a.checkUpdates),
-		"POST /api/backups":                a.owner(a.backUp),
-		"GET /api/backups/{backup}":        a.ownerSelf(a.download),
+		"GET /api/activity":                a.needs(runServer, a.activity),
+		"GET /api/settings":                a.needs(runServer, a.settings),
+		"POST /api/settings/address":       a.needsSelf(runServer, a.changeAddress),
+		"POST /api/settings/updates":       a.needs(runServer, a.changeUpdates),
+		"POST /api/settings/updates/check": a.needs(runServer, a.checkUpdates),
+		"POST /api/backups":                a.needs(runServer, a.backUp),
+		"GET /api/backups/{backup}":        a.needsSelf(runServer, a.download),
 
-		"PATCH /api/businesses/{business}":                         a.of(a.renameBusiness),
-		"POST /api/businesses/{business}/color":                    a.of(a.changeColor),
-		"GET /api/businesses/{business}/logo":                      a.of(a.logo),
-		"POST /api/businesses/{business}/logo":                     a.of(a.changeLogo),
-		"DELETE /api/businesses/{business}/logo":                   a.of(a.removeLogo),
-		"POST /api/businesses/{business}/numbers":                  a.of(a.addNumber),
-		"GET /api/businesses/{business}/numbers/{number}":          a.of(a.number),
-		"PATCH /api/businesses/{business}/numbers/{number}":        a.of(a.changeNumber),
-		"DELETE /api/businesses/{business}/numbers/{number}":       a.of(a.removeNumber),
-		"POST /api/businesses/{business}/numbers/{number}/replace": a.of(a.replacePhone),
+		"PATCH /api/businesses/{business}":                         a.of(runBusiness, a.renameBusiness),
+		"POST /api/businesses/{business}/color":                    a.of(runBusiness, a.changeColor),
+		"GET /api/businesses/{business}/logo":                      a.of(seePayments, a.logo),
+		"POST /api/businesses/{business}/logo":                     a.of(runBusiness, a.changeLogo),
+		"DELETE /api/businesses/{business}/logo":                   a.of(runBusiness, a.removeLogo),
+		"POST /api/businesses/{business}/numbers":                  a.of(runBusiness, a.addNumber),
+		"GET /api/businesses/{business}/numbers/{number}":          a.ofView(seePayments, a.number),
+		"PATCH /api/businesses/{business}/numbers/{number}":        a.ofView(runNumbers, a.changeNumber),
+		"DELETE /api/businesses/{business}/numbers/{number}":       a.of(runServer, a.removeNumber),
+		"POST /api/businesses/{business}/numbers/{number}/replace": a.ofView(runNumbers, a.replacePhone),
 
-		"GET /api/businesses/{business}/numbers":            a.of(a.numbers),
-		"GET /api/businesses/{business}/totals":             a.of(a.totals),
-		"GET /api/businesses/{business}/live":               a.of(a.live),
-		"GET /api/businesses/{business}/payments":           a.of(a.payments),
-		"GET /api/businesses/{business}/payments.csv":       a.of(a.export),
-		"POST /api/businesses/{business}/payments/search":   a.of(a.search),
-		"GET /api/businesses/{business}/payments/{payment}": a.of(a.payment),
+		"GET /api/businesses/{business}/numbers":            a.ofView(seePayments, a.numbers),
+		"GET /api/businesses/{business}/totals":             a.ofView(seeFigures, a.totals),
+		"GET /api/businesses/{business}/live":               a.of(seePayments, a.live),
+		"GET /api/businesses/{business}/payments":           a.ofView(seePayments, a.payments),
+		"GET /api/businesses/{business}/payments.csv":       a.ofView(seeFigures, a.export),
+		"POST /api/businesses/{business}/payments/search":   a.ofView(seePayments, a.search),
+		"GET /api/businesses/{business}/payments/{payment}": a.ofView(seePayments, a.payment),
 
-		"GET /api/businesses/{business}/integrations":                   a.of(a.integrations),
-		"POST /api/businesses/{business}/keys":                          a.ofSelf(a.addKey),
-		"DELETE /api/businesses/{business}/keys/{key}":                  a.of(a.removeKey),
-		"POST /api/businesses/{business}/webhooks":                      a.ofSelf(a.addWebhook),
-		"GET /api/businesses/{business}/webhooks/{webhook}":             a.of(a.webhook),
-		"PATCH /api/businesses/{business}/webhooks/{webhook}":           a.ofSelf(a.changeWebhook),
-		"DELETE /api/businesses/{business}/webhooks/{webhook}":          a.of(a.removeWebhook),
-		"POST /api/businesses/{business}/webhooks/{webhook}/secret":     a.ofSelf(a.replaceSecret),
-		"POST /api/businesses/{business}/webhooks/{webhook}/start":      a.of(a.startWebhook),
-		"POST /api/businesses/{business}/webhooks/{webhook}/pause":      a.of(a.pauseWebhook),
-		"GET /api/businesses/{business}/webhooks/{webhook}/deliveries":  a.of(a.deliveries),
-		"POST /api/businesses/{business}/webhooks/{webhook}/send-again": a.of(a.sendAgain),
+		"GET /api/businesses/{business}/integrations":                   a.of(runServer, a.integrations),
+		"POST /api/businesses/{business}/keys":                          a.ofSelf(runServer, a.addKey),
+		"DELETE /api/businesses/{business}/keys/{key}":                  a.of(runServer, a.removeKey),
+		"POST /api/businesses/{business}/webhooks":                      a.ofSelf(runServer, a.addWebhook),
+		"GET /api/businesses/{business}/webhooks/{webhook}":             a.of(runServer, a.webhook),
+		"PATCH /api/businesses/{business}/webhooks/{webhook}":           a.ofSelf(runServer, a.changeWebhook),
+		"DELETE /api/businesses/{business}/webhooks/{webhook}":          a.of(runServer, a.removeWebhook),
+		"POST /api/businesses/{business}/webhooks/{webhook}/secret":     a.ofSelf(runServer, a.replaceSecret),
+		"POST /api/businesses/{business}/webhooks/{webhook}/start":      a.of(runServer, a.startWebhook),
+		"POST /api/businesses/{business}/webhooks/{webhook}/pause":      a.of(runServer, a.pauseWebhook),
+		"GET /api/businesses/{business}/webhooks/{webhook}/deliveries":  a.of(runServer, a.deliveries),
+		"POST /api/businesses/{business}/webhooks/{webhook}/send-again": a.of(runServer, a.sendAgain),
 	}
 }
 
@@ -156,7 +156,6 @@ func (r *refusal) Error() string { return r.Code }
 var (
 	errSignedOut = &refusal{Status: http.StatusUnauthorized, Code: "signed_out", Message: "Sign in to continue."}
 	errWrong     = &refusal{Status: http.StatusUnauthorized, Code: "wrong_password", Message: "The email or password is wrong."}
-	errNotOwner  = &refusal{Status: http.StatusForbidden, Code: "not_allowed", Message: "Only an owner can do this."}
 	errLinkEnded = &refusal{Status: http.StatusGone, Code: "link_ended", Message: "This link or code has expired."}
 	errIsSetUp   = &refusal{Status: http.StatusConflict, Code: "already_set_up", Message: "PesaCast is already set up. Sign in instead."}
 	errBusy      = &refusal{Status: http.StatusServiceUnavailable, Code: "busy", Message: "The server is busy. Try again in a moment.", Wait: 5 * time.Second}
@@ -262,22 +261,6 @@ func (a *admin) who(r *http.Request) (store.Person, error) {
 		return p, errSignedOut
 	}
 	return p, err
-}
-
-func (a *admin) owner(next handler) handler {
-	return a.ownerSelf(func(w http.ResponseWriter, r *http.Request, _ store.Person) (any, error) {
-		return next(w, r)
-	})
-}
-
-// ownerSelf is for an owner's route that has to know which owner asks.
-func (a *admin) ownerSelf(next func(w http.ResponseWriter, r *http.Request, p store.Person) (any, error)) handler {
-	return a.self(func(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
-		if p.Role != store.Owner {
-			return nil, errNotOwner
-		}
-		return next(w, r, p)
-	})
 }
 
 func (a *admin) session(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -501,19 +484,22 @@ type business struct {
 	Color    string           `json:"color"` // empty for PesaCast's own
 	Logo     string           `json:"logo"`  // which picture it is, or empty
 	Numbers  int              `json:"numbers"`
-	Received int64            `json:"received"` // today, in M-PESA
-	Till     int64            `json:"till"`     // and in tills
+	Received *int64           `json:"received,omitempty"` // today, in M-PESA. Left out for someone who does not see totals
+	Till     *int64           `json:"till,omitempty"`     // and in tills
 }
 
-func (a *admin) businesses(_ http.ResponseWriter, r *http.Request) (any, error) {
+func (a *admin) businesses(_ http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
 	start, _ := a.startOfDay()
-	all, err := a.Store.Overviews(r.Context(), start)
+	all, err := a.Store.Overviews(r.Context(), p, start)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]business, len(all)) // never null in JSON
 	for i, b := range all {
-		out[i] = business{b.ID, b.Name, b.Color, b.Logo, b.Numbers, b.Received, b.Till}
+		out[i] = business{ID: b.ID, Name: b.Name, Color: b.Color, Logo: b.Logo, Numbers: b.Numbers}
+		if can(p, seeFigures) {
+			out[i].Received, out[i].Till = &b.Received, &b.Till
+		}
 	}
 	return out, nil
 }
@@ -531,7 +517,7 @@ func (a *admin) addBusiness(w http.ResponseWriter, r *http.Request) (any, error)
 	if err != nil {
 		return nil, err
 	}
-	return business{ID: b.ID, Name: b.Name}, nil
+	return business{ID: b.ID, Name: b.Name, Received: new(int64), Till: new(int64)}, nil
 }
 
 func (a *admin) renameBusiness(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {

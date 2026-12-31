@@ -7,8 +7,14 @@ import (
 	"time"
 )
 
-// Owner is the role that runs the whole server. It is the only one so far.
-const Owner = "owner"
+// Owner is the role that runs the whole server. Everyone else sees only the businesses they were
+// given. What each role may do there is decided in package api.
+const (
+	Owner   = "owner"
+	Manager = "manager"
+	Finance = "finance"
+	Viewer  = "viewer"
+)
 
 // Person is someone who signs in to the admin.
 type Person struct {
