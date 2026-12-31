@@ -297,7 +297,10 @@ func (a *admin) session(_ http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (a *admin) signIn(w http.ResponseWriter, r *http.Request) (any, error) {
-	var form struct{ Email, Password string }
+	var form struct {
+		Email, Password string
+		Shared          bool
+	}
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
@@ -326,14 +329,18 @@ func (a *admin) signIn(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, errWrong
 	}
 	giveBack()
-	token, err := a.Store.StartSession(r.Context(), p.ID, hash, deviceName(r), a.Now())
+	token, err := a.Store.StartSession(r.Context(), p.ID, hash, deviceName(r), form.Shared, a.Now())
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, errWrong // the password was changed a moment ago
 	}
 	if err != nil {
 		return nil, err
 	}
-	a.keep(w, p, token)
+	lasts := store.SessionLasts
+	if form.Shared {
+		lasts = store.SharedLasts
+	}
+	a.keep(w, p, token, lasts)
 	a.Log.Info("signed in", "person", p.ID)
 	return signedIn(p), nil
 }
@@ -358,8 +365,8 @@ func (a *admin) pay(r *http.Request, email, personID string) (giveBack func(), e
 	return func() { a.byNetwork.GiveBack(network); a.byAccount.GiveBack(email) }, nil
 }
 
-func (a *admin) keep(w http.ResponseWriter, p store.Person, token string) {
-	setCookie(w, sessionCookie, token, store.SessionLasts)
+func (a *admin) keep(w http.ResponseWriter, p store.Person, token string, lasts time.Duration) {
+	setCookie(w, sessionCookie, token, lasts)
 	setCookie(w, browserCookie, a.Store.BrowserMark(p.ID), browserLasts)
 }
 
@@ -433,7 +440,7 @@ func (a *admin) setUp(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	a.keep(w, p, token)
+	a.keep(w, p, token, store.SessionLasts)
 	a.Log.Info("the server was set up", "person", p.ID)
 	return signedIn(p), nil
 }
@@ -474,7 +481,7 @@ func (a *admin) reset(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	a.keep(w, p, token)
+	a.keep(w, p, token, store.SessionLasts)
 	a.Log.Info("a password was reset", "person", p.ID)
 	return signedIn(p), nil
 }
@@ -494,6 +501,7 @@ type business struct {
 	Numbers  int              `json:"numbers"`
 	Received *int64           `json:"received,omitempty"` // today, in M-PESA. Left out for someone who does not see totals
 	Till     *int64           `json:"till,omitempty"`     // and in tills
+	Manage   bool             `json:"manage"`             // whether you can change its name and look, and add numbers
 }
 
 func (a *admin) businesses(_ http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
@@ -504,7 +512,7 @@ func (a *admin) businesses(_ http.ResponseWriter, r *http.Request, p store.Perso
 	}
 	out := make([]business, len(all)) // never null in JSON
 	for i, b := range all {
-		out[i] = business{ID: b.ID, Name: b.Name, Color: b.Color, Logo: b.Logo, Numbers: b.Numbers}
+		out[i] = business{ID: b.ID, Name: b.Name, Color: b.Color, Logo: b.Logo, Numbers: b.Numbers, Manage: b.Whole && can(p, runBusiness)}
 		if can(p, seeFigures) {
 			out[i].Received, out[i].Till = &b.Received, &b.Till
 		}
@@ -525,7 +533,7 @@ func (a *admin) addBusiness(w http.ResponseWriter, r *http.Request) (any, error)
 	if err != nil {
 		return nil, err
 	}
-	return business{ID: b.ID, Name: b.Name, Received: new(int64), Till: new(int64)}, nil
+	return business{ID: b.ID, Name: b.Name, Received: new(int64), Till: new(int64), Manage: true}, nil
 }
 
 func (a *admin) renameBusiness(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {

@@ -45,6 +45,7 @@ paths:
               properties:
                 email: { type: string }
                 password: { type: string }
+                shared: { type: boolean, description: "On a shared device. The sign-in then ends after 12 hours." }
       responses:
         "200": { $ref: "#/components/responses/SignedIn" }
         "400": { $ref: "#/components/responses/Refused" }
@@ -208,11 +209,15 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [people, invites]
+                required: [people, invites, connect_again]
                 additionalProperties: false
                 properties:
                   people: { type: array, items: { $ref: "#/components/schemas/Staff" } }
                   invites: { type: array, items: { $ref: "#/components/schemas/Invite" } }
+                  connect_again:
+                    type: array
+                    description: Numbers whose phone was connected by someone who was removed since. They saw its token and secret.
+                    items: { $ref: "#/components/schemas/PhoneOf" }
         "401": { $ref: "#/components/responses/Refused" }
         "403": { $ref: "#/components/responses/Refused" }
         "503": { $ref: "#/components/responses/Refused" }
@@ -1413,14 +1418,15 @@ components:
         phones:
           type: array
           description: Numbers whose phone they connected. They saw its token and secret.
-          items:
-            type: object
-            required: [id, name, business]
-            additionalProperties: false
-            properties:
-              id: { type: string }
-              name: { type: string }
-              business: { type: string, description: Its id. }
+          items: { $ref: "#/components/schemas/PhoneOf" }
+    PhoneOf:
+      type: object
+      required: [id, name, business]
+      additionalProperties: false
+      properties:
+        id: { type: string, description: Of the number. }
+        name: { type: string }
+        business: { type: string, description: Its id. }
     Invite:
       type: object
       required: [id, name, role, businesses, ends_at]
@@ -1505,7 +1511,7 @@ components:
         last_at: { type: string, format: date-time, description: "When the last of them was, if there were several." }
     Business:
       type: object
-      required: [id, name, color, logo, numbers]
+      required: [id, name, color, logo, numbers, manage]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1515,6 +1521,7 @@ components:
         numbers: { type: integer, description: How many of them you see. }
         received: { type: integer, description: "What came in to M-PESA today, in cents. Left out if you do not see totals, and so is till." }
         till: { type: integer, description: "What came in to tills today, in cents." }
+        manage: { type: boolean, description: "Whether you can change its name and look, and add numbers." }
     NumberName:
       type: object
       required: [id, name]

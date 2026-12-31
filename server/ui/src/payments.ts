@@ -78,7 +78,15 @@ export function useLive(business: string) {
     let stream: EventSource
     let soon: ReturnType<typeof setTimeout> | undefined
     let again: ReturnType<typeof setTimeout> | undefined
-    const refresh = () => void queries.invalidateQueries({ queryKey: all(business) })
+    // It also hears when what you can see was changed.
+    const you = () => {
+      void queries.invalidateQueries(session)
+      void queries.invalidateQueries(businesses)
+    }
+    const refresh = () => {
+      void queries.invalidateQueries({ queryKey: all(business) })
+      you()
+    }
     const open = () => {
       stream = new EventSource(address("/api/businesses/{business}/live", { in: { business } }))
       stream.addEventListener("changed", refresh)
@@ -91,7 +99,7 @@ export function useLive(business: string) {
       stream.onerror = () => {
         soon ??= setTimeout(() => setConnected(false), 3000) // a short break is not worth a word
         if (stream.readyState !== EventSource.CLOSED) return // the browser tries again by itself
-        void queries.invalidateQueries(session) // it was refused: perhaps signed out
+        you() // it was refused: perhaps signed out
         again = setTimeout(open, 5000)
       }
     }

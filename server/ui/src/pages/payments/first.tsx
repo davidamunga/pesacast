@@ -10,7 +10,7 @@ import { kind, money, time, who } from "../../format"
 import { numbers as numbersOf } from "../../payments"
 
 /** From a new business to its first payment. */
-export function First({ business, numbers, payment }: { business: Business; numbers: TillNumber[]; payment?: Payment }) {
+export function First({ business, numbers, payment, connects, lately }: { business: Business; numbers: TillNumber[]; payment?: Payment; /** Whether they can add a number and connect its phone. */ connects: boolean; /** Whether they see only the last days. */ lately: boolean }) {
   // A command on the server can also add a number, and the server cannot tell us about that.
   useQuery({ ...numbersOf(business.id), refetchInterval: payment ? false : 5000 })
   if (payment) {
@@ -39,6 +39,9 @@ export function First({ business, numbers, payment }: { business: Business; numb
       </>
     )
   }
+  if (lately || (!connects && !numbers.some((n) => n.heard_at))) {
+    return <Step title={lately ? "No payments in the last 7 days" : "No payments yet"} text="New ones show here as they arrive." rings />
+  }
   const heard = numbers.find((n) => n.heard_at)
   if (heard) {
     return (
@@ -60,6 +63,7 @@ export function First({ business, numbers, payment }: { business: Business; numb
       </Step>
     )
   }
+  if (!business.manage) return <Step title="No payments yet" text="Ask an owner to add a number." />
   return (
     <Step title="Connect a number" text="Payments show here once the phone that gets the M-PESA messages is connected.">
       <ButtonLink look="main">

@@ -16,6 +16,9 @@ export type Webhook = components["schemas"]["Webhook"]
 export type Key = components["schemas"]["Key"]
 export type Delivery = components["schemas"]["Delivery"]
 export type Connection = components["schemas"]["Connection"]
+export type Staff = components["schemas"]["Staff"]
+export type Share = components["schemas"]["Share"]
+export type MadeLink = components["responses"]["Link"]["content"]["application/json"]
 
 /** An answer that says no, with words that can be shown. */
 export class Refusal extends Error {

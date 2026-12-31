@@ -6,11 +6,14 @@ import { Rings } from "../../components/icons"
 import { Values } from "../../components/once"
 import { ButtonLink } from "../../components/ui/button"
 import { oneNumber, useLive } from "../../payments"
+import { isOwner } from "../../roles"
+import { session } from "../../session"
 
 /** What to enter on the phone. It is only in this page's memory: the server cannot show it again. */
 export function Connect({ business, name, to }: { business: string; name: string; to: Connection }) {
   useLive(business)
   const number = useQuery(oneNumber(business, to.number))
+  const you = useQuery(session).data?.person
   const connected = number.data?.waiting === false
   const address = (to.address || window.location.origin) + to.path
 
@@ -53,7 +56,7 @@ export function Connect({ business, name, to }: { business: string; name: string
       </Panel>
       {!address.startsWith("https://") && (
         <p className="rounded-xl bg-warn-tint px-4 py-3 text-warn">
-          Phones only accept an address that starts with https://. Add your server’s public address in <Link to="/settings/address" className="font-medium underline underline-offset-2">Settings</Link>, then start this again.
+          Phones only accept an address that starts with https://. {you && isOwner(you) ? <>Add your server’s public address in <Link to="/settings/address" className="font-medium underline underline-offset-2">Settings</Link>, then start this again.</> : "Ask an owner to add your server’s public address in Settings, then start this again."}
         </p>
       )}
       <p className="px-1 text-[13px] text-muted">These are shown only now. Keep them private: anyone who has them can make false payments show up here.</p>

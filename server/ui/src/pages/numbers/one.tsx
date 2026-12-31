@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useLocation, useParams } from "@tanstack/react-router"
 import type { ReactNode } from "react"
-import { Refusal, type Business } from "../../api"
+import { Refusal, type Business, type Person } from "../../api"
 import type { components } from "../../api.gen"
 import { Fact, Heading, Line, Lines, Panel, Part, Up } from "../../components/frame"
 import { Bin, Pencil, Phone } from "../../components/icons"
@@ -9,6 +9,7 @@ import { Title } from "../../components/page"
 import { ButtonLink } from "../../components/ui/button"
 import { dayName, lastContact, money, time } from "../../format"
 import { oneNumber, useLive } from "../../payments"
+import { isOwner, runsNumbers } from "../../roles"
 import { Trouble } from "../states"
 
 export type Details = components["schemas"]["NumberDetails"]
@@ -46,7 +47,8 @@ export function ForNumber({ business, children }: { business: string; children: 
   )
 }
 
-export function OneNumber({ business: { id: business } }: { business: Business }) {
+export function OneNumber({ person, business: { id: business } }: { person: Person; business: Business }) {
+  const mayChange = runsNumbers(person)
   useLive(business)
   return (
     <ForNumber business={business}>
@@ -60,9 +62,11 @@ export function OneNumber({ business: { id: business } }: { business: Business }
                 title={n.heard_at ? "The new phone is not connected yet" : "Its phone is not connected yet"}
                 text={n.heard_at ? "The old one works until it is." : "Payments will show once it is."}
               >
-                <ButtonLink look="main" size="small">
-                  <Link to="/b/$business/numbers/$number/phone" params={at}>Connect</Link>
-                </ButtonLink>
+                {mayChange && (
+                  <ButtonLink look="main" size="small">
+                    <Link to="/b/$business/numbers/$number/phone" params={at}>Connect</Link>
+                  </ButtonLink>
+                )}
               </Line>
             </Panel>
           )}
@@ -84,7 +88,7 @@ export function OneNumber({ business: { id: business } }: { business: Business }
             </Panel>
             {n.heard_at && <p className="px-1 text-[13px] text-muted">The phone makes contact when a payment arrives, so a quiet number isn’t always a problem.</p>}
           </Part>
-          <Part title="Manage">
+          {mayChange && <Part title="Manage">
             <Lines>
               <li>
                 <Line icon={<Pencil />} title="Name and number" text={`${n.name}, ${n.phone}`}>
@@ -102,15 +106,17 @@ export function OneNumber({ business: { id: business } }: { business: Business }
                   </Line>
                 </li>
               )}
-              <li>
-                <Line icon={<Bin />} title="Remove" text="Past payments stay">
-                  <ButtonLink size="small" look="dangerPlain">
-                    <Link to="/b/$business/numbers/$number/remove" params={at}>Remove</Link>
-                  </ButtonLink>
-                </Line>
-              </li>
+              {isOwner(person) && (
+                <li>
+                  <Line icon={<Bin />} title="Remove" text="Past payments stay">
+                    <ButtonLink size="small" look="dangerPlain">
+                      <Link to="/b/$business/numbers/$number/remove" params={at}>Remove</Link>
+                    </ButtonLink>
+                  </Line>
+                </li>
+              )}
             </Lines>
-          </Part>
+          </Part>}
         </>
       )}
     </ForNumber>

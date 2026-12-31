@@ -4,6 +4,7 @@ import type { Business, Person } from "../api"
 import { address } from "../api"
 import { useAccent } from "../color"
 import logo from "../logo.png"
+import { isOwner, seesFigures } from "../roles"
 import { Back, Check, Gear, Money, Phone, Plug, Warning } from "./icons"
 import { Title } from "./page"
 import { Picker } from "./ui/picker"
@@ -27,13 +28,17 @@ export function Frame({ person, business, all, children }: { person: Person; bus
             {business ? (
               <div className="min-w-0 leading-snug">
                 <p className="text-[13px] text-muted">PesaCast</p>
-                <Picker
-                  label="Business"
-                  look="title"
-                  items={[...all.map((b) => ({ value: b.id, label: b.name })), { value: everything, label: "All businesses" }]}
-                  value={business.id}
-                  onPick={(id) => void (id === everything ? go({ to: "/businesses" }) : go({ to: "/b/$business", params: { business: id } }))}
-                />
+                {all.length > 1 || business.manage ? (
+                  <Picker
+                    label="Business"
+                    look="title"
+                    items={[...all.map((b) => ({ value: b.id, label: b.name })), { value: everything, label: "All businesses" }]}
+                    value={business.id}
+                    onPick={(id) => void (id === everything ? go({ to: "/businesses" }) : go({ to: "/b/$business", params: { business: id } }))}
+                  />
+                ) : (
+                  <Link to="/b/$business" params={{ business: business.id }} className="block truncate rounded-md font-semibold">{business.name}</Link>
+                )}
               </div>
             ) : (
               <p className="text-base font-semibold">PesaCast</p>
@@ -45,7 +50,8 @@ export function Frame({ person, business, all, children }: { person: Person; bus
             <Initials name={person.name} />
           </Link>
         </div>
-        {business && <Menu business={business.id} owner={person.role === "owner"} />}
+        {/* Without the figures there is only the page of payments. */}
+        {business && seesFigures(person) && <Menu business={business.id} owner={isOwner(person)} />}
       </header>
       {children}
     </div>
@@ -123,9 +129,10 @@ export function Up({ children }: { children: ReactElement<{ className?: string; 
 }
 
 /** The top of a page, with what you can do there. */
-export function Heading({ title, text, children }: { title: string; text?: ReactNode; children?: ReactNode }) {
+/** What goes with it is on the right. On a phone that is below, or still on the right if it is `beside`. */
+export function Heading({ title, text, beside, children }: { title: string; text?: ReactNode; beside?: boolean; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-1">
+    <div className={`flex items-center justify-between gap-x-4 gap-y-3 px-1 ${beside ? "*:last:flex-none" : "flex-wrap"}`}>
       <div className="grid min-w-0 gap-1 wrap-anywhere">
         <Title key={title}>{title}</Title>
         {text && <p className="text-muted">{text}</p>}
@@ -135,11 +142,11 @@ export function Heading({ title, text, children }: { title: string; text?: React
   )
 }
 
-/** One thing in a card: a picture, two lines, and what goes with it on the right, or below if it is `wide` and does not fit. */
-export function Line({ icon, warn, wide, title, text, children }: { icon: ReactNode; warn?: boolean; wide?: boolean; title: ReactNode; text?: ReactNode; children?: ReactNode }) {
+/** One thing in a card: a picture, two lines, and what goes with it on the right, or below if it is `wide` and does not fit. Instead of an icon it can have the `initials` of someone. */
+export function Line({ icon, initials, warn, wide, title, text, children }: { icon?: ReactNode; initials?: string; warn?: boolean; wide?: boolean; title: ReactNode; text?: ReactNode; children?: ReactNode }) {
   return (
     <div className={`flex min-h-[68px] items-center gap-x-3.5 gap-y-1 px-4 py-3 ${wide ? "flex-wrap" : ""}`}>
-      <span className={`grid size-10 flex-none place-items-center rounded-xl ${warn ? "bg-warn-tint text-warn" : "bg-fill text-ink"}`}>{icon}</span>
+      {initials === undefined ? <span className={`grid size-10 flex-none place-items-center rounded-xl ${warn ? "bg-warn-tint text-warn" : "bg-fill text-ink"}`}>{icon}</span> : <Initials name={initials} />}
       <div className={`flex-1 ${wide ? "min-w-36" : "min-w-0"}`}>
         <p className="font-medium wrap-anywhere">{title}</p>
         {text && <p className="text-[13px] text-muted wrap-anywhere">{text}</p>}

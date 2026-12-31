@@ -282,8 +282,8 @@ func (s *Store) People(ctx context.Context, now time.Time) ([]Staff, error) {
 		err = r.Scan(&p.ID, &p.Name, &p.Email, &p.Role, &used)
 		p.Used = instant(used)
 		return p, err
-	}, `SELECT id, name, email, role, (SELECT MAX(last_used_at) FROM sessions WHERE person_id = people.id AND created_at > ? AND last_used_at > ?)
-		FROM people ORDER BY created_at, id`, now.Add(-SessionLasts).UnixMilli(), now.Add(-sessionUnused).UnixMilli())
+	}, `SELECT id, name, email, role, (SELECT MAX(s.last_used_at) FROM sessions s WHERE s.person_id = people.id AND `+liveSession+`)
+		FROM people ORDER BY created_at, id`, liveAt(now)...)
 	if err != nil {
 		return nil, err
 	}
@@ -322,20 +322,43 @@ func (s *Store) People(ctx context.Context, now time.Time) ([]Staff, error) {
 			p.Shares = append(p.Shares, v.Share)
 		}
 	}
-	type phone struct {
-		person string
-		Phone
-	}
-	phones, err := list(ctx, s, func(r scanner) (v phone, err error) {
-		return v, r.Scan(&v.person, &v.Business, &v.NumberID, &v.Name)
-	}, `SELECT DISTINCT s.added_by, n.business_id, n.id, n.name FROM senders s JOIN numbers n ON n.id = s.number_id
-		WHERE s.revoked_at IS NULL AND n.removed_at IS NULL AND s.added_by <> '' ORDER BY n.name, n.id`)
+	phones, err := s.phonesAdded(ctx)
 	for _, v := range phones {
 		if p := of[v.person]; p != nil {
 			p.Phones = append(p.Phones, v.Phone)
 		}
 	}
 	return all, err
+}
+
+type addedPhone struct {
+	person string
+	Phone
+}
+
+// phonesAdded lists the phones that still send, with who connected each. The person can be gone.
+func (s *Store) phonesAdded(ctx context.Context) ([]addedPhone, error) {
+	return list(ctx, s, func(r scanner) (v addedPhone, err error) {
+		return v, r.Scan(&v.person, &v.Business, &v.NumberID, &v.Name)
+	}, `SELECT DISTINCT s.added_by, n.business_id, n.id, n.name FROM senders s JOIN numbers n ON n.id = s.number_id
+		WHERE s.revoked_at IS NULL AND n.removed_at IS NULL AND s.added_by <> '' ORDER BY n.name, n.id`)
+}
+
+// PhonesOfRemoved lists phones to connect again: someone who was removed saw the token of each. One
+// leaves the list when its number is connected again, or removed.
+func (s *Store) PhonesOfRemoved(ctx context.Context) ([]Phone, error) {
+	phones, err := s.phonesAdded(ctx)
+	if err != nil {
+		return nil, err
+	}
+	people, err := texts(ctx, s.db, `SELECT id FROM people`)
+	var out []Phone
+	for _, v := range phones {
+		if !slices.Contains(people, v.person) && !slices.Contains(out, v.Phone) {
+			out = append(out, v.Phone)
+		}
+	}
+	return out, err
 }
 
 func (t tx) sharesOf(personID string) ([]Share, error) {

@@ -1,19 +1,20 @@
 import { Link } from "@tanstack/react-router"
 import { useId, useRef, useState } from "react"
-import { ask, type Business } from "../api"
+import { ask, type Business, type Person } from "../api"
 import { accentStyle, colors } from "../color"
 import { Act } from "../components/act"
 import { Heading, Logo, Panel, Part, Up } from "../components/frame"
 import { Button } from "../components/ui/button"
 import { smallPicture } from "../picture"
+import { isOwner } from "../roles"
 import { businesses, queries } from "../session"
 
 /** The logo and color of a business. */
-export function Look({ business }: { business: Business }) {
+export function Look({ person, business }: { person: Person; business: Business }) {
   return (
     <main className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <Up>
-        <Link to="/settings">Settings</Link>
+        {isOwner(person) ? <Link to="/settings">Settings</Link> : <Link to="/businesses">Businesses</Link>}
       </Up>
       <Heading title={`Logo and color of ${business.name}`} text="Everyone who opens this business sees them." />
       <Picture business={business} />

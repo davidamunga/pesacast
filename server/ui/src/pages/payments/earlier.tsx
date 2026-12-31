@@ -25,7 +25,7 @@ const directions = [
 const link = "inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md font-medium text-accent hover:underline"
 
 /** Everything but the latest, newest first, with a heading for each day. */
-export function Earlier({ business, latest, numbers, several, both }: { business: string; latest?: Payment; numbers: components["schemas"]["Number"][]; several: boolean; both: boolean }) {
+export function Earlier({ business, latest, numbers, several, both, figures }: { business: string; latest?: Payment; numbers: components["schemas"]["Number"][]; several: boolean; both: boolean; figures: boolean }) {
   const { show, account, number } = useSearch({ from: "/b/$business" })
   const filter: Filter = { ...(show && { show }), ...(account && { account }), ...(number && { number }) }
   const go = useNavigate({ from: "/b/$business" })
@@ -46,7 +46,7 @@ export function Earlier({ business, latest, numbers, several, both }: { business
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3.5 pr-4 pl-5">
         <h2 className="text-xl leading-[1.3] font-semibold tracking-[-0.02em]">{heading}</h2>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Segments label="Show" items={directions} value={show ?? "all"} onPick={(v) => pick({ show: v === "all" ? undefined : v })} />
+          {figures && <Segments label="Show" items={directions} value={show ?? "all"} onPick={(v) => pick({ show: v === "all" ? undefined : v })} />}
           {several && (
             <Picker label="Number" items={[{ value: "", label: "All numbers" }, ...numbers.map((n) => ({ value: n.id, label: n.name }))]} value={number ?? ""} onPick={(v) => pick({ number: v || undefined })} />
           )}
@@ -71,7 +71,7 @@ export function Earlier({ business, latest, numbers, several, both }: { business
             {found.isFetchingNextPage ? "Loading…" : found.isFetchNextPageError ? "Try again" : "Show more"}
           </button>
         )}
-        <div className="ml-auto flex flex-wrap gap-x-5">
+        {figures && <div className="ml-auto flex flex-wrap gap-x-5">
           <a href={file(business, filter, "today")} download className={link}>
             <Save />
             Export today
@@ -79,7 +79,7 @@ export function Earlier({ business, latest, numbers, several, both }: { business
           <a href={file(business, filter)} download className={link}>
             Export all
           </a>
-        </div>
+        </div>}
       </div>
     </Panel>
   )

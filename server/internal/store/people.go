@@ -32,6 +32,7 @@ const (
 	// A session ends after this long unused, and this long in any case.
 	sessionUnused = 30 * 24 * time.Hour
 	SessionLasts  = 90 * 24 * time.Hour
+	SharedLasts   = 12 * time.Hour // on a shared device
 )
 
 var (
@@ -203,7 +204,7 @@ func (s *Store) Owners(ctx context.Context) ([]Person, error) {
 
 // StartSession signs a person in. passwordHash is the one their password was checked against: if it
 // was changed in the meantime, the answer is ErrNotFound.
-func (s *Store) StartSession(ctx context.Context, personID, passwordHash, device string, now time.Time) (session string, err error) {
+func (s *Store) StartSession(ctx context.Context, personID, passwordHash, device string, shared bool, now time.Time) (session string, err error) {
 	err = s.write(ctx, func(t tx) error {
 		p := Person{ID: personID}
 		if err := t.queryRow(`SELECT name FROM people WHERE id = ? AND password_hash = ?`, personID, passwordHash).Scan(&p.Name); err != nil {
@@ -213,8 +214,10 @@ func (s *Store) StartSession(ctx context.Context, personID, passwordHash, device
 		if err := t.noteNamed(didSignIn, "", p.ID, p.Name, device); err != nil {
 			return err
 		}
-		session, err = t.addSession(personID, device, now)
-		return err
+		if session, err = t.addSession(personID, device, now); err != nil || !shared {
+			return err
+		}
+		return t.exec(`UPDATE sessions SET ends_at = ? WHERE token_hash = ?`, now.Add(SharedLasts).UnixMilli(), hash(session))
 	})
 	if err != nil {
 		return "", err
@@ -241,8 +244,8 @@ func (t tx) addSession(personID, device string, now time.Time) (string, error) {
 func (s *Store) PersonBySession(ctx context.Context, session string, now time.Time) (p Person, err error) {
 	var used int64
 	err = s.queryRow(ctx, `SELECT p.id, p.name, p.email, p.role, s.last_used_at FROM sessions s JOIN people p ON p.id = s.person_id
-		WHERE s.token_hash = ? AND s.created_at > ? AND s.last_used_at > ?`,
-		hash(session), now.Add(-SessionLasts).UnixMilli(), now.Add(-sessionUnused).UnixMilli()).
+		WHERE s.token_hash = ? AND `+liveSession,
+		append([]any{hash(session)}, liveAt(now)...)...).
 		Scan(&p.ID, &p.Name, &p.Email, &p.Role, &used)
 	if err != nil {
 		return Person{}, notFound(err)
@@ -280,7 +283,12 @@ type Session struct {
 	This   bool      // the one that asks
 }
 
-const liveSessions = `person_id = ? AND created_at > ? AND last_used_at > ?`
+// liveSession is about a session s that still works. liveAt gives its values.
+const liveSession = `s.created_at > ? AND s.last_used_at > ? AND (s.ends_at IS NULL OR s.ends_at > ?)`
+
+func liveAt(now time.Time) []any {
+	return []any{now.Add(-SessionLasts).UnixMilli(), now.Add(-sessionUnused).UnixMilli(), now.UnixMilli()}
+}
 
 // Sessions lists where a person is signed in: this browser, then the last used first.
 func (s *Store) Sessions(ctx context.Context, personID, session string, now time.Time) ([]Session, error) {
@@ -289,8 +297,8 @@ func (s *Store) Sessions(ctx context.Context, personID, session string, now time
 		err = r.Scan(&v.ID, &v.Device, &used, &v.This)
 		v.Used = time.UnixMilli(used).UTC()
 		return v, err
-	}, `SELECT id, device, last_used_at, token_hash = ? AS this FROM sessions WHERE `+liveSessions+` ORDER BY this DESC, last_used_at DESC, id`,
-		hash(session), personID, now.Add(-SessionLasts).UnixMilli(), now.Add(-sessionUnused).UnixMilli())
+	}, `SELECT id, device, last_used_at, token_hash = ? AS this FROM sessions s WHERE person_id = ? AND `+liveSession+` ORDER BY this DESC, last_used_at DESC, id`,
+		append([]any{hash(session), personID}, liveAt(now)...)...)
 }
 
 // EndSessionByID signs a person out of one browser. Doing it twice is fine.
@@ -395,8 +403,7 @@ func (s *Store) DeleteEnded(ctx context.Context, now time.Time) error {
 		if err := t.exec(`DELETE FROM invites WHERE ends_at <= ?`, now.UnixMilli()); err != nil {
 			return err
 		}
-		return t.exec(`DELETE FROM sessions WHERE created_at <= ? OR last_used_at <= ?`,
-			now.Add(-SessionLasts).UnixMilli(), now.Add(-sessionUnused).UnixMilli())
+		return t.exec(`DELETE FROM sessions WHERE created_at <= ? OR last_used_at <= ? OR ends_at <= ?`, liveAt(now)...)
 	})
 }
 

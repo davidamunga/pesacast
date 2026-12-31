@@ -531,6 +531,7 @@ var serverWide = map[string]string{
 	"Join":                "gives what the invite says",
 	"People":              "for the server's owner",
 	"ChangePerson":        "checks each business itself",
+	"PhonesOfRemoved":     "for the server's owner",
 	"RemovePerson":        "a person is not part of a business",
 	"SignOutPerson":       "a person is not part of a business",
 	"IsSetUp":             "about the server",
