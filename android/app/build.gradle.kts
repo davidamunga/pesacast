@@ -75,3 +75,10 @@ dependencies {
 
     testImplementation(libs.junit)
 }
+
+// Some tests read these files. Gradle must know, or it repeats an earlier result after one of them changed.
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree("../../docs") { include("*.json") }, fileTree("src/main"))
+        .withPropertyName("filesReadByTests")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
