@@ -129,13 +129,14 @@
             android:foregroundServiceType="connectedDevice"
             android:exported="false" />
 
-        <!-- Boot receiver — restarts MirrorService after device reboot -->
+        <!-- Boot receiver — restarts MirrorService after a reboot, and after an update, which stops the app -->
         <receiver
             android:name=".service.BootReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 

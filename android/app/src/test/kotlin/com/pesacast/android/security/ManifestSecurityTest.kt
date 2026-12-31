@@ -1,5 +1,6 @@
 package com.pesacast.android.security
 
+import com.pesacast.android.service.BootReceiver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -89,6 +90,15 @@ class ManifestSecurityTest {
         assertEquals(setOf(".ui.MainActivity", ".setup.ProvisionActivity"), exported)
         val boot = elements("receiver").single { attr(it, "name") == ".service.BootReceiver" }
         assertEquals("false", attr(boot, "exported"))
+    }
+
+    @Test
+    fun `the service starts again after a reboot and after an update`() {
+        val boot = elements("receiver").single { attr(it, "name") == ".service.BootReceiver" }
+        val actions = boot.getElementsByTagName("action")
+        val named = (0 until actions.length).map { attr(actions.item(it) as Element, "name") }.toSet()
+        assertEquals(BootReceiver.ACTIONS, named)
+        assertTrue("an update stops the app", "android.intent.action.MY_PACKAGE_REPLACED" in named)
     }
 
     @Test
