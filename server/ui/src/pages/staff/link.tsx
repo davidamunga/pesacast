@@ -2,9 +2,32 @@ import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import type { MadeLink } from "../../api"
 import { CopyButton } from "../../components/copy"
-import { Fact, Heading, Panel, Warn } from "../../components/frame"
+import { Fact, Heading, Panel, Part, Warn } from "../../components/frame"
+import { Check } from "../../components/icons"
+import { Once } from "../../components/once"
 import { Button, ButtonLink } from "../../components/ui/button"
-import { firstName, until } from "../../format"
+import { firstName, inSentence, until } from "../../format"
+import { whyNoEmail } from "../messages/words"
+
+/** After an invite went out by email. The link is there too, because an email can get lost. */
+export function Emailed({ to, email, link, gives }: { to: string; email: string; link: MadeLink; gives: string }) {
+  return (
+    <>
+      <p role="status" className="flex items-center gap-2.5 rounded-xl bg-tint px-4 py-3 font-medium text-green wrap-anywhere">
+        <Check />
+        Invite sent to {email.trim()}.
+      </p>
+      <Heading title={`${firstName(to)}’s invite`} text={`${gives}. It works once, until ${inSentence(until(link.ends_at))}.`} />
+      <Part title="If it doesn’t arrive">
+        <Once values={[["Link", link.address + link.path]]} />
+        <p className="px-1 text-[13px] text-muted">Ask {firstName(to)} to check spam first. You can also send this link yourself. It’s shown only now.</p>
+      </Part>
+      <div className="flex *:w-auto *:min-w-24">
+        <ButtonLink look="main"><Link to="/settings/staff">Done</Link></ButtonLink>
+      </div>
+    </>
+  )
+}
 
 /** A link to pass on by hand. It is only in this page's memory: the server cannot show it again. */
 export function PassOn({ to, link, gives }: { to: string; link: MadeLink; gives: string }) {
@@ -12,6 +35,7 @@ export function PassOn({ to, link, gives }: { to: string; link: MadeLink; gives:
   const [problem, setProblem] = useState("")
   return (
     <>
+      {link.emailed && <Warn>The email was not sent. {whyNoEmail(link.emailed).message} The invite works, so you can send the link yourself.</Warn>}
       <Heading title={`Send this link to ${firstName(to)}`} text="Use a chat only the two of you can read, like WhatsApp." />
       <Panel>
         <div className="px-5 py-3">

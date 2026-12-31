@@ -16,6 +16,8 @@ export const isRecoveryCode = (code = "") => code.replace(/[\s-]/g, "").length >
 
 export const settings = queryOptions({ queryKey: ["settings"], queryFn: () => ask("get", "/api/settings") })
 
+export const messages = queryOptions({ queryKey: ["messages"], queryFn: () => ask("get", "/api/settings/messages") })
+
 export const people = queryOptions({ queryKey: ["people"], queryFn: () => ask("get", "/api/people") })
 
 export const queries = new QueryClient({

@@ -3,6 +3,7 @@ import { Check, Choose } from "../icons"
 
 const looks = {
   box: "max-w-full min-h-11 rounded-[10px] bg-card px-3 text-sm font-medium shadow-[0_0_0_1px_var(--ring)] hover:bg-fill",
+  field: "w-full min-h-[46px] justify-between rounded-[10px] border border-edge bg-card pr-3 pl-3.5 text-base",
   // As tall for a finger as the rest, without moving what is above it.
   title: "relative after:absolute after:-inset-y-[11px] after:inset-x-0 max-w-[calc(100%+0.75rem)] -mx-1.5 rounded-md px-1.5 text-base leading-snug font-semibold hover:bg-fill",
 }
@@ -30,5 +31,16 @@ export function Picker({ label, look = "box", items, value, onPick }: { label: s
         ))}
       </SelectContent>
     </Select>
+  )
+}
+
+/** The same in a form, with its name above it. */
+export function PickField({ label, hint, ...picker }: Omit<Parameters<typeof Picker>[0], "look"> & { hint?: string }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
+      <p aria-hidden className="text-sm font-medium">{label}</p>
+      <Picker {...picker} label={label} look="field" />
+      {hint && <p className="text-[13px] text-muted">{hint}</p>}
+    </div>
   )
 }

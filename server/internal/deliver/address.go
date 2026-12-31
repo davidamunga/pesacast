@@ -72,8 +72,10 @@ func CheckURL(address string, allowPrivate bool) error {
 	return nil
 }
 
-func newClient(allowPrivate, plain bool) *http.Client {
-	dialer := &net.Dialer{
+// Dialer connects only to addresses that may be used, and checks that after looking up the name. With
+// plain, what is sent can be read on the way, so it goes only to private addresses.
+func Dialer(allowPrivate, plain bool) *net.Dialer {
+	return &net.Dialer{
 		Timeout: tryWithin,
 		ControlContext: func(_ context.Context, _, address string, _ syscall.RawConn) error {
 			to, err := netip.ParseAddrPort(address)
@@ -83,10 +85,14 @@ func newClient(allowPrivate, plain bool) *http.Client {
 			return nil
 		},
 	}
+}
+
+// Client is for requests to an address that someone typed. Check it with CheckURL first.
+func Client(allowPrivate, plain bool) *http.Client {
 	return &http.Client{
 		Timeout: tryWithin,
 		// No Proxy: it would connect for us, and skip the check above.
-		Transport: &http.Transport{DialContext: dialer.DialContext, ForceAttemptHTTP2: true, MaxIdleConnsPerHost: 1, IdleConnTimeout: time.Minute, MaxResponseHeaderBytes: 64 << 10},
+		Transport: &http.Transport{DialContext: Dialer(allowPrivate, plain).DialContext, ForceAttemptHTTP2: true, MaxIdleConnsPerHost: 1, IdleConnTimeout: time.Minute, MaxResponseHeaderBytes: 64 << 10},
 		// A payment must not end up somewhere the owner did not enter.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}

@@ -58,7 +58,7 @@ Phones keep their payments while the server is off. If an update changes the dat
 
 ## Let other people in
 
-Open **Settings**, then **Staff**, and press **Invite**. Choose a role, and which businesses and numbers they see. You get a link to send them, which works once and ends after 24 hours. They choose their own password.
+Open **Settings**, then **Staff**, and press **Invite**. Choose a role, and which businesses and numbers they see. You get a link to send them, which works once and ends after 24 hours. They choose their own password. If you [set up email](#send-email-and-sms), PesaCast can email the link.
 
 | Role | What they can do |
 |---|---|
@@ -70,6 +70,32 @@ Open **Settings**, then **Staff**, and press **Invite**. Choose a role, and whic
 Changes count at once. If you **remove** someone who connected a phone, they still know its secret details. **Staff** lists those phones until you connect each one again.
 
 On a computer or phone that several people use, tick **This is a shared device** when you sign in. It signs you out after 12 hours. An owner can choose another time, and how long everyone else stays signed in, in **Settings**, **Staff**, **How long sign-ins last**.
+
+## Send email and SMS
+
+You use your own provider, and it bills you. Open **Settings**, then **Set up** beside **Email** or **SMS**. PesaCast sends a test, and saves the details only if your provider accepts it.
+
+**Email** sends staff invites. Search your provider's help pages for "SMTP". They give a mail server, a port, a username and a password. Some providers want an app password in place of your usual one.
+
+**SMS** sends only tests for now. Nothing else in PesaCast uses it yet. It works with providers that take messages over the web:
+
+1. Find "send SMS" in your provider's guide for developers.
+2. Copy its address, your key, and the example of what to send.
+3. In the example, put `{to}`, `{text}` and `{sender}` where the number, message and sender name go.
+
+```json
+{
+  "phone": "{to}",
+  "message": "{text}",
+  "sender": "{sender}"
+}
+```
+
+If your provider signs you in another way, takes a form, or writes numbers differently, open **More options**. If the test fails, compare **See what your server sent** with the guide.
+
+At most 50 SMS go out in a day, so that a mistake can't use up your credit. Change that under **Daily limit**.
+
+After you put a backup back, both wait until you send a test.
 
 ## Ask for more than a password
 

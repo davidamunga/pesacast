@@ -378,6 +378,7 @@ paths:
                   type: array
                   description: Needed for all but an owner, who sees everything.
                   items: { $ref: "#/components/schemas/ShareForm" }
+                email: { type: string, description: "Where to send the link, if email is set up. The answer has the link either way." }
                 current: { type: string, description: Your current password. }
                 two_step: { $ref: "#/components/schemas/Code" }
       responses:
@@ -783,6 +784,184 @@ paths:
         "401": { $ref: "#/components/responses/Refused" }
         "403": { $ref: "#/components/responses/Refused" }
         "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/messages:
+    get:
+      operationId: messages
+      summary: Who sends email and SMS for this server
+      responses:
+        "200":
+          description: What is set up. A password or key is never in it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Messages" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/email:
+    post:
+      operationId: setEmail
+      summary: Send a test email, and keep the settings if it works
+      description: What was set up before stays on until then. The saved password is used if none is sent and the mail server is the same.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [host, port, security, username, from_name, from, to, current]
+              additionalProperties: false
+              properties:
+                host: { type: string, description: "Like smtp.example.com." }
+                port: { type: integer }
+                security: { enum: [starttls, tls, none], description: "How the connection is encrypted. With none only on a private network, if the server allows that, and never with a password." }
+                username: { type: string, description: Empty if it needs none. }
+                from_name: { type: string, description: The name that people see. }
+                from: { type: string, description: The address that emails come from. }
+                password: { type: string }
+                to: { type: string, description: Who gets the test. }
+                current: { type: string, description: Your password. }
+                two_step: { $ref: "#/components/schemas/Code" }
+      responses:
+        "200":
+          description: How the test went. If it is not ok, nothing was saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tried" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+    delete:
+      operationId: removeEmail
+      summary: Turn off email, and delete its settings
+      responses:
+        "204": { description: Done. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/email/test:
+    post:
+      operationId: testEmail
+      summary: Send a test email to yourself
+      responses:
+        "200":
+          description: How the test went.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tried" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/sms:
+    post:
+      operationId: setSMS
+      summary: Send a test SMS, and keep the settings if it works
+      description: What was set up before stays on until then. The saved key or password is used if none is sent and the address has the same host.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, sign_in, username, key_in, header, header_value, format, body, sender, success_field, success_is, numbers, daily_limit, to, current]
+              additionalProperties: false
+              properties:
+                url: { type: string, description: Where the request goes. }
+                sign_in: { enum: [key, password] }
+                username: { type: string, description: "For password." }
+                key_in: { enum: [header, body], description: "Where a key goes." }
+                header: { type: string, description: "Its name, like Authorization." }
+                header_value: { type: string, description: "With {key} in it, like Bearer {key}." }
+                format: { enum: [json, form] }
+                body: { type: string, description: "JSON with {to} and {text} in it, and {sender} and {key} if the provider wants them there. For a form too." }
+                sender: { type: string, description: "The name that messages come from, for a business without its own." }
+                success_field: { type: string, description: "Which value in the answer says that it was accepted, like status or data.0.code. Empty if any success code will do." }
+                success_is: { type: string, description: "What that value is then. Several with commas between them." }
+                numbers: { enum: [plain, plus, local], description: "254712345678, +254712345678 or 0712345678." }
+                daily_limit: { type: integer, minimum: 0 }
+                key: { type: string }
+                password: { type: string }
+                to: { type: string, description: Who gets the test. The provider charges for it. }
+                current: { type: string, description: Your password. }
+                two_step: { $ref: "#/components/schemas/Code" }
+      responses:
+        "200":
+          description: How the test went. If it is not ok, nothing was saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tried" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+    delete:
+      operationId: removeSMS
+      summary: Turn off SMS, and delete its settings
+      responses:
+        "204": { description: Done. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/sms/test:
+    post:
+      operationId: testSMS
+      summary: Send a test SMS
+      description: The provider charges for it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to]
+              additionalProperties: false
+              properties:
+                to: { type: string }
+                business: { type: string, description: "Whose sender name to use. Left out for the one in the settings." }
+      responses:
+        "200":
+          description: How the test went.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tried" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/settings/sms/limit:
+    post:
+      operationId: changeSMSLimit
+      summary: Say how many SMS may go out in a day
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [daily_limit]
+              additionalProperties: false
+              properties:
+                daily_limit: { type: integer }
+      responses:
+        "204": { description: Done. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
   /api/backups:
     post:
       operationId: makeBackup
@@ -956,6 +1135,29 @@ paths:
                 color: { type: string, description: "Like #007a2c. Empty for PesaCast's own." }
       responses:
         "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/sms-sender:
+    parameters: [{ $ref: "#/components/parameters/business" }]
+    post:
+      operationId: changeSMSSender
+      summary: Change the name that SMS of a business come from
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sender]
+              additionalProperties: false
+              properties:
+                sender: { type: string, description: "Empty for the one in the settings." }
+      responses:
+        "204": { description: Done. }
         "400": { $ref: "#/components/responses/Refused" }
         "401": { $ref: "#/components/responses/Refused" }
         "403": { $ref: "#/components/responses/Refused" }
@@ -1717,6 +1919,7 @@ components:
               address: { type: string, description: "The server's own address, or empty if it does not know it." }
               path: { type: string, description: "What follows the address: /join or /reset, and the code after a #." }
               ends_at: { type: string, format: date-time }
+              emailed: { $ref: "#/components/schemas/Tried", description: "How it went, for an invite with an email." }
     SignedIn:
       description: Signed in. The session is in a cookie that scripts cannot read.
       content:
@@ -1854,6 +2057,15 @@ components:
             - server.second_step_needed
             - server.second_step_optional
             - server.sign_ins_changed
+            - server.email_set_up
+            - server.email_changed
+            - server.email_tested
+            - server.email_off
+            - server.sms_set_up
+            - server.sms_changed
+            - server.sms_tested
+            - server.sms_limit_changed
+            - server.sms_off
             - backup.downloaded
             - person.signed_in
             - person.sign_in_failed
@@ -1882,6 +2094,7 @@ components:
             - business.added
             - business.renamed
             - business.look_changed
+            - business.sms_sender_changed
             - business.payments_exported
             - number.added
             - number.changed
@@ -1907,7 +2120,7 @@ components:
             name: { type: string }
         business: { $ref: "#/components/schemas/NumberName", description: "The business it is about, with the name it has now." }
         item: { type: string, description: "The name of what it was done to, as it was then." }
-        detail: { type: string, description: "A new name or address, or which browser." }
+        detail: { type: string, description: "A new name, address or limit, or which browser." }
         changes:
           type: array
           description: What a new key or webhook can see, or what is different about a number or webhook that was changed.
@@ -2083,6 +2296,74 @@ components:
             days: { type: integer }
             shared_hours: { type: integer, description: On a shared device. }
         passkeys: { type: integer, description: How many people have a passkey that works only at this address. }
+    Messages:
+      type: object
+      required: [senders, private_allowed]
+      additionalProperties: false
+      properties:
+        email: { $ref: "#/components/schemas/EmailSettings" }
+        sms: { $ref: "#/components/schemas/SMSSettings" }
+        senders: { type: array, items: { $ref: "#/components/schemas/SMSSender" } }
+        private_allowed: { type: boolean, description: "Whether an email server or gateway may be on the same network as this server." }
+    EmailSettings:
+      type: object
+      required: [host, port, security, username, from_name, from, tested_at, paused, sent_today]
+      additionalProperties: false
+      properties:
+        host: { type: string, description: "Like smtp.example.com." }
+        port: { type: integer }
+        security: { enum: [starttls, tls, none], description: "How the connection is encrypted. With none only on a private network, if the server allows that, and never with a password." }
+        username: { type: string, description: Empty if it needs none. }
+        from_name: { type: string, description: The name that people see. }
+        from: { type: string, description: The address that emails come from. }
+        tested_at: { type: string, format: date-time }
+        problem: { $ref: "#/components/schemas/SendProblem", description: Of the last test. }
+        status: { type: integer }
+        paused: { type: boolean, description: "After a backup was put back, until a test works. Nothing else is sent." }
+        sent_today: { type: integer }
+    SMSSettings:
+      type: object
+      required: [url, sign_in, username, key_in, header, header_value, format, body, sender, success_field, success_is, numbers, daily_limit, tested_at, paused, sent_today]
+      additionalProperties: false
+      properties:
+        url: { type: string, description: Where the request goes. }
+        sign_in: { enum: [key, password] }
+        username: { type: string, description: "For password." }
+        key_in: { enum: [header, body], description: "Where a key goes." }
+        header: { type: string, description: "Its name, like Authorization." }
+        header_value: { type: string, description: "With {key} in it, like Bearer {key}." }
+        format: { enum: [json, form] }
+        body: { type: string, description: "JSON with {to} and {text} in it, and {sender} and {key} if the provider wants them there. For a form too." }
+        sender: { type: string, description: "The name that messages come from, for a business without its own." }
+        success_field: { type: string, description: "Which value in the answer says that it was accepted, like status or data.0.code. Empty if any success code will do." }
+        success_is: { type: string, description: "What that value is then. Several with commas between them." }
+        numbers: { enum: [plain, plus, local], description: "254712345678, +254712345678 or 0712345678." }
+        daily_limit: { type: integer, minimum: 0 }
+        tested_at: { type: string, format: date-time }
+        problem: { $ref: "#/components/schemas/SendProblem", description: Of the last test. }
+        status: { type: integer }
+        paused: { type: boolean, description: "After a backup was put back, until a test works. Nothing else is sent." }
+        sent_today: { type: integer }
+    SMSSender:
+      type: object
+      required: [id, name, sender]
+      additionalProperties: false
+      properties:
+        id: { type: string, description: Of the business. }
+        name: { type: string }
+        sender: { type: string, description: "Empty for the one in the settings." }
+    Tried:
+      type: object
+      required: [ok]
+      additionalProperties: false
+      properties:
+        ok: { type: boolean, description: "The provider took it. That is not proof that it arrived." }
+        problem: { $ref: "#/components/schemas/SendProblem" }
+        status: { type: integer, description: "The code that the provider answered with, if it did." }
+        request: { type: string, description: "What was sent for an SMS that failed, with the key hidden." }
+    SendProblem:
+      description: Why a message was not sent. After no_receipt it may have been.
+      enum: [settings, message, insecure, sign_in, refused, no_receipt, timeout, name, certificate, not_allowed, unreachable, failed]
     Updates:
       type: object
       required: [automatic, newer, failed]
@@ -2229,7 +2510,7 @@ components:
       properties:
         code:
           enum:
-            [after_too_high, already_set_up, bad_request, busy, code_needed, confirm, failed, fixed, invalid, last_owner, link_ended, no_key, no_passkeys, no_secret,
+            [after_too_high, already_set_up, bad_request, busy, code_needed, confirm, failed, fixed, invalid, last_owner, limit, link_ended, no_key, no_passkeys, no_secret,
              not_allowed, not_found, other_site, passkey_needed, passkey_wrong, set_up_first, signed_out, slow_down, still_needed, wrong_password]
         message: { type: string, description: Can be shown as it is. }
-        field: { enum: [name, role, businesses, email, password, current, two_step, phone, address, url, numbers, account, color, logo, automatic, days], description: What to correct. }
+        field: { enum: [name, role, businesses, email, password, current, two_step, phone, address, url, numbers, account, color, logo, automatic, days, host, port, security, username, from_name, from, to, sign_in, key_in, key, header, header_value, body, sender, success_field, success_is, daily_limit], description: What to correct. }

@@ -13,6 +13,8 @@ import { AddWebhook, EditWebhook, RemoveWebhook, ReplaceSecret } from "./pages/i
 import { OneWebhook } from "./pages/integrations/webhook"
 import { Join } from "./pages/join"
 import { Look } from "./pages/look"
+import { EditEmail, Email, TurnEmailOff } from "./pages/messages/email"
+import { ChangeSender, ChangeSMS, SMS, SMSLimit, TestSMS, TurnSMSOff } from "./pages/messages/sms"
 import { Numbers } from "./pages/numbers"
 import { AddNumber, ConnectPhone, EditNumber, RemoveNumber } from "./pages/numbers/change"
 import { OneNumber } from "./pages/numbers/one"
@@ -140,6 +142,15 @@ const router = createRouter({
     page("/settings/activity", () => <Inside about="you" may={owners}>{() => <Activity />}</Inside>),
     page("/settings/address", () => <Inside about="you" may={owners}>{() => <ChangeAddress />}</Inside>),
     page("/settings/backups/$backup", () => <Inside about="you" may={owners}>{() => <DownloadBackup />}</Inside>),
+    page("/settings/email", () => <Inside about="you" may={owners}>{(h) => <Email person={h.person} />}</Inside>),
+    page("/settings/email/edit", () => <Inside about="you" may={owners}>{(h) => <EditEmail person={h.person} />}</Inside>),
+    page("/settings/email/off", () => <Inside about="you" may={owners}>{() => <TurnEmailOff />}</Inside>),
+    page("/settings/sms", () => <Inside about="you" may={owners}>{() => <SMS />}</Inside>),
+    page("/settings/sms/edit", () => <Inside about="you" may={owners}>{() => <ChangeSMS />}</Inside>),
+    page("/settings/sms/test", () => <Inside about="you" may={owners}>{() => <TestSMS />}</Inside>),
+    page("/settings/sms/limit", () => <Inside about="you" may={owners}>{() => <SMSLimit />}</Inside>),
+    page("/settings/sms/off", () => <Inside about="you" may={owners}>{() => <TurnSMSOff />}</Inside>),
+    page("/settings/sms/sender/$business", () => <Inside about="you" may={owners}>{() => <ChangeSender />}</Inside>),
     page("/settings/staff", () => <Inside about="you" may={owners}>{(h) => <Staff person={h.person} all={h.all} />}</Inside>),
     page("/settings/staff/new", () => <Inside about="you" may={owners}>{(h) => <Invite all={h.all} />}</Inside>),
     page("/settings/staff/how-long", () => <Inside about="you" may={owners}>{() => <HowLong />}</Inside>),

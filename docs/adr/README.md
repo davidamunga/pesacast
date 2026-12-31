@@ -48,3 +48,5 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0044](0044-setup-links.md) | Connect a phone to a server with a link that holds a one-time code | Accepted |
 | [0045](0045-phone-check-ins.md) | Let the phone tell a server that it still works, every 15 minutes | Accepted |
 | [0046](0046-docker-hub-too.md) | Publish the server's image on Docker Hub too | Accepted |
+| [0047](0047-email-and-sms-adapters.md) | Send email and SMS through adapters, with generic ones first | Accepted |
+| [0048](0048-server-email-and-sms-settings.md) | Let owners connect their own email and SMS provider, and email invites | Accepted |
