@@ -1,0 +1,12 @@
+# Actions are pinned to a commit, so that nobody can change what they do under us. This keeps them up to date.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]

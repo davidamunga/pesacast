@@ -1,0 +1,51 @@
+name: Set up Go
+description: >-
+  Installs Go and restores what it compiled before. setup-go's own cache is keyed by go.sum only, so it
+  keeps the first build after a dependency change and is never updated when our code changes.
+
+inputs:
+  cache:
+    description: Which cache to use. Jobs that build differently (such as with -race) need their own.
+    required: true
+  save:
+    description: Whether this job may save the cache. Only runs on main do, so that pull requests do not fill the 10 GB.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: server/go.mod
+        cache: false
+    - id: go
+      shell: bash
+      working-directory: server
+      run: |
+        {
+          echo "build=$(go env GOCACHE)"
+          echo "modules=$(go env GOMODCACHE)"
+          echo "prefix=go-$CACHE-$RUNNER_OS-$RUNNER_ARCH-$(go env GOVERSION)-"
+        } >> "$GITHUB_OUTPUT"
+      env:
+        CACHE: ${{ inputs.cache }}
+    - if: inputs.save == 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ steps.go.outputs.build }}
+          ${{ steps.go.outputs.modules }}
+        key: ${{ steps.go.outputs.prefix }}${{ hashFiles('server/go.sum') }}-${{ hashFiles('server/**/*.go') }}
+        restore-keys: |
+          ${{ steps.go.outputs.prefix }}${{ hashFiles('server/go.sum') }}-
+          ${{ steps.go.outputs.prefix }}
+    - if: inputs.save != 'true' || github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ steps.go.outputs.build }}
+          ${{ steps.go.outputs.modules }}
+        key: ${{ steps.go.outputs.prefix }}${{ hashFiles('server/go.sum') }}-${{ hashFiles('server/**/*.go') }}
+        restore-keys: |
+          ${{ steps.go.outputs.prefix }}${{ hashFiles('server/go.sum') }}-
+          ${{ steps.go.outputs.prefix }}
