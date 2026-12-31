@@ -10,7 +10,7 @@ intro: Makes a server on a computer in the shop reachable from anywhere, without
 - A computer in the shop that is always on, with [Docker](https://docs.docker.com/get-started/get-docker/).
 - A domain name that is [on Cloudflare](https://developers.cloudflare.com/fundamentals/manage-domains/add-site/). The tunnel works on the free plan.
 
-If the shop's internet goes down, phones on mobile data can't reach the server. Each phone keeps up to 500 payments for 7 days, and sends them when it is back.
+If the shop's internet goes down, phones on mobile data can't reach the server. Each phone keeps up to 1,000 payments for 90 days, and sends them when it is back.
 
 ## Make the tunnel
 
@@ -41,7 +41,7 @@ If the shop's internet goes down, phones on mobile data can't reach the server. 
 ## Let the phones through
 
 - Turn **Bot Fight Mode** off for this domain, under **Security**, then **Settings**. It can take phones and your software for bots, and [no rule can make an exception](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/#limitations).
-- Never put Cloudflare Access, another login page or a redirect in front of this name. The phone deletes a payment that is redirected. The server has its own sign-in.
+- Never put Cloudflare Access, another login page or a redirect in front of this name. No payment gets through, and older versions of the app delete them. The server has its own sign-in.
 
 A quick tunnel (`trycloudflare.com`) is only for trying things. Its address changes each time.
 

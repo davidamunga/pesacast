@@ -68,11 +68,13 @@ The [code examples](/docs/webhook#receive-it) for the server's webhook work here
 | You answer | The phone |
 |---|---|
 | `2xx` | Is done with this payment. |
-| `408` `429` `5xx`, or nothing within 10 seconds | Tries again after 5 seconds, then longer each time, up to 15 minutes. |
+| `404` `405` `408` `410` `425` `429` `5xx`, a redirect, or nothing within 10 seconds | Tries again after 5 seconds, then longer each time, up to 15 minutes. Later payments wait. |
 | `401` `403` | Stops, and keeps the payments until someone fixes the settings. |
-| A redirect, or any other `4xx` | **Drops this payment** and shows the error. |
+| Any other `4xx` | **Gives up on this payment** and shows the error. You can send it again on the phone. |
 
-So never answer `400` or `404` for a problem on your side. Answer `500`. The phone keeps up to 500 payments for 7 days.
+So never answer `400` for a problem on your side. Answer `500`. The phone keeps up to 1,000 payments for 90 days, so look at the `time` of a payment: it can arrive late.
+
+Older versions of the app also give up after a redirect or a `404`, and keep 500 payments for 7 days. Update the app on your phones.
 
 ## Try it
 

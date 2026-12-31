@@ -52,6 +52,6 @@ ProxyPass / http://127.0.0.1:8080/ flushpackets=on timeout=3600
 
 **Traefik or another proxy in a container:** connect it to the network `pesacast_default`, and send your address to `http://server:8080`.
 
-**Don't add a redirect or a login page.** The phone deletes a payment that is redirected.
+**Don't add a redirect or a login page.** No payment gets through, and older versions of the app delete them.
 
 Then [open the link](/docs/server#3-open-the-link).
