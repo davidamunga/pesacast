@@ -1,193 +1,167 @@
 name: CI
 
+# Finds out what changed, runs the checks of those parts, and ends in one job, "CI passed".
+# Each part has its own file. See docs/adr/0049-ci-by-part.md.
 on:
   pull_request:
   push:
-    branches:
-      - main
+    branches: [main]
 
+# A new push to a pull request ends its earlier run. On main every run finishes, because only those
+# save the caches that pull requests start from.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # main always runs everything, in case a list below misses a file.
+      android: ${{ github.event_name == 'push' || steps.filter.outputs.android == 'true' }}
+      desktop: ${{ github.event_name == 'push' || steps.filter.outputs.desktop == 'true' }}
+      desktop-rust: ${{ github.event_name == 'push' || steps.filter.outputs.desktop-rust == 'true' }}
+      server: ${{ github.event_name == 'push' || steps.filter.outputs.server == 'true' }}
+      server-docker: ${{ github.event_name == 'push' || steps.filter.outputs.server-docker == 'true' }}
+      site: ${{ github.event_name == 'push' || steps.filter.outputs.site == 'true' }}
+      tools: ${{ github.event_name == 'push' || steps.filter.outputs.tools == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          # List what a part's checks read, also outside its own folder.
+          filters: |
+            ci: &ci
+              - .github/workflows/ci.yml
+              - .github/actions/**
+            node: &node
+              - .node-version
+              - package.json
+              - pnpm-lock.yaml
+              - pnpm-workspace.yaml
+            android:
+              - *ci
+              - .github/workflows/ci-android.yml
+              - android/**
+              - docs/*.json
+            desktop:
+              - *ci
+              - *node
+              - .github/workflows/ci-desktop.yml
+              - desktop/!(src-tauri)/**
+              - desktop/*
+              - docs/*.json
+              - android/app/src/main/kotlin/com/pesacast/android/model/**
+            desktop-rust:
+              - *ci
+              - .github/workflows/ci-desktop.yml
+              - desktop/src-tauri/**
+            server:
+              - *ci
+              - *node
+              - .github/workflows/ci-server.yml
+              - server/**
+              - docs/*.json
+              - docs/openapi/**
+            server-docker:
+              - *ci
+              - *node
+              - .github/workflows/ci-server.yml
+              - server/**
+              - docs/server/**
+              - site/src/content/docs/**
+            site:
+              - *ci
+              - *node
+              - .github/workflows/ci-site.yml
+              - site/**
+              - docs/*.json
+              - docs/openapi/**
+              - docs/server/**
+              - desktop/package.json
+              - server/deploy/**
+            tools:
+              - .github/**
+              - scripts/**
+              - examples/**
+
   commits:
     name: Commit messages
-    if: github.event_name == 'pull_request'
+    # Dependabot's messages have lines that are longer than ours may be.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Lint commits in PR
-        run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
-      - name: Lint PR title
+      - uses: ./.github/actions/setup-node
+      - name: Check the commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --from "$BASE" --to "$HEAD" --verbose
+      - name: Check the title of the pull request
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: echo "$PR_TITLE" | pnpm exec commitlint --verbose
 
-  scripts:
-    name: Scripts (tests)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash scripts/test-setup-phone.sh
-  desktop-frontend:
-    name: Desktop (lint + types)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint:desktop
-      - run: pnpm --filter pesacast test
+  android:
+    name: Android
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    uses: ./.github/workflows/ci-android.yml
 
-  site:
-    name: Site (checks)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter pesacast-site build
-      - run: python3 site/check.py
-      - run: pnpm --filter pesacast-site exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm --filter pesacast-site test
-
-  desktop-rust:
-    # The only job on a Mac. GitHub cancels a job that gets no Mac in 15 minutes, which happened often
-    # with the Apple chip ones (macos-latest), so this uses an Intel one. Releases build for both.
-    name: Desktop (rustfmt, clippy, test) and scripts on macOS
-    runs-on: macos-26-intel
-    steps:
-      - uses: actions/checkout@v4
-      # macOS ships bash 3.2, which differs from bash 5 in ways that have broken this script before.
-      - run: bash scripts/test-setup-phone.sh
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: desktop/src-tauri
-      - run: pnpm lint:rust
-      - run: cargo test
-        working-directory: desktop/src-tauri
+  desktop:
+    name: Desktop
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true' || needs.changes.outputs.desktop-rust == 'true'
+    uses: ./.github/workflows/ci-desktop.yml
+    with:
+      frontend: ${{ needs.changes.outputs.desktop == 'true' }}
+      rust: ${{ needs.changes.outputs.desktop-rust == 'true' }}
 
   server:
-    name: Server (lint, test, build)
+    name: Server
+    needs: changes
+    if: needs.changes.outputs.server == 'true' || needs.changes.outputs.server-docker == 'true'
+    uses: ./.github/workflows/ci-server.yml
+    with:
+      code: ${{ needs.changes.outputs.server == 'true' }}
+      docker: ${{ needs.changes.outputs.server-docker == 'true' }}
+
+  site:
+    name: Site
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
+    uses: ./.github/workflows/ci-site.yml
+
+  tools:
+    name: Tools
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
+    uses: ./.github/workflows/ci-tools.yml
+
+  # The only check that a rule for main has to require. Parts that did not change are skipped, which is fine.
+  passed:
+    name: CI passed
+    if: always()
+    needs: [changes, commits, android, desktop, server, site, tools]
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: server
-    services:
-      postgres:
-        image: postgres:17-alpine
+    timeout-minutes: 5
+    steps:
+      - name: Look at the result of every job
         env:
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports:
-          - 5432:5432
-        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-      - run: sh ./lint.sh
-      - run: go test -race ./...
-        env:
-          PESACAST_TEST_POSTGRES_URL: postgres://postgres@localhost:5432/postgres
-
-  server-docker:
-    name: Server setup with Docker
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: shellcheck -S warning server/test-docker.sh
-      - run: bash server/test-docker.sh
-
-  server-ui:
-    name: Server pages (lint, types, browser tests)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-      - run: pnpm install --frozen-lockfile
-      # Also fails if the types are older than docs/openapi/pesacast-server.yaml.
-      - run: pnpm --filter pesacast-server lint:ui
-      - run: pnpm --filter pesacast-server build:ui
-      - run: pnpm --filter pesacast-server exec playwright install --with-deps --only-shell chromium
-      - run: pnpm --filter pesacast-server test:ui --project wide --project wide-dark --project phone --project phone-dark
-
-  server-ui-browsers:
-    name: Server pages (Firefox and Safari)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter pesacast-server build:ui
-      - run: pnpm --filter pesacast-server exec playwright install --with-deps firefox webkit
-      - run: pnpm --filter pesacast-server test:ui --project firefox --project safari --project iphone
-
-  android:
-    name: Android (compile, lint, test)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :app:compileDebugKotlin :app:lintDebug :app:testDebugUnitTest
-        working-directory: android
-  webhook-receiver-example:
-    name: Webhook receiver example (tests)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python -m unittest -v test_receiver
-        working-directory: examples/webhook-receiver
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.value.result)\t\(.key)"' <<< "$NEEDS"
+          jq -e 'all(.[]; .result == "success" or .result == "skipped") and .changes.result == "success"' <<< "$NEEDS" > /dev/null

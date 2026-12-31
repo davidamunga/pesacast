@@ -44,4 +44,4 @@ cd android && ./gradlew :app:lintDebug # Android lint
 pnpm --filter pesacast-server lint     # Go: gofmt, vet, staticcheck, known vulnerabilities
 ```
 
-CI runs the same checks plus `cargo test` and an Android compile on every PR. Because PRs are usually squash-merged, the **PR title** must also be a valid conventional commit.
+CI runs these checks and the tests for the parts that a PR changes, and everything on `main`. The check **CI passed** sums them up. Because PRs are usually squash-merged, the **PR title** must also be a valid conventional commit.

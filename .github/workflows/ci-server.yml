@@ -1,0 +1,141 @@
+name: CI (Server)
+
+on:
+  workflow_call:
+    inputs:
+      code:
+        description: Check the Go code and the pages
+        type: boolean
+        required: true
+      docker:
+        description: Follow the setup guide in Docker
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Go (lint)
+    if: inputs.code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-go
+        with:
+          cache: build
+      - run: sh server/lint.sh
+
+  test:
+    name: Go (tests on SQLite and Postgres)
+    if: inputs.code
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        # In memory, because the tests make and drop a database each.
+        options: >-
+          --tmpfs /var/lib/postgresql/data
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-go
+        with:
+          cache: race
+      - run: go test -race ./...
+        working-directory: server
+        env:
+          PESACAST_TEST_POSTGRES_URL: postgres://postgres@localhost:5432/postgres
+
+  pages-lint:
+    name: Pages (lint, types)
+    if: inputs.code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-node
+      # Also fails if the types are older than docs/openapi/pesacast-server.yaml.
+      - run: pnpm --filter pesacast-server lint:ui
+
+  # Once, for every browser below.
+  pages-build:
+    name: Pages (build)
+    if: inputs.code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-node
+      - uses: ./.github/actions/setup-go
+        with:
+          cache: build
+          save: "false" # "Go (lint)" does
+      - run: pnpm --filter pesacast-server build:ui
+      # Without cgo, so that it runs in the container of the browsers.
+      - run: go build -o bin/test-server ./cmd/pesacast-server
+        working-directory: server
+        env:
+          CGO_ENABLED: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-server
+          path: server/bin/test-server
+          if-no-files-found: error
+          retention-days: 1
+
+  pages-test:
+    name: Pages (${{ matrix.project }})
+    needs: pages-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The projects in server/ui/playwright.config.ts.
+        project: [wide, wide-dark, phone, phone-dark, firefox, safari, iphone]
+    # Has the browsers and what they need. Installing that with apt took 9 minutes on a bad day.
+    # Must be the version of @playwright/test in server/package.json: with another, no browser is found.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-resolute
+      options: --init --ipc=host
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-node
+        with:
+          filter: pesacast-server
+          cache: "false"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-server
+          path: server/bin
+      - run: chmod +x server/bin/test-server
+      - run: pnpm --filter pesacast-server test:ui --project "$PROJECT"
+        env:
+          PROJECT: ${{ matrix.project }}
+          PESACAST_TEST_SERVER_BUILT: "1"
+          HOME: /root # Firefox refuses a home folder that is not its user's
+      - name: Keep the traces of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-pages-${{ matrix.project }}
+          path: server/bin/test-results
+          retention-days: 7
+
+  docker:
+    name: Setup guide in Docker
+    if: inputs.docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: shellcheck -S warning server/test-docker.sh
+      - run: bash server/test-docker.sh

@@ -1,6 +1,6 @@
 # ADR-0009: Enforce Conventional Commits and lint gates
 
-- **Status:** Accepted
+- **Status:** Accepted (one workflow superseded by [ADR-0049](0049-ci-by-part.md))
 - **Date:** 2026-10-24
 
 ## Context

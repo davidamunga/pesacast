@@ -1,0 +1,52 @@
+name: CI (Desktop)
+
+on:
+  workflow_call:
+    inputs:
+      frontend:
+        type: boolean
+        required: true
+      rust:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend (lint, types, tests)
+    if: inputs.frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-node
+      - run: pnpm lint:desktop
+      - run: pnpm --filter pesacast test
+
+  rust:
+    name: Rust (rustfmt, clippy, tests)
+    if: inputs.rust
+    # GitHub cancels a job that gets no Mac in 15 minutes, which happened often with the Apple chip ones
+    # (macos-latest), so this uses an Intel one. Releases build for both.
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop/src-tauri
+    env:
+      # Nobody debugs these builds. Without debug information they link faster, and the cache is smaller.
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: desktop/src-tauri
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
