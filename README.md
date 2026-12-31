@@ -81,7 +81,7 @@ pesacast/
 | Async | Kotlin Coroutines |
 | Bluetooth | Android BLE APIs (GATT server) |
 | SMS interception | `BroadcastReceiver` + `MpesaParser` |
-| Background | Foreground service + `BootReceiver` (auto-start on boot) |
+| Background | Foreground service + `BootReceiver` (auto-start on boot and after an update) |
 | Serialization | Gson |
 
 ### Desktop (`desktop/`)
