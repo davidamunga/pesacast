@@ -1,5 +1,11 @@
 # pesacast-server
 
+## 0.6.0
+
+### Minor Changes
+
+- 3ae5108: Connect a phone by scanning a QR code. The code works once, for 10 minutes. You can still enter the address, token and secret by hand. The phone needs the PesaCast app that comes with this version, or a newer one.
+
 ## 0.5.0
 
 ### Minor Changes
