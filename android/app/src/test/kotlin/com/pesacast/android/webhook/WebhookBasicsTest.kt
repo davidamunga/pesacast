@@ -64,6 +64,8 @@ class WebhookUrlTest {
         assertNotNull(WebhookUrl.validate(""))
         assertNotNull(WebhookUrl.validate("   "))
         assertNotNull(WebhookUrl.validate("ftp://example.com"))
+        assertNotNull(WebhookUrl.validate("https://example.com:0/hook"))
+        assertNotNull(WebhookUrl.validate("https://example.com:99999/hook"))
         assertNotNull(WebhookUrl.validate("https://"))
         assertNotNull(WebhookUrl.validate("https://user:pw@example.com/hook"))
         assertNotNull(WebhookUrl.validate("not a url"))
