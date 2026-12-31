@@ -32,6 +32,12 @@ const words: Record<Entry["action"], (e: Entry) => string> = {
   "person.password_changed": () => "Changed their password",
   "person.reset_link_made": (e) => `Made a link to reset the password of ${e.item}`,
   "person.password_reset": () => "Set a new password with a reset link",
+  "person.invited": (e) => `Invited ${e.item}`,
+  "person.invite_removed": (e) => `Ended the invite for ${e.item}`,
+  "person.joined": (e) => (e.item && e.item !== e.by?.name ? `Joined with the invite for ${e.item}` : "Joined with an invite"),
+  "person.access_changed": (e) => `Changed what ${e.item} can do`,
+  "person.signed_out": (e) => `Signed out ${e.item} everywhere`,
+  "person.removed": (e) => `Removed ${e.item}`,
   "business.added": (e) => `Added the business ${e.item}`,
   "business.renamed": (e) => `Renamed ${e.item} to ${e.detail}`,
   "business.look_changed": (e) => `Changed the logo or color of ${e.item}`,
@@ -65,6 +71,11 @@ const changes: Record<NonNullable<Entry["changes"]>[number], (e: Entry) => strin
   till_only: () => "only the till",
   mpesa_only: () => "only M-PESA",
   both_accounts: () => "till and M-PESA",
+  role_owner: () => "owner",
+  role_manager: () => "manager",
+  role_finance: () => "finance",
+  role_viewer: () => "viewer",
+  businesses: (e) => `sees ${e.detail}`,
 }
 
 function what(e: Entry) {

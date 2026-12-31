@@ -147,6 +147,191 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/SlowDown" }
         "503": { $ref: "#/components/responses/Refused" }
+  /api/join/check:
+    post:
+      operationId: checkInvite
+      summary: Say what an invite gives, without using it up
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/Code" }
+      responses:
+        "200":
+          description: The code works.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, role, businesses]
+                additionalProperties: false
+                properties:
+                  name: { type: string, description: Who the owner made it for. }
+                  role: { $ref: "#/components/schemas/Role" }
+                  businesses: { type: array, items: { type: string }, description: Their names. Empty for an owner. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/join:
+    post:
+      operationId: join
+      summary: Make an account with an invite, and sign in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, email, password]
+              additionalProperties: false
+              properties:
+                code: { type: string }
+                name: { type: string }
+                email: { type: string }
+                password: { type: string, description: At least 12 characters. }
+      responses:
+        "200": { $ref: "#/components/responses/SignedIn" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/people:
+    get:
+      operationId: listPeople
+      summary: Everyone who can sign in, and the invites that still work
+      responses:
+        "200":
+          description: Both, people oldest first and invites newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [people, invites]
+                additionalProperties: false
+                properties:
+                  people: { type: array, items: { $ref: "#/components/schemas/Staff" } }
+                  invites: { type: array, items: { $ref: "#/components/schemas/Invite" } }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/people/{person}:
+    parameters: [{ name: person, in: path, required: true, schema: { type: string } }]
+    patch:
+      operationId: changePerson
+      summary: Give someone another role, or other businesses and numbers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role, current]
+              additionalProperties: false
+              properties:
+                role: { $ref: "#/components/schemas/Role" }
+                businesses:
+                  type: array
+                  description: Needed for all but an owner, who sees everything.
+                  items: { $ref: "#/components/schemas/ShareForm" }
+                current: { type: string, description: Your current password. }
+      responses:
+        "204": { description: Changed. Their open pages follow at once. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+    delete:
+      operationId: removePerson
+      summary: Remove someone and sign them out everywhere
+      description: "Phones that they connected go on working. They saw the token of each, so connect those again: `phones` of a person lists them."
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/people/{person}/reset:
+    parameters: [{ name: person, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: makeResetLink
+      summary: Make a link that sets a new password for someone. An earlier one stops working
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current]
+              additionalProperties: false
+              properties:
+                current: { type: string, description: Your current password. }
+      responses:
+        "200": { $ref: "#/components/responses/Link" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/people/{person}/devices:
+    parameters: [{ name: person, in: path, required: true, schema: { type: string } }]
+    delete:
+      operationId: signOutPerson
+      summary: Sign someone out everywhere
+      responses:
+        "204": { description: Signed out. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/invites:
+    post:
+      operationId: invite
+      summary: Make a link with which someone can make an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, role, current]
+              additionalProperties: false
+              properties:
+                name: { type: string, description: Who it is for. }
+                role: { $ref: "#/components/schemas/Role" }
+                businesses:
+                  type: array
+                  description: Needed for all but an owner, who sees everything.
+                  items: { $ref: "#/components/schemas/ShareForm" }
+                current: { type: string, description: Your current password. }
+      responses:
+        "200": { $ref: "#/components/responses/Link" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/invites/{invite}:
+    parameters: [{ name: invite, in: path, required: true, schema: { type: string } }]
+    delete:
+      operationId: removeInvite
+      summary: End an invite before it is used
+      responses:
+        "204": { description: Ended. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
   /api/businesses:
     get:
       operationId: listBusinesses
@@ -1141,6 +1326,18 @@ components:
                 additionalProperties: false
                 properties:
                   state: { enum: [setup, signed_out] }
+    Link:
+      description: "A link to pass on by hand. It works once, and is shown only now."
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [address, path, ends_at]
+            additionalProperties: false
+            properties:
+              address: { type: string, description: "The server's own address, or empty if it does not know it." }
+              path: { type: string, description: "What follows the address: /join or /reset, and the code after a #." }
+              ends_at: { type: string, format: date-time }
     SignedIn:
       description: Signed in. The session is in a cookie that scripts cannot read.
       content:
@@ -1183,7 +1380,57 @@ components:
         id: { type: string }
         name: { type: string }
         email: { type: string }
-        role: { enum: [owner, manager, finance, viewer] }
+        role: { $ref: "#/components/schemas/Role" }
+    Role: { enum: [owner, manager, finance, viewer] }
+    ShareForm:
+      type: object
+      required: [id, every_number]
+      additionalProperties: false
+      properties:
+        id: { type: string, description: Of the business. }
+        every_number: { type: boolean, description: Also ones that are added later. }
+        numbers: { type: array, items: { type: string }, description: "Their ids, if not every one." }
+    Share:
+      type: object
+      required: [id, name, every_number, numbers]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        every_number: { type: boolean }
+        numbers: { type: array, items: { type: string }, description: "Their ids, if not every one." }
+    Staff:
+      type: object
+      required: [id, name, email, role, businesses, phones]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        businesses: { type: array, items: { $ref: "#/components/schemas/Share" }, description: "Empty for an owner, who sees everything." }
+        used_at: { type: string, format: date-time, description: "When they last used PesaCast, to the hour. Left out if they are not signed in anywhere." }
+        phones:
+          type: array
+          description: Numbers whose phone they connected. They saw its token and secret.
+          items:
+            type: object
+            required: [id, name, business]
+            additionalProperties: false
+            properties:
+              id: { type: string }
+              name: { type: string }
+              business: { type: string, description: Its id. }
+    Invite:
+      type: object
+      required: [id, name, role, businesses, ends_at]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string, description: Who it is for. }
+        role: { $ref: "#/components/schemas/Role" }
+        businesses: { type: array, items: { $ref: "#/components/schemas/Share" } }
+        ends_at: { type: string, format: date-time }
     Activity:
       type: object
       required: [entries, more]
@@ -1215,6 +1462,12 @@ components:
             - person.password_changed
             - person.reset_link_made
             - person.password_reset
+            - person.invited
+            - person.invite_removed
+            - person.joined
+            - person.access_changed
+            - person.signed_out
+            - person.removed
             - business.added
             - business.renamed
             - business.look_changed
@@ -1247,7 +1500,7 @@ components:
         changes:
           type: array
           description: What a new key or webhook can see, or what is different about a number or webhook that was changed.
-          items: { enum: [name, phone, money_out_on, money_out_off, balances_on, balances_off, every_number, some_numbers, other_numbers, till_only, mpesa_only, both_accounts] }
+          items: { enum: [name, phone, money_out_on, money_out_off, balances_on, balances_off, every_number, some_numbers, other_numbers, till_only, mpesa_only, both_accounts, role_owner, role_manager, role_finance, role_viewer, businesses] }
         times: { type: integer, minimum: 1, description: "How many wrong passwords there were within an hour, or in a day with emails that nobody has. 1 for everything else." }
         last_at: { type: string, format: date-time, description: "When the last of them was, if there were several." }
     Business:
@@ -1538,7 +1791,7 @@ components:
       properties:
         code:
           enum:
-            [after_too_high, already_set_up, bad_request, busy, confirm, failed, fixed, invalid, link_ended, no_key, no_secret,
+            [after_too_high, already_set_up, bad_request, busy, confirm, failed, fixed, invalid, last_owner, link_ended, no_key, no_secret,
              not_allowed, not_found, other_site, signed_out, slow_down, wrong_password]
         message: { type: string, description: Can be shown as it is. }
-        field: { enum: [name, email, password, current, phone, address, url, numbers, account, color, logo, automatic], description: What to correct. }
+        field: { enum: [name, role, businesses, email, password, current, phone, address, url, numbers, account, color, logo, automatic], description: What to correct. }

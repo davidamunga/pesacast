@@ -32,6 +32,12 @@ const (
 	didChangePassword  = "person.password_changed"
 	didMakeResetLink   = "person.reset_link_made"
 	didResetPassword   = "person.password_reset"
+	didInvite          = "person.invited"
+	didRemoveInvite    = "person.invite_removed"
+	didJoin            = "person.joined"
+	didChangePerson    = "person.access_changed"
+	didSignOutPerson   = "person.signed_out"
+	didRemovePerson    = "person.removed"
 	didAddBusiness     = "business.added"
 	didRenameBusiness  = "business.renamed"
 	didChangeLook      = "business.look_changed"
@@ -67,6 +73,8 @@ const (
 	tillOnly     = "till_only"
 	mpesaOnly    = "mpesa_only"
 	bothAccounts = "both_accounts"
+
+	theirBusinesses = "businesses" // which are the detail. A role is "role_" and its name
 )
 
 // sees says what a new key or webhook gets, beyond money that comes in.

@@ -263,8 +263,8 @@ func harmless(cell string) string {
 
 // live tells a page that something changed, until the page leaves or its person may not see the
 // business any more. It does not say what: that can be a payment they do not see.
-func (a *admin) live(w http.ResponseWriter, r *http.Request, b store.BusinessID) (any, error) {
-	changed, stop := a.Store.Watch(b)
+func (a *admin) live(w http.ResponseWriter, r *http.Request, b store.BusinessID, p store.Person) (any, error) {
+	changed, stop := a.Store.Watch(b, p.ID)
 	defer stop()
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("X-Accel-Buffering", "no") // or nginx holds it back
@@ -274,13 +274,20 @@ func (a *admin) live(w http.ResponseWriter, r *http.Request, b store.BusinessID)
 		_, err := io.WriteString(w, text)
 		return err == nil && control.Flush() == nil
 	}
+	allowed := func() bool {
+		p, err := a.who(r)
+		if err == nil {
+			_, _, err = a.view(r, p, seePayments)
+		}
+		return err == nil
+	}
 	beat := time.NewTicker(liveBeat)
 	defer beat.Stop()
-	ok := send("retry: 2000\n\n")
+	ok := allowed() && send("retry: 2000\n\n") // again, for what changed before it watched
 	for ok {
 		select {
 		case <-changed:
-			if ok = send("event: changed\ndata: 1\n\n"); ok {
+			if ok = allowed() && send("event: changed\ndata: 1\n\n"); ok {
 				select {
 				case <-time.After(livePause):
 				case <-r.Context().Done():
@@ -288,11 +295,7 @@ func (a *admin) live(w http.ResponseWriter, r *http.Request, b store.BusinessID)
 				}
 			}
 		case <-beat.C:
-			p, err := a.who(r)
-			if err == nil {
-				_, _, err = a.view(r, p, seePayments)
-			}
-			ok = err == nil && send(": still here\n\n")
+			ok = allowed() && send(": still here\n\n")
 		case <-r.Context().Done():
 			return written{}, nil
 		case <-a.Stopping:

@@ -189,7 +189,7 @@ func TestATillAndMPESAAreNeverAdded(t *testing.T) {
 func TestWatchTellsAfterItIsStored(t *testing.T) {
 	s := open(t, options(t))
 	h := newShop(t, s)
-	changed, stop := s.Watch(h.business)
+	changed, stop := s.Watch(h.business, "per_1")
 	told := func() bool {
 		select {
 		case <-changed:

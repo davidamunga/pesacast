@@ -341,7 +341,7 @@ func Restore(ctx context.Context, o Options, r RestoreOptions, now time.Time) (d
 	}
 	err = s.write(ctx, func(t tx) error {
 		// Someone who was signed out since then must not be signed in again.
-		err := errors.Join(t.exec(`DELETE FROM sessions`), t.exec(`DELETE FROM links`))
+		err := errors.Join(t.exec(`DELETE FROM sessions`), t.exec(`DELETE FROM links`), t.exec(`DELETE FROM invites`))
 		// Nothing is sent until someone says so: this can be a copy beside the real server.
 		err = errors.Join(err, t.exec(`UPDATE webhooks SET paused = ?`, PausedRestored))
 		if r.NewKey {

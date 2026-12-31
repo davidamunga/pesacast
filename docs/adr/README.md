@@ -41,3 +41,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0037](0037-phone-keeps-unsent-payments.md) | Keep a payment on the phone until the server takes it | Accepted |
 | [0038](0038-server-activity-log.md) | Record who did what in the server's own database | Accepted |
 | [0039](0039-server-roles.md) | Give people one of four roles, and only the businesses and numbers they need | Accepted |
+| [0040](0040-server-invites.md) | Let owners invite people with a link they pass on themselves | Accepted |

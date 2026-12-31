@@ -240,7 +240,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 ## Release 4: accounts
 
 **PR 4.1, stronger sign-in.** Passkeys, two-step codes, recovery codes, *Confirm it's you*. ADR-0025. Setting a new password from a reset link must ask for the two-step code.
-**PR 4.2, people.** The roles and what each can see are built ([ADR-0039](../adr/0039-server-roles.md)). Next: invites, reset links, sessions, the last-owner rule, then the pages.
+**PR 4.2, people.** The roles and what each can see are built ([ADR-0039](../adr/0039-server-roles.md)). So are invites, reset links, signing someone out, and the last-owner rule ([ADR-0040](../adr/0040-server-invites.md)). Next: the pages.
 **PR 4.3, the owner's rule.** Require two-step or a passkey, the changed-sign-in notice. The activity log page is built (ADR-0038).
 - Draw first: the manager's view, and *you can't do this*.
 - Recovery codes: *Done* stays off until they are copied, downloaded or ticked as saved.

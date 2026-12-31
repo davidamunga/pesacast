@@ -21,6 +21,7 @@ func (b *browser) activity() []any {
 // unlogged are the routes that are not a plain read and have no entry, and why.
 var unlogged = map[string]string{
 	"POST /api/setup/check":                           "changes nothing",
+	"POST /api/join/check":                            "changes nothing",
 	"POST /api/reset/check":                           "changes nothing",
 	"DELETE /api/session":                             "someone leaves, which changes nothing for others",
 	"POST /api/account/confirm":                       "what it allows has an entry, and so has a wrong password",
@@ -87,6 +88,27 @@ func TestEveryChangeIsInTheActivityLog(t *testing.T) {
 	must(t, err)
 	do("person.password_reset", "POST /api/reset", form{"code": code, "password": password})
 
+	eve := func() fields { return fields{"name": "Eve", "role": "owner", "current": password} }
+	joined := codeIn(do("person.invited", "POST /api/invites", eve()))
+	id := do("person.joined", "POST /api/join", form{"code": joined, "name": "Eve", "email": "s3cret@example.com", "password": password})["person"].(map[string]any)["id"].(string)
+	b.signIn(200, "", "new@example.com", password)
+	do("person.reset_link_made", "POST /api/people/{person}/reset", form{"current": password}, id)
+	do("person.signed_out", "DELETE /api/people/{person}/devices", nil, id)
+	shopped, err := s.store.CreateBusiness(t.Context(), "Shop")
+	must(t, err)
+	do("person.access_changed", "PATCH /api/people/{person}", fields{"role": "viewer", "businesses": []fields{{"id": shopped.ID, "every_number": true}}, "current": password}, id)
+	do("person.removed", "DELETE /api/people/{person}", nil, id)
+	b.want(200, "", "POST", "/api/invites", eve())
+	left := b.want(200, "", "GET", "/api/people", nil)["invites"].([]any)[0].(map[string]any)["id"].(string)
+	do("person.invite_removed", "DELETE /api/invites/{invite}", nil, left)
+	if b.activity(); strings.Contains(b.last, "s3cret") || strings.Contains(b.last, "join_") {
+		t.Fatal(b.last)
+	}
+
+	// A new server, or the first page of the log would be full.
+	s = newSiteAt(t, "")
+	b = s.browser("203.0.113.1")
+	b.want(200, "", "POST", "/api/setup", form{"code": s.setupCode(), "name": "Jane", "email": email, "password": password})
 	do("server.address_changed", "POST /api/settings/address", form{"address": "https://pay.example.co.ke", "current": password})
 	do("server.updates_off", "POST /api/settings/updates", fields{"automatic": false})
 	b.want(200, "", "POST", "/api/backups", nil)
