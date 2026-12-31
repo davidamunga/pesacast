@@ -105,7 +105,7 @@ All ids are random text with a prefix (`num_…`, `pay_…`). Money is whole cen
 | `people`, `business_people` | Name, email, password hash, role | At least one owner, checked inside the transaction |
 | `sessions`, `invites`, `reset_links` | Token hashes, end times | |
 | `passkeys`, `two_step`, `recovery_codes` | Credentials; last code used | |
-| `activity` | Who, what, when | Ids only, no amounts or secrets |
+| `activity` | Who, what, when | Names as they were, no customers, amounts or secrets (ADR-0038) |
 | `settings` | Public address, retention, sign-in rule | |
 
 `seq` is a counter per business, raised in the same transaction as the payment. An ordinary database sequence would not do: on Postgres two payments can commit out of order, and a script reading "everything after 41" would miss one for good.
@@ -207,7 +207,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 - Who got a payment waits for release 3.
 
 **PR 2.4, Businesses, Numbers, Settings, Your account.** The top menu. Adding a number shows the address, token and secret to copy by hand, until release 3 replaces that with a QR code. Rename, replace, remove. 7 and 30 day periods.
-- Built. **Settings** has the backups, the key, the public address and the version. How long to keep payments stays in PR 7.1, and the activity log in the stronger accounts release.
+- Built. **Settings** has the backups, the key, the public address and the version. How long to keep payments stays in PR 7.1, and the activity log came before the stronger accounts release ([ADR-0038](../adr/0038-server-activity-log.md)).
 - **Backup and restore moved here from PR 7.1**, because a server that holds real payments should not wait for them. See ADR-0022.
 - **Pause moves to release 3.** It only holds deliveries, and there are none before that, so the button would do nothing.
 - A new phone replaces the old one at its first contact, not before. A replacement that is never finished loses nothing.
@@ -241,7 +241,7 @@ Four short experiments. Code is thrown away; results are written at the end of t
 
 **PR 4.1, stronger sign-in.** Passkeys, two-step codes, recovery codes, *Confirm it's you*. ADR-0025. Setting a new password from a reset link must ask for the two-step code.
 **PR 4.2, people.** Invites, roles, reset links, sessions, the last-owner rule. Permissions live in one table in code, and a test tries every route as every role, so a new route without a rule fails.
-**PR 4.3, the owner's rule.** Require two-step or a passkey, the changed-sign-in notice, activity log page.
+**PR 4.3, the owner's rule.** Require two-step or a passkey, the changed-sign-in notice. The activity log page is built (ADR-0038).
 - Draw first: the manager's view, and *you can't do this*.
 - Recovery codes: *Done* stays off until they are copied, downloaded or ticked as saved.
 

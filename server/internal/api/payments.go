@@ -198,6 +198,9 @@ func (a *admin) export(w http.ResponseWriter, r *http.Request, b store.BusinessI
 	if err != nil {
 		return nil, err
 	}
+	if err := a.Store.Exported(r.Context(), b); err != nil {
+		return nil, err
+	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="pesacast-payments-%s.csv"`, name))
 	control := http.NewResponseController(w)

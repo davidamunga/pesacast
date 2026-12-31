@@ -179,6 +179,9 @@ func (a *admin) download(w http.ResponseWriter, r *http.Request, p store.Person)
 		return nil, err
 	}
 	defer f.Close()
+	if err := a.Store.Downloaded(r.Context(), r.PathValue("backup")); err != nil {
+		return nil, err
+	}
 	a.Log.Info("a backup was downloaded", "person", p.ID)
 	w.Header().Set("Content-Type", "application/vnd.sqlite3")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename=%q`, r.PathValue("backup"))) // a name we made

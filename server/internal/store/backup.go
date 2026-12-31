@@ -347,6 +347,7 @@ func Restore(ctx context.Context, o Options, r RestoreOptions, now time.Time) (d
 		if r.NewKey {
 			err = errors.Join(err, t.exec(`UPDATE webhooks SET sealed_secret = ''`))
 		}
+		err = errors.Join(err, t.noteServer(didRestore, ""))
 		// A script may have read further than the backup goes, and asks for what came after that. Going
 		// on from the time gives numbers above every one that was used, also by an earlier restore of
 		// the same backup: no business gets a payment every second.

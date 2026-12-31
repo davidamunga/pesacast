@@ -65,6 +65,7 @@ func (a *admin) routes() map[string]handler {
 		"DELETE /api/account/devices/{device}": a.self(a.signOutDevice),
 
 		"POST /api/account/confirm":        a.self(a.confirmYou),
+		"GET /api/activity":                a.owner(a.activity),
 		"GET /api/settings":                a.owner(a.settings),
 		"POST /api/settings/address":       a.ownerSelf(a.changeAddress),
 		"POST /api/settings/updates":       a.owner(a.changeUpdates),
@@ -323,6 +324,7 @@ func (a *admin) signIn(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	if !ok {
 		a.Log.Warn("a sign-in was refused", "person", p.ID)
+		a.wrongPassword(r, p)
 		return nil, errWrong
 	}
 	giveBack()

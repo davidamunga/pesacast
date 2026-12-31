@@ -10,14 +10,15 @@ import (
 	"github.com/davidamunga/pesacast/server/internal/store"
 )
 
-// self is for a route about the person who asks, whatever their role.
+// self is for a route about the person who asks, whatever their role. What they change is theirs in
+// the activity log.
 func (a *admin) self(next func(w http.ResponseWriter, r *http.Request, p store.Person) (any, error)) handler {
 	return func(w http.ResponseWriter, r *http.Request) (any, error) {
 		p, err := a.who(r)
 		if err != nil {
 			return nil, err
 		}
-		return next(w, r, p)
+		return next(w, r.WithContext(store.By(r.Context(), p)), p)
 	}
 }
 
@@ -59,6 +60,7 @@ func (a *admin) confirm(r *http.Request, p store.Person, current string) (hash s
 	}
 	if !ok {
 		a.Log.Warn("a wrong current password was given", "person", p.ID)
+		a.wrongPassword(r, p)
 		return "", errNotCurrent
 	}
 	giveBack()

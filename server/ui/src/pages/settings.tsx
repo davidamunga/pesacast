@@ -5,7 +5,7 @@ import { address, ask, type Backup, type Settings as All } from "../api"
 import { Act } from "../components/act"
 import { Form } from "../components/form"
 import { Heading, Line, Lines, Logo, Panel, Part, Said, Up, Warn } from "../components/frame"
-import { Again, Globe, Save, Shop } from "../components/icons"
+import { Again, Globe, History, Save, Shop } from "../components/icons"
 import { Command } from "../components/page"
 import { Button, ButtonLink } from "../components/ui/button"
 import { CheckRow } from "../components/ui/checkbox"
@@ -43,6 +43,7 @@ export function Settings() {
           <Backups all={now.data} />
           <Key />
           <Address all={now.data} />
+          <Log />
           <Updates all={now.data} />
         </>
       ) : now.error ? (
@@ -200,6 +201,22 @@ function Address({ all }: { all: All }) {
               </Link>
             </ButtonLink>
           )}
+        </Line>
+      </Panel>
+    </Part>
+  )
+}
+
+function Log() {
+  return (
+    <Part title="Activity">
+      <Panel>
+        <Line icon={<History />} title="Activity log" text="Who signed in, and who changed what">
+          <ButtonLink size="small">
+            <Link to="/settings/activity">
+              View<span className="sr-only"> the activity log</span>
+            </Link>
+          </ButtonLink>
         </Line>
       </Panel>
     </Part>

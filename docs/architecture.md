@@ -58,7 +58,7 @@ flowchart LR
 |---|---|
 | `internal/ingest` | `POST /in/{number}`: checks the sender, and answers so that the phone never deletes an unsaved payment. See [ADR-0020](adr/0020-server-trust-boundary.md) |
 | `internal/payment` | Reads the webhook payload into payments, in whole cents |
-| `internal/store` | All SQL, on SQLite or Postgres, through one writer. See [ADR-0019](adr/0019-server-storage.md) |
+| `internal/store` | All SQL, on SQLite or Postgres, through one writer, which also notes who made each change. See [ADR-0019](adr/0019-server-storage.md) and [ADR-0038](adr/0038-server-activity-log.md) |
 | `internal/api` | Every request enters here. `/api` is for the web admin only, and `/v1` for people's scripts. An open page is told *that* something arrived, never what, and asks again |
 | `internal/deliver` | Sends payments to people's webhooks, in order and with retries. Checks each address when it connects. See [ADR-0023](adr/0023-server-webhooks-and-api.md) |
 | `internal/auth` | Passwords, and slowing down guesses. See [ADR-0021](adr/0021-server-sign-in.md) |

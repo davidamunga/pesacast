@@ -27,6 +27,7 @@ type tx struct {
 	ctx context.Context
 	s   *Store
 	tx  *sql.Tx
+	by  Person // who asked for it, or empty
 }
 
 func (t tx) exec(query string, args ...any) error {
@@ -124,7 +125,7 @@ func (s *Store) run(ctx context.Context, group []job, results []error) error {
 		if _, err := t.ExecContext(ctx, `SAVEPOINT job`); err != nil {
 			return err
 		}
-		if results[i] = attempt(j.do, tx{ctx, s, t}); results[i] != nil {
+		if results[i] = attempt(j.do, tx{ctx, s, t, by(j.ctx)}); results[i] != nil {
 			if _, err := t.ExecContext(ctx, `ROLLBACK TO SAVEPOINT job`); err != nil {
 				return errors.Join(results[i], err)
 			}
