@@ -34,6 +34,8 @@ gh attestation verify -R davidamunga/pesacast \
   oci://ghcr.io/davidamunga/pesacast-server:VERSION
 ```
 
+The same image is on Docker Hub, as `damunga/pesacast`. Check that one with `oci://docker.io/damunga/pesacast:VERSION`.
+
 ## Back up and restore
 
 Every night at 3 AM the server copies its database into the `backups` folder of its data. Each copy is one SQLite file, also with Postgres, and can be restored into either. It keeps one for each of the last 7 days that has one. A computer that was off at 3 AM makes it when it is on again. **Settings** shows them, and downloads one after you give your password. On the server:

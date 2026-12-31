@@ -9,6 +9,7 @@ concurrency: ${{ github.workflow }}
 
 env:
   IMAGE: ghcr.io/davidamunga/pesacast-server
+  HUB_IMAGE: docker.io/damunga/pesacast
 
 jobs:
   image:
@@ -51,6 +52,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Before the build, so that nothing is published if the token is missing or has ended.
+      - uses: docker/login-action@v4
+        with:
+          username: damunga
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       # Go builds for both processors on one machine, so nothing is emulated.
       - uses: docker/build-push-action@v7
         id: build
@@ -64,12 +71,24 @@ jobs:
             ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
             ${{ env.IMAGE }}:${{ steps.version.outputs.minor }}
             ${{ env.IMAGE }}:latest
+            ${{ env.HUB_IMAGE }}:${{ steps.version.outputs.version }}
+            ${{ env.HUB_IMAGE }}:${{ steps.version.outputs.minor }}
+            ${{ env.HUB_IMAGE }}:latest
           labels: |
             org.opencontainers.image.title=PesaCast server
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
             org.opencontainers.image.licenses=MIT
+
+      - name: Check that both registries have the same image
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          for image in "$IMAGE" "$HUB_IMAGE"; do
+            docker buildx imagetools inspect "$image:$VERSION" --format '{{.Manifest.Digest}}' | tee /dev/stderr | grep -qxF "$DIGEST"
+          done
 
       - name: Collect the downloads
         run: |
@@ -85,6 +104,12 @@ jobs:
       - uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.HUB_IMAGE }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 

@@ -16,6 +16,8 @@ docker logs pesacast-try
 
 Open the setup link from the log, make an account, and add a number named `Shop phone`. The page shows an address and an access token.
 
+Docker Hub has the same image, as [`damunga/pesacast`](https://hub.docker.com/r/damunga/pesacast).
+
 ## Send a payment
 
 Fill in the two, and send a payment as the phone would:

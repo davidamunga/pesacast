@@ -47,3 +47,4 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0043](0043-owners-decide-how-long-sign-ins-last.md) | Let owners decide how long sign-ins last | Accepted |
 | [0044](0044-setup-links.md) | Connect a phone to a server with a link that holds a one-time code | Accepted |
 | [0045](0045-phone-check-ins.md) | Let the phone tell a server that it still works, every 15 minutes | Accepted |
+| [0046](0046-docker-hub-too.md) | Publish the server's image on Docker Hub too | Accepted |
