@@ -7,9 +7,9 @@ import java.net.URL
 /**
  * The HTTP status and a short, sanitised piece of the response text. The snippet is only for
  * showing the user why a request failed (for example a proxy saying "host not allowed"); it is
- * never logged or stored.
+ * never logged or stored. [body] is empty unless the client was made to keep it.
  */
-data class HttpResponse(val code: Int, val snippet: String = "")
+class HttpResponse(val code: Int, val snippet: String = "", val body: ByteArray = ByteArray(0))
 
 /** Sends one POST. Throws [IOException] on network errors. */
 fun interface HttpPoster {
@@ -19,6 +19,7 @@ fun interface HttpPoster {
 
 /** Platform HTTP client: bounded timeouts, no redirects (ADR-0013). */
 private const val SNIPPET_BYTES = 512
+private const val MAX_READ = 16 * 1024
 private const val SNIPPET_CHARS = 100
 
 /** First line of the response as plain text: control characters removed, truncated. */
@@ -32,6 +33,8 @@ internal fun snippetOf(bytes: ByteArray): String {
 class UrlConnectionPoster(
     private val connectTimeoutMs: Int = 10_000,
     private val readTimeoutMs: Int = 10_000,
+    /** Gives back the first 16 KB of what the server answered, for a caller that reads it. */
+    private val keepBody: Boolean = false,
 ) : HttpPoster {
 
     override fun post(url: String, headers: Map<String, String>, body: ByteArray): HttpResponse {
@@ -49,17 +52,23 @@ class UrlConnectionPoster(
             // Read a bounded amount of the response so the connection closes cleanly; keep the start
             // of it as a hint for error messages.
             val head = java.io.ByteArrayOutputStream()
+            val keep = if (keepBody) MAX_READ else SNIPPET_BYTES
             (if (code >= 400) conn.errorStream else conn.inputStream)?.use { stream ->
                 val buffer = ByteArray(1024)
                 var total = 0
-                while (total < 16 * 1024) {
+                while (total < MAX_READ) {
                     val n = stream.read(buffer)
                     if (n < 0) break
-                    if (head.size() < SNIPPET_BYTES) head.write(buffer, 0, minOf(n, SNIPPET_BYTES - head.size()))
+                    if (head.size() < keep) head.write(buffer, 0, minOf(n, keep - head.size()))
                     total += n
                 }
             }
-            return HttpResponse(code, if (code in 200..299) "" else snippetOf(head.toByteArray()))
+            val start = head.toByteArray()
+            return HttpResponse(
+                code,
+                if (code in 200..299) "" else snippetOf(start.copyOf(minOf(start.size, SNIPPET_BYTES))),
+                if (keepBody) start else ByteArray(0),
+            )
         } finally {
             conn.disconnect()
         }

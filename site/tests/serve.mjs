@@ -5,7 +5,7 @@ import { extname } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const dist = fileURLToPath(new URL("../dist", import.meta.url))
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2" }
+const types = { ".html": "text/html", ".json": "application/json", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2" }
 
 // Each block is a path, where * is anything, and its headers. Every block that matches counts.
 const rules = readFileSync(`${dist}/_headers`, "utf8").replace(/^#.*\n/gm, "").trim().split("\n\n").map((block) => {
@@ -17,7 +17,11 @@ const rules = readFileSync(`${dist}/_headers`, "utf8").replace(/^#.*\n/gm, "").t
 createServer((request, response) => {
   const path = new URL(request.url, "http://localhost").pathname.replaceAll("..", "")
   const found = [path, `${path}.html`, `${path}/index.html`].map((p) => dist + p).find((p) => existsSync(p) && statSync(p).isFile())
-  const headers = Object.assign({}, ...rules.filter((r) => r.pattern.test(path)).map((r) => r.headers))
+  const headers = {}
+  // Like Cloudflare: if two blocks set the same header, both values are sent.
+  for (const rule of rules.filter((r) => r.pattern.test(path))) {
+    for (const [name, value] of Object.entries(rule.headers)) headers[name] = headers[name] ? `${headers[name]}, ${value}` : value
+  }
   const file = found ?? `${dist}/404.html`
   response.writeHead(found ? 200 : 404, { ...headers, "Content-Type": `${types[extname(file)] ?? "text/plain"}; charset=utf-8` })
   response.end(readFileSync(file))

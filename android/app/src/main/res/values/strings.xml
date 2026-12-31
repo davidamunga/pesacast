@@ -306,6 +306,43 @@
     <string name="url_server_guide" translatable="false">https://github.com/davidamunga/pesacast/blob/main/docs/webhooks.md</string>
     <string name="no_browser">Couldn\'t open a browser</string>
 
+    <!-- Setup link (ADR-0044) -->
+    <string name="connect_screen">Connect a server</string>
+    <string name="connect_title">Did you ask for this link?</string>
+    <string name="connect_host">Payments will go to</string>
+    <string name="connect_body">It gets every new payment on this phone: name, amount, M-PESA code and balance.</string>
+    <string name="connect_others">Your other destinations stay as they are.</string>
+    <string name="connect_warning">A stranger could send you a link like this to see your payments. If you don\'t know this address, cancel.</string>
+    <string name="connect_confirm">Connect and send a test</string>
+    <string name="connect_retry">Try again</string>
+    <string name="connect_cancel">Cancel</string>
+    <string name="connect_close">Close</string>
+    <string name="connect_again_title">You already use this server</string>
+    <string name="connect_again_host">Already gets your payments</string>
+    <string name="connect_again_body">This phone may get a new access token and signing secret. The ones you have now stay until the new ones pass a test.</string>
+    <string name="connect_again_warning">Only do this if you were asked to connect again.</string>
+    <string name="connect_again_confirm">Connect again</string>
+    <string name="connect_working">Connecting and sending a test…</string>
+    <string name="connect_covered">Another app is showing something on top of this screen. Close it, then try again.</string>
+    <string name="connect_another">This is not the address on %1$s that this phone already uses. Connect only if you asked for a new one.</string>
+    <string name="connect_unreachable">Couldn\'t reach %1$s. Check this phone\'s internet, then try again.</string>
+    <string name="connect_busy">%1$s can\'t connect phones right now. Try again in a minute.</string>
+    <string name="connect_unusable">%1$s gave an answer that PesaCast can\'t use. Nothing was changed on this phone. Tell the people who sent the link.</string>
+    <string name="connect_test_failed">%1$s did not accept the test, so nothing was changed on this phone. %2$s</string>
+    <string name="connect_accepted">%1$s accepted the test. New payments go there from now on.</string>
+    <string name="connect_done_title">This phone is connected</string>
+    <string name="connect_done_body">It is in Destinations, where you can switch it off or remove it at any time.</string>
+    <string name="connect_sms_off">SMS access is still off, so PesaCast can\'t see payments yet.</string>
+    <string name="connect_setup">Finish setting up</string>
+    <string name="connect_payments">Go to Payments</string>
+    <string name="connect_ended_title">This link no longer works</string>
+    <string name="connect_ended_host">The link was for</string>
+    <string name="connect_ended_body">Each link works once, and only for a short time. Nothing was changed on this phone.\n\nAsk the people who sent it for a new one.</string>
+    <string name="connect_broken_title">This link isn\'t complete</string>
+    <string name="connect_broken_body">Part of it is missing, so it can\'t connect this phone. Copy the whole link, or ask for a new one.</string>
+    <string name="connect_full_title">There is no room for another server</string>
+    <string name="connect_full_body">This phone sends to %1$d servers, which is the most it can. Remove one in Destinations, then open the link again.</string>
+
     <!-- This phone -->
     <string name="this_phone_title">This phone</string>
     <string name="this_phone_row">Check this phone</string>

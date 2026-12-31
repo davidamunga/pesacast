@@ -90,6 +90,7 @@ test("sets the address that phones use", async ({ page, server }) => {
   await field(page, "Name").fill("Till")
   await field(page, "M-PESA number or till").fill("0712 345 678")
   await press(page, "Continue")
+  await page.getByRole("button", { name: "Show", exact: true }).click()
   await expect(page.getByText(/^https:\/\/pay\.example\.co\.ke\/in\/num_/)).toBeVisible()
 })
 

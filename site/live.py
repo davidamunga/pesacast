@@ -89,7 +89,9 @@ def check_file(file):
     problems = [] if as_built(file, body) == file.read_bytes() else [changed(path, file.read_bytes(), body)]
     for pattern, wanted in HEADERS:
         for name, value in wanted.items():
-            if pattern.match(path) and headers.get(name) != value:
+            # If two blocks fit, the host sends both values: in one line, or in two.
+            sent = ", ".join(headers.get_all(name) or [])
+            if pattern.match(path) and sent != ", ".join(w[name] for p, w in HEADERS if p.match(path) and name in w):
                 problems.append(f"{path}: {name} is {headers.get(name)!r}")
             if name == "X-Robots-Tag" and not pattern.match(path) and headers.get(name):
                 problems.append(f"{path}: search engines are told to stay away")

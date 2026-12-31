@@ -190,7 +190,7 @@ test("removes a manager, and reminds about the phones they connected", async ({ 
   await field(brian, "Name").fill("Shop till")
   await field(brian, "M-PESA number or till").fill("0712345678")
   await press(brian, "Continue")
-  await title(brian, "Enter this on the phone")
+  await title(brian, server.url.startsWith("https://") ? "Scan this with the phone" : "Enter this on the phone")
   // Only Chromium's tests are without HTTPS, which phones need.
   await expect(brian.getByText("Ask an owner to add your server’s public address")).toHaveCount(server.url.startsWith("https://") ? 0 : 1)
   await brian.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Numbers" }).click()
@@ -234,7 +234,7 @@ test("removes a manager, and reminds about the phones they connected", async ({ 
   await follow(page, "Manage staff")
   await follow(page, "Connect Shop till again")
   await press(page, "Continue")
-  await title(page, "Enter this on the phone")
+  await title(page, server.url.startsWith("https://") ? "Scan this with the phone" : "Enter this on the phone")
   await page.goto(`${server.url}/settings/staff`)
   await expect(page.getByRole("list", { name: "Staff" })).toBeVisible()
   await expect(page.getByRole("list", { name: "Phones to connect again" })).toHaveCount(0)

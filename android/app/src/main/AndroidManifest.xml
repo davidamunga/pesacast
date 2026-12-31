@@ -73,6 +73,24 @@
             android:excludeFromRecents="true"
             android:noHistory="true" />
 
+        <!-- Setup links (ADR-0044). Any website or app can open this screen, so it sends and changes
+             nothing before the user agrees on it. autoVerify: Android asks pesacast.com whether this
+             app may open its links, so no other app can take them. -->
+        <activity
+            android:name=".setup.ConnectActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:parentActivityName=".ui.MainActivity">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="pesacast.com" />
+                <data android:path="/connect" />
+            </intent-filter>
+        </activity>
+
         <!-- SMS BroadcastReceiver — must be exported to receive system broadcasts -->
         <receiver
             android:name=".sms.SmsReceiver"

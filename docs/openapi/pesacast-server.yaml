@@ -1514,6 +1514,41 @@ paths:
         "403": { $ref: "#/components/responses/Refused" }
         "404": { $ref: "#/components/responses/Refused" }
         "503": { $ref: "#/components/responses/Refused" }
+  /connect:
+    post:
+      operationId: connectPhone
+      summary: For the phone app, change a setup link's code for what it needs to send payments
+      description: >
+        Not for scripts. Other people's servers answer in the same way, as `pesacast-webhook.yaml`
+        describes. After too many wrong codes from one network it answers 429 for a while.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, claim]
+              additionalProperties: false
+              properties:
+                code: { type: string }
+                claim: { type: string, description: A text of the phone's own. It can ask again with the same one. }
+      responses:
+        "200":
+          description: Where to send payments, and with what.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [address, token, secret]
+                additionalProperties: false
+                properties:
+                  address: { type: string }
+                  token: { type: string }
+                  secret: { type: string }
+        "400": { $ref: "#/components/responses/Refused" }
+        "410": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
   /v1/payments:
     get:
       operationId: v1ListPayments
@@ -1993,7 +2028,7 @@ components:
               received: { type: integer }
     Connection:
       type: object
-      required: [number, address, path, token, secret]
+      required: [number, address, path, token, secret, connect_code, connect_seconds]
       additionalProperties: false
       properties:
         number: { type: string, description: Its id. }
@@ -2001,6 +2036,8 @@ components:
         path: { type: string, description: What follows the address. }
         token: { type: string }
         secret: { type: string }
+        connect_code: { type: string, description: "For a setup link, https://pesacast.com/connect#to=<address>/connect&code=<code>. It works once." }
+        connect_seconds: { type: integer, description: How long the code works. }
     Device:
       type: object
       required: [id, name, used_at, this]

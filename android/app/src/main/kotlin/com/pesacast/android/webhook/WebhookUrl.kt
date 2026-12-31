@@ -29,6 +29,7 @@ object WebhookUrl {
         }
         if (!"https".equals(uri.scheme, ignoreCase = true)) return "The URL must start with https://."
         if (uri.host.isNullOrBlank()) return "The URL needs a host name."
+        if (uri.port == 0 || uri.port > 65_535) return "The URL has a port that does not exist."
         if (uri.userInfo != null) return "Put credentials in the token or secret fields, not in the URL."
         return null
     }

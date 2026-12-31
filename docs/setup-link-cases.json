@@ -1,0 +1,40 @@
+{
+  "about": "Setup links that must work, and ones that must be refused (ADR-0044). The tests of the Android app and of the website's /connect page both read this file, so the two cannot disagree.",
+  "page": "https://pesacast.com/connect",
+  "works": [
+    { "after": "#to=https://shop.example.com/pesacast/connect&code=K7QF2M9DX4TRB8WN3HPC", "host": "shop.example.com", "to": "https://shop.example.com/pesacast/connect" },
+    { "after": "#code=K7QF2M9DX4TRB8WN3HPC&to=https%3A%2F%2Fshop.example.com%2Fpesacast%2Fconnect%3Fshop%3D7%26till%3D2", "host": "shop.example.com", "to": "https://shop.example.com/pesacast/connect?shop=7&till=2" },
+    { "after": "#to=https://Shop.Example.com:8443/c&code=K7QF2M9DX4TRB8WN3HPC", "host": "shop.example.com:8443", "to": "https://Shop.Example.com:8443/c" },
+    { "after": "#to=https://shop.example.com:443/c&code=K7QF2M9DX4TRB8WN3HPC", "host": "shop.example.com", "to": "https://shop.example.com:443/c" },
+    { "after": "#to=https://xn--pesacst-8fg.com/c&code=K7QF2M9DX4TRB8WN3HPC", "host": "xn--pesacst-8fg.com", "to": "https://xn--pesacst-8fg.com/c" },
+    { "after": "#to=https://192.168.1.20/c&code=K7QF2M9DX4TRB8WN3HPC", "host": "192.168.1.20", "to": "https://192.168.1.20/c" },
+    { "after": "#to=https://shop.example.com/c&code=a-b_c-d_e-f_g-h_i-j_&later=1", "host": "shop.example.com", "to": "https://shop.example.com/c" }
+  ],
+  "refused": [
+    { "after": "", "why": "nothing in it" },
+    { "after": "#", "why": "nothing in it" },
+    { "after": "?to=https://shop.example.com/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "a browser sends what comes after a ? to the website" },
+    { "after": "#to=https://shop.example.com/c", "why": "no code" },
+    { "after": "#code=K7QF2M9DX4TRB8WN3HPC", "why": "no address" },
+    { "after": "#to=https://shop.example.com/c&code=K7QF2M9DX4TRB8WN3HP", "why": "a code of 19 characters" },
+    { "after": "#to=https://shop.example.com/c&code=K7QF2M9DX4TRB8WN3HP%0A", "why": "a line break in the code" },
+    { "after": "#to=https://shop.example.com/c&code=K7QF2M9DX4+TRB8WN3HPC", "why": "a space in the code" },
+    { "after": "#to=https://shop.example.com/c&code=K7QF2M9DX4TRB8WN3HPC&to=https://evil.example/c", "why": "two addresses" },
+    { "after": "#to=https://shop.example.com/c&code=K7QF2M9DX4TRB8WN3HPC&code=AAAAAAAAAAAAAAAAAAAA", "why": "two codes" },
+    { "after": "#to=http://shop.example.com/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "not https" },
+    { "after": "#to=shop.example.com/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "not a whole address" },
+    { "after": "#to=https:///c&code=K7QF2M9DX4TRB8WN3HPC", "why": "no host" },
+    { "after": "#to=https:shop.example.com/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "no slashes" },
+    { "after": "#to=https://shop.example.com@evil.example/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "a name before the host, to look like another host" },
+    { "after": "#to=https://evil.example%5C@shop.example.com/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "a backslash, which programs read differently" },
+    { "after": "#to=https://evil.example%5Cshop.example.com/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "a backslash, which programs read differently" },
+    { "after": "#to=https://shop.example.com/c%23x&code=K7QF2M9DX4TRB8WN3HPC", "why": "a # in the address" },
+    { "after": "#to=https://sh%D0%BEp.example.com/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "a letter that only looks like an o" },
+    { "after": "#to=https://shop.example.com/a%20b&code=K7QF2M9DX4TRB8WN3HPC", "why": "a space in the address" },
+    { "after": "#to=https://shop.example.com%0A.evil.example/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "a line break in the address" },
+    { "after": "#to=https://shop_1.example.com/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "not a host name" },
+    { "after": "#to=https://shop.example.com:99999/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "a port that does not exist" },
+    { "after": "#to=https://0x7f.1/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "a number written so that it looks like a name" },
+    { "after": "#to=https://[::1]/c&code=K7QF2M9DX4TRB8WN3HPC", "why": "an IPv6 address, which nobody can recognise" }
+  ]
+}

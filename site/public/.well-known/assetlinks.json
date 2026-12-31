@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.pesacast.android",
+      "sha256_cert_fingerprints": ["5A:E8:2B:71:F3:38:E0:97:CB:74:4B:B7:5B:EE:01:B8:8E:76:26:9C:91:35:7A:7F:FC:4C:80:5D:28:1A:A9:57"]
+    }
+  }
+]

@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-router"
 import { useState, type ReactElement, type ReactNode } from "react"
-import { encode } from "uqr"
 import { ask } from "../api"
 import { Act } from "../components/act"
 import { CopyButton } from "../components/copy"
@@ -9,6 +8,7 @@ import { Form } from "../components/form"
 import { Heading, Line, Lines, Panel, Part, Up, Warn } from "../components/frame"
 import { Again, KeyIcon, Phone, Save, Shield } from "../components/icons"
 import { Card } from "../components/page"
+import { Qr } from "../components/qr"
 import { Button, ButtonLink } from "../components/ui/button"
 import { CheckRow } from "../components/ui/checkbox"
 import { dayName, inSentence } from "../format"
@@ -203,7 +203,7 @@ export function SetUpTwoStep() {
     return (
       <Page up={account} title="Scan this with your phone" text="Use any authenticator app, such as Google Authenticator or 1Password.">
         <Inset>
-          <Qr text={start.address} />
+          <Qr text={start.address} says="Code to scan with your authenticator app" />
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="text-[13px] text-muted">Can’t scan? Type this key in the app</p>
@@ -235,17 +235,6 @@ export function SetUpTwoStep() {
         <Form fields={[yours]} button="Continue" cancel={cancel} send={async (form) => setStart(await ask("post", "/api/account/two-step", form))} />
       </Inset>
     </Page>
-  )
-}
-
-// Always black on white: many apps cannot read it the other way round.
-function Qr({ text }: { text: string }) {
-  const { size, data } = encode(text, { ecc: "M", border: 2 })
-  const path = data.map((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : "")).join("")).join("")
-  return (
-    <svg role="img" aria-label="Code to scan with your authenticator app" width={216} height={216} viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" className="justify-self-center rounded-xl bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.08)]">
-      <path d={path} fill="#000" />
-    </svg>
   )
 }
 

@@ -19,6 +19,7 @@ Most systems use both: a webhook for speed, and the API once a day to be sure th
 3. [Ask for payments with the API](#ask-for-payments-with-the-api)
 4. [Never miss one, never count one twice](#never-miss-one-never-count-one-twice)
 5. [Before you go live](#before-you-go-live)
+6. [Without a server: a setup link of your own](#without-a-server-a-setup-link-of-your-own)
 
 Everything is also described for machines: [the API](../openapi/pesacast-server.yaml) (paths under `/v1`), [the webhook you build](../openapi/pesacast-webhook.yaml) and [its body](../webhook-payload.schema.json).
 
@@ -369,3 +370,63 @@ A payment can arrive late, with an old `time` and a new `seq`, because a phone w
 - [ ] The secret and the key are not in your code, your logs or a web page
 - [ ] You catch up with the API after your own server was off
 - [ ] Someone looks at PesaCast's **Payments** page now and then, because it is where a pause shows
+
+## Without a server: a setup link of your own
+
+Your PesaCast server connects phones by QR code. If phones send payments [straight to your software](../webhooks.md) instead, you can make such links yourself, so that nobody types an address or a token. [The guide](https://pesacast.com/docs/setup-link) explains the link and the answer. This makes links and answers the phone:
+
+<details>
+<summary><strong>Node</strong></summary>
+
+```js
+import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import { DatabaseSync } from "node:sqlite";
+
+const SITE = "https://shop.example.com"; // your own
+const db = new DatabaseSync("phones.db");
+db.exec(`CREATE TABLE IF NOT EXISTS phones
+  (code UNIQUE, ends, claim, token UNIQUE, secret)`);
+const add = db.prepare("INSERT INTO phones VALUES (?, ?, NULL, ?, ?)");
+// The first claim gets the code. Only the same claim can ask again.
+const use = db.prepare(`UPDATE phones SET claim = :claim
+  WHERE code = :code AND ends > :now AND (claim IS NULL OR claim = :claim)
+  RETURNING token, secret`);
+
+// Call this for someone who has signed in. Show it as a QR code or a button.
+export function setupLink() {
+  const random = () => randomBytes(24).toString("base64url");
+  const code = random();
+  add.run(code, Date.now() + 10 * 60_000, random(), random());
+  const link = new URLSearchParams({ to: `${SITE}/pesacast/connect`, code });
+  return `https://pesacast.com/connect#${link}`;
+}
+
+createServer(async (req, res) => {
+  try {
+    if (req.method !== "POST" || req.url !== "/pesacast/connect")
+      return res.writeHead(404).end();
+    let body = "";
+    for await (const part of req) {
+      body += part;
+      if (body.length > 4096) return res.writeHead(413).end();
+    }
+    const { code, claim } = JSON.parse(body);
+    if (typeof code !== "string" || typeof claim !== "string" || !claim)
+      return res.writeHead(400).end();
+    const phone = use.get({ code, claim, now: Date.now() });
+    if (!phone) return res.writeHead(410).end(); // used, or too old
+
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    });
+    res.end(JSON.stringify({ address: `${SITE}/pesacast`, ...phone }));
+  } catch (e) {
+    console.error(e.message);
+    res.writeHead(e instanceof SyntaxError ? 400 : 500).end();
+  }
+}).listen(3000);
+```
+
+</details>

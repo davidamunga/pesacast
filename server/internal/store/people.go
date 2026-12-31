@@ -504,13 +504,16 @@ func (s *Store) ChangePassword(ctx context.Context, personID, passwordHash, newH
 	})
 }
 
-// DeleteEnded removes sessions and links that no longer work.
+// DeleteEnded removes sessions, links and codes that no longer work.
 func (s *Store) DeleteEnded(ctx context.Context, now time.Time) error {
 	return s.write(ctx, func(t tx) error {
 		if err := t.exec(`DELETE FROM links WHERE ends_at <= ?`, now.UnixMilli()); err != nil {
 			return err
 		}
 		if err := t.exec(`DELETE FROM invites WHERE ends_at <= ?`, now.UnixMilli()); err != nil {
+			return err
+		}
+		if err := t.exec(`DELETE FROM connect_codes WHERE ends_at <= ?`, now.UnixMilli()); err != nil {
 			return err
 		}
 		return t.endOld(now)

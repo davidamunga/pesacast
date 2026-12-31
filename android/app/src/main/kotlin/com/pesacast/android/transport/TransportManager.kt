@@ -214,11 +214,20 @@ class TransportManager(private val context: Context) {
      * Tests [url] with these credentials and, only if that works, saves them and switches the server
      * on (ADR-0013). A failed test changes nothing, so a typing mistake cannot stop a working server.
      * [id] is the server to change, or null to add one. Null if there is no room for another.
-     * Blocking.
+     * [wanted] is asked right before the test. If the user has left, nothing is sent or saved. A test that
+     * was sent counts: the server may have let go of the phone that it replaces.
      */
-    fun saveServer(id: String?, name: String, url: String, token: String, secret: String): TestResult? {
+    fun saveServer(
+        id: String?,
+        name: String,
+        url: String,
+        token: String,
+        secret: String,
+        wanted: () -> Boolean = { true },
+    ): TestResult? {
         val existing = servers.find(id)
         if (existing == null && !servers.canAdd) return null
+        if (!wanted()) return null
         val result = sendWebhookTest(WebhookConfig(true, url.trim(), token.ifBlank { null }, secret.ifBlank { null }))
         if (result is TestResult.Success) {
             existing?.settings?.save(name, url, token, secret)

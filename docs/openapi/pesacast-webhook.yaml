@@ -116,3 +116,42 @@ paths:
           description: >
             Any other client error. **The phone drops that transaction** and shows the error, so do
             not use 4xx for something you could process later.
+  /pesacast/connect:
+    post:
+      operationId: connectPhone
+      summary: Change the code of a setup link for credentials (optional)
+      description: |
+        Only if you show people a setup link, `https://pesacast.com/connect#to=<this address>&code=<code>`.
+        The phone sends this after the person pressed Connect. A code should be random, work once, and
+        end after about 10 minutes. The same `code` with the same `claim` must get the same answer again,
+        in case the phone lost the first one. Any other `claim` must be refused.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, claim]
+              properties:
+                code: { type: string, minLength: 20, maxLength: 200, pattern: "^[A-Za-z0-9_-]+$" }
+                claim: { type: string, description: Random text that the phone made for this link. }
+            example: { code: K7QF2M9DX4TRB8WN3HPC, claim: 9f2c4a7e1b6d4c0f8a3e5d7b2c1f6a90 }
+      responses:
+        "200":
+          description: What the phone uses from now on. It then sends a test to `address`, and saves this only if you accept it.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [address]
+                properties:
+                  address: { type: string, format: uri, description: Must be https, with the same host and port as this address. }
+                  token: { type: string, maxLength: 512, description: "Sent as `Authorization: Bearer <token>`." }
+                  secret: { type: string, maxLength: 512, description: Signs each request. }
+              example: { address: https://example.com/pesacast/webhook, token: "...", secret: "..." }
+        "410":
+          description: The code was used, has ended or never existed. The phone says that the link no longer works.
+        "429":
+          description: Too many tries. The phone asks the person to try again.
+        "5XX":
+          description: A problem on your side. The phone asks the person to try again, with the same code and claim.

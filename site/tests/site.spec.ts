@@ -1,9 +1,11 @@
 import { expect, test as base, type Page } from "@playwright/test"
-import { readdirSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
+import { read } from "../src/scripts/setup-link"
 
 const names = (folder: string) => readdirSync(new URL(`../src/content/${folder}`, import.meta.url)).map((f) => f.replace(".md", ""))
 const docs = names("docs")
-const pages = ["/", ...names("pages").map((p) => `/${p}`), "/docs/", ...docs.filter((d) => d !== "index").map((d) => `/docs/${d}`)]
+const setup = "#to=https://a-shop-with-quite-a-long-name.example.co.ke/pesacast/connect&code=K7QF2M9DX4TRB8WN3HPC"
+const pages = ["/", "/connect", `/connect${setup}`, ...names("pages").map((p) => `/${p}`), "/docs/", ...docs.filter((d) => d !== "index").map((d) => `/docs/${d}`)]
 
 // Every test fails on an error in the page. Something that the security policy blocks is one too.
 const test = base.extend({
@@ -149,6 +151,70 @@ const clipboard = (page: Page, works: boolean) =>
   }, works)
 const got = (page: Page) => page.evaluate(() => (window as never as { got: string }).got)
 
+test.describe("a setup link", () => {
+  type Case = { after: string; host: string; to: string; why: string }
+  const cases = JSON.parse(readFileSync(new URL("../../docs/setup-link-cases.json", import.meta.url), "utf8")) as { works: Case[]; refused: Case[] }
+  const good = "#to=https://shop.example.com/pesacast/connect&code=K7QF2M9DX4TRB8WN3HPC"
+  const android = "Mozilla/5.0 (Linux; Android 14; A666L) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
+
+  test("is read as the app reads it", () => {
+    for (const { after, host, to } of cases.works) {
+      const link = read(after)
+      expect(link, after).toMatchObject({ host, to })
+      // The code on a computer's screen leads the phone to the same place.
+      expect(read(new URL(link!.link).hash), link!.link).toMatchObject({ host, to })
+    }
+    for (const { after, why } of cases.refused.filter((c) => !c.after.startsWith("?"))) expect(read(after), why).toBeUndefined()
+  })
+
+  test("opens the app on a phone", async ({ browser, baseURL }) => {
+    const page = await browser.newPage({ baseURL, userAgent: android })
+    const asked: string[] = []
+    page.on("request", (r) => asked.push(r.url()))
+    await page.goto(`/connect${good}`)
+    await expect(page.locator("h1")).toHaveText("Connect PesaCast")
+    await expect(page.getByText("Connects this phone to shop.example.com")).toBeVisible()
+    await expect(page.getByText("PesaCast didn’t make this link")).toBeVisible()
+    const open = (await page.getByRole("link", { name: "Open in PesaCast" }).getAttribute("href"))!
+    expect(open).toMatch(/^intent:\/\/pesacast\.com\/connect#to=https%3A%2F%2Fshop\.example\.com%2Fpesacast%2Fconnect&code=K7QF2M9DX4TRB8WN3HPC#Intent;scheme=https;package=com\.pesacast\.android;S\.browser_fallback_url=http[^;]*%2Fdocs%2Fphone;end$/)
+    await expect(page.getByRole("link", { name: "Download for Android" })).toHaveAttribute("href", /\.apk$/)
+    expect(asked.filter((url) => url.includes("K7QF2M9DX4") || url.includes("shop.example"))).toEqual([])
+    await page.close()
+  })
+
+  test("shows a code on a computer, which the phone's camera reads", async ({ page }) => {
+    await page.goto(`/connect${good}`)
+    await expect(page.locator("h1")).toHaveText("Open this on the phone")
+    await expect(page.getByRole("img", { name: "Setup link to scan with the phone" })).toBeVisible()
+    await expect(page.getByText("Connects the phone to shop.example.com")).toBeVisible()
+    await page.getByRole("button", { name: "This is that phone" }).click()
+    await expect(page.getByRole("link", { name: "Open in PesaCast" })).toBeVisible()
+    // Another link in the same tab.
+    await page.evaluate(() => (location.hash = "#to=https://other.example.com/c&code=AAAAAAAAAAAAAAAAAAAA"))
+    await expect(page.getByText("Connects the phone to other.example.com")).toBeVisible()
+  })
+
+  test("says when it isn't complete, and shows nothing from it", async ({ page }) => {
+    for (const after of ["", "#to=https://shop.example.com/c", "#to=https://<img src=x onerror=alert(1)>.example/c&code=K7QF2M9DX4TRB8WN3HPC"]) {
+      await page.goto("/docs/")
+      await page.goto(`/connect${after}`)
+      await expect(page.locator("h1")).toHaveText("This link isn’t complete")
+      await expect(page.getByText("PesaCast didn’t make this link")).toBeHidden()
+      await expect(page.locator("main img")).toHaveCount(0)
+    }
+    await page.getByRole("link", { name: "How setup links work" }).click()
+    await expect(page.locator("h1")).toHaveText("Setup link")
+  })
+
+  test("has a page that cannot send anything, and names the app that may open it", async ({ request }) => {
+    const policy = (await request.get("/connect")).headers()["content-security-policy"]
+    expect(policy).toContain("script-src 'self'; connect-src 'none'")
+    const names = await request.get("/.well-known/assetlinks.json")
+    expect(names.headers()["content-type"]).toContain("application/json")
+    expect((await names.json())[0].target.package_name).toBe("com.pesacast.android")
+  })
+})
+
 test.describe("the docs", () => {
   test("copy the code that shows, and the whole page", async ({ page }) => {
     await clipboard(page, true)
@@ -240,5 +306,8 @@ test.describe("without scripts", () => {
     await page.goto("/")
     await expect(page.locator("button:visible")).toHaveCount(0)
     await expect(page.locator("[data-list]")).toBeVisible()
+    await page.goto(`/connect${setup}`)
+    await expect(page.locator("button:visible")).toHaveCount(0)
+    await expect(page.getByText("Open your link on the Android phone")).toBeVisible()
   })
 })

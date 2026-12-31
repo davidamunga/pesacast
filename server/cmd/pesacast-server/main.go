@@ -233,7 +233,7 @@ func tidy(ctx context.Context, db *store.Store, log *slog.Logger) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(6 * time.Hour):
+		case <-time.After(time.Hour):
 		}
 	}
 }

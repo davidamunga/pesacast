@@ -81,13 +81,13 @@ class ManifestSecurityTest {
     }
 
     @Test
-    fun `only the launcher and the provisioning screen are reachable from other apps without a permission`() {
+    fun `only the launcher and the two screens that ask first are reachable from other apps without a permission`() {
         val exported = (elements("activity") + elements("service") + elements("receiver") + elements("provider"))
             .filter { attr(it, "exported") == "true" && attr(it, "permission").isEmpty() }
             .map { attr(it, "name") }
             .toSet()
         // The system still delivers BOOT_COMPLETED to a receiver that is not exported.
-        assertEquals(setOf(".ui.MainActivity", ".setup.ProvisionActivity"), exported)
+        assertEquals(setOf(".ui.MainActivity", ".setup.ProvisionActivity", ".setup.ConnectActivity"), exported)
         val boot = elements("receiver").single { attr(it, "name") == ".service.BootReceiver" }
         assertEquals("false", attr(boot, "exported"))
     }
@@ -107,6 +107,19 @@ class ManifestSecurityTest {
         assertEquals("no intent filter: only an explicit component start can reach it", 0, provision.getElementsByTagName("intent-filter").length)
         assertEquals("true", attr(provision, "excludeFromRecents"))
         assertEquals("true", attr(provision, "noHistory"))
+    }
+
+    @Test
+    fun `only verified setup links open a screen`() {
+        val open = elements("activity").filter { it.getElementsByTagName("data").length > 0 }
+        assertEquals(listOf(".setup.ConnectActivity"), open.map { attr(it, "name") })
+        val filter = open.single().getElementsByTagName("intent-filter").item(0) as Element
+        assertEquals(1, open.single().getElementsByTagName("intent-filter").length)
+        assertEquals("true", attr(filter, "autoVerify"))
+        val data = filter.getElementsByTagName("data").let { all -> (0 until all.length).map { all.item(it) as Element } }
+        val said = data.flatMap { d -> (0 until d.attributes.length).map { d.attributes.item(it).run { localName to nodeValue } } }
+        assertEquals(listOf("scheme" to "https", "host" to "pesacast.com", "path" to "/connect"), said)
+        assertEquals("true", attr(open.single(), "excludeFromRecents"))
     }
 
     @Test
