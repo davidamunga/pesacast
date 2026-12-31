@@ -31,8 +31,10 @@ The Android and desktop apps must stay compatible with each other across release
 The server has its own version, apart from the apps.
 
 1. Merge the "version packages" pull request. It sets the version from the changesets, also in the Compose files in `server/deploy/`.
-2. Run the **Release server** workflow on `main`. It publishes `ghcr.io/davidamunga/pesacast-server` for amd64 and arm64, and a GitHub release. That release is never marked as the latest, because the desktop app and the phone setup script look for the apps there.
+2. Run the **Release server** workflow on `main`. It publishes one image for amd64 and arm64 to `ghcr.io/davidamunga/pesacast-server` and to `damunga/pesacast` on Docker Hub ([ADR-0046](docs/adr/0046-docker-hub-too.md)), and a GitHub release. That release is never marked as the latest, because the desktop app and the phone setup script look for the apps there.
 3. The first time only: make the package public in its settings on GitHub, or nobody can download it.
+
+The workflow needs the secret `DOCKERHUB_TOKEN`: an access token of the Docker Hub account `damunga` with **Read & Write**. The text of the page on Docker Hub is `server/deploy/docker-hub.md`. Paste it there after a change.
 
 ## Linting
 
