@@ -99,7 +99,7 @@ func TestStaff(t *testing.T) {
 		if _, err := s.CheckInvite(t.Context(), evesInvite, noon); !errors.Is(err, ErrLinkEnded) {
 			t.Fatal(err)
 		}
-		if _, err := s.CheckResetLink(t.Context(), evesLink, noon); !errors.Is(err, ErrLinkEnded) {
+		if _, _, err := s.CheckResetLink(t.Context(), evesLink, noon); !errors.Is(err, ErrLinkEnded) {
 			t.Fatal(err)
 		}
 		if _, err := s.CheckInvite(t.Context(), janesInvite, noon); err != nil {

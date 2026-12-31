@@ -69,17 +69,28 @@ Open **Settings**, then **Staff**, and press **Invite**. Choose a role, and whic
 
 Changes count at once. If you **remove** someone who connected a phone, they still know its secret details. **Staff** lists those phones until you connect each one again.
 
-On a computer or phone that several people use, tick **This is a shared device** when you sign in. It signs you out after 12 hours.
+On a computer or phone that several people use, tick **This is a shared device** when you sign in. It signs you out after 12 hours. An owner can choose another time, and how long everyone else stays signed in, in **Settings**, **Staff**, **How long sign-ins last**.
+
+## Ask for more than a password
+
+Press your name at the top. There you can add one of these, or both:
+
+- **Two-step sign-in** asks for a code from an app on your phone, such as Google Authenticator. You also get 10 recovery codes. Keep them away from that phone.
+- **A passkey** signs you in with your fingerprint, face or screen lock, without a password or a code. It needs your server's own web address, like `https://pay.example.co.ke`, and does not work on an IP address.
+
+To require one of them from every owner and manager, open **Settings**, then **Staff**, and press **Turn on** under **Safer sign-in**. People who have neither set it up the next time they open PesaCast.
+
+If someone loses their phone and their codes, open **Staff**, press their name, and press **Reset**. First make sure that it is really them asking.
 
 ## See who did what
 
-**Settings**, then **Activity log**, shows sign-ins, wrong passwords, changes to staff, numbers, keys, webhooks and settings, exports, and downloads of backups. It has no customer names or amounts. If you see a sign-in that was not you, change your password under your name: that signs out every other device.
+**Settings**, then **Activity log**, shows sign-ins, wrong passwords and codes, changes to how people sign in, changes to staff, numbers, keys, webhooks and settings, exports, and downloads of backups. It has no customer names or amounts. If you see a sign-in that was not you, change your password under your name: that signs out every other device.
 
 Nobody can edit or delete entries in PesaCast. Someone who controls the server itself still can.
 
 ## Change the address
 
-Change `PESACAST_DOMAIN` in `.env` with `nano .env`, and run `docker compose up -d --wait`. Every phone needs the new address.
+Change `PESACAST_DOMAIN` in `.env` with `nano .env`, and run `docker compose up -d --wait`. Every phone needs the new address. Passkeys stop working, so people sign in with their password and add a new one.
 
 ## Remove it
 

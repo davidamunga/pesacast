@@ -277,13 +277,17 @@ func (s *Store) Join(ctx context.Context, code string, p Person, passwordHash, d
 
 // People lists everyone, owners included, oldest first.
 func (s *Store) People(ctx context.Context, now time.Time) ([]Staff, error) {
+	live, err := s.liveAt(ctx, now)
+	if err != nil {
+		return nil, err
+	}
 	all, err := list(ctx, s, func(r scanner) (p Staff, err error) {
 		var used *int64
 		err = r.Scan(&p.ID, &p.Name, &p.Email, &p.Role, &used)
 		p.Used = instant(used)
 		return p, err
 	}, `SELECT id, name, email, role, (SELECT MAX(s.last_used_at) FROM sessions s WHERE s.person_id = people.id AND `+liveSession+`)
-		FROM people ORDER BY created_at, id`, liveAt(now)...)
+		FROM people ORDER BY created_at, id`, live...)
 	if err != nil {
 		return nil, err
 	}
@@ -487,6 +491,9 @@ func (s *Store) RemovePerson(ctx context.Context, personID string) error {
 			return err
 		}
 		if err := t.removeShares(personID); err != nil {
+			return err
+		}
+		if err := t.removeSecond(personID); err != nil {
 			return err
 		}
 		for _, query := range []string{

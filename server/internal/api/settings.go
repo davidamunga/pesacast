@@ -20,6 +20,7 @@ const confirmLasts = 10 * time.Minute
 // password itself, because the browser asks for the file by its address alone.
 type confirmations struct {
 	mu   sync.Mutex
+	once sync.Mutex
 	till map[[32]byte]time.Time
 }
 
@@ -43,14 +44,25 @@ func (c *confirmations) has(session string, now time.Time) bool {
 	return now.Before(c.till[sha256.Sum256([]byte(session))])
 }
 
+// first is true once for each, and remembers it as long.
+func (c *confirmations) first(what string, now time.Time) bool {
+	c.once.Lock()
+	defer c.once.Unlock()
+	if c.has(what, now) {
+		return false
+	}
+	c.add(what, now)
+	return true
+}
+
 var errConfirm = &refusal{Status: http.StatusForbidden, Code: "confirm", Message: "Enter your password first."}
 
 func (a *admin) confirmYou(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
-	var form struct{ Current string }
+	var form proof
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
-	if _, err := a.confirm(r, p, form.Current); err != nil {
+	if _, err := a.confirm(r, p, form); err != nil {
 		return nil, err
 	}
 	a.confirmed.add(token(r), a.Now())
@@ -58,13 +70,15 @@ func (a *admin) confirmYou(w http.ResponseWriter, r *http.Request, p store.Perso
 }
 
 type settings struct {
-	Version  string   `json:"version"`
-	Database string   `json:"database"` // sqlite or postgres
-	Address  string   `json:"address"`  // empty if the server was not told
-	Fixed    bool     `json:"address_fixed"`
-	Backups  []backup `json:"backups"`
-	Problem  string   `json:"backup_problem,omitempty"` // why the last try failed: no_space or failed
-	Updates  newer    `json:"updates"`
+	Version  string        `json:"version"`
+	Database string        `json:"database"` // sqlite or postgres
+	Address  string        `json:"address"`  // empty if the server was not told
+	Fixed    bool          `json:"address_fixed"`
+	Backups  []backup      `json:"backups"`
+	Problem  string        `json:"backup_problem,omitempty"` // why the last try failed: no_space or failed
+	Updates  newer         `json:"updates"`
+	SignIns  store.SignIns `json:"sign_ins"`
+	Passkeys int           `json:"passkeys"` // how many people have one that works only at this address
 }
 
 type newer struct {
@@ -97,6 +111,28 @@ func (a *admin) changeUpdates(w http.ResponseWriter, r *http.Request) (any, erro
 		return nil, invalid("automatic", "Say whether to check.")
 	}
 	return nil, a.Store.SetChecksForUpdates(r.Context(), *form.Automatic)
+}
+
+// changeSignIns says how long sign-ins last. It counts at once, also for whoever asks.
+func (a *admin) changeSignIns(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
+	var form struct {
+		store.SignIns
+		proof
+	}
+	if err := read(w, r, &form); err != nil {
+		return nil, err
+	}
+	if !form.Valid() {
+		return nil, invalid("days", "Choose 1 to 90 days, and 1 to 24 hours for shared devices.")
+	}
+	if _, err := a.confirm(r, p, form.proof); err != nil {
+		return nil, err
+	}
+	if err := a.Store.SetSignIns(r.Context(), form.SignIns, a.Now()); err != nil {
+		return nil, err
+	}
+	a.Log.Info("how long sign-ins last was changed", "person", p.ID)
+	return nil, nil
 }
 
 type backup struct {
@@ -132,6 +168,14 @@ func (a *admin) settings(_ http.ResponseWriter, r *http.Request) (any, error) {
 	case err != nil:
 		s.Problem = "failed"
 	}
+	if _, domain, err := a.passkeysAt(r); err != nil {
+		return nil, err
+	} else if s.Passkeys, err = a.Store.PasskeyOwners(r.Context(), domain); err != nil {
+		return nil, err
+	}
+	if s.SignIns, err = a.Store.SignIns(r.Context()); err != nil {
+		return nil, err
+	}
 	s.Updates, err = a.updates(r, a.Updates.Found())
 	return s, err
 }
@@ -140,7 +184,10 @@ func (a *admin) changeAddress(w http.ResponseWriter, r *http.Request, p store.Pe
 	if a.PublicURL != "" {
 		return nil, &refusal{Status: http.StatusConflict, Code: "fixed", Message: "The address is set on the server itself, with PESACAST_PUBLIC_URL."}
 	}
-	var form struct{ Address, Current string }
+	var form struct {
+		Address string
+		proof
+	}
 	if err := read(w, r, &form); err != nil {
 		return nil, err
 	}
@@ -148,7 +195,7 @@ func (a *admin) changeAddress(w http.ResponseWriter, r *http.Request, p store.Pe
 	if err != nil || address == "" {
 		return nil, invalid("address", "Enter an address that starts with https:// and has nothing after the name, like https://pay.example.co.ke.")
 	}
-	if _, err := a.confirm(r, p, form.Current); err != nil {
+	if _, err := a.confirm(r, p, form.proof); err != nil {
 		return nil, err
 	}
 	if err := a.Store.SetPublicAddress(r.Context(), address); err != nil {
@@ -171,7 +218,7 @@ func (a *admin) backUp(_ http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (a *admin) download(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
-	if !a.confirmed.has(token(r), a.Now()) {
+	if !a.confirmed.has(token(r), a.Now()) && !a.withPasskey.has(token(r), a.Now()) {
 		return nil, errConfirm
 	}
 	f, err := a.Store.OpenBackup(r.PathValue("backup"))

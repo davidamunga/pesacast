@@ -9,6 +9,7 @@ import { count, inSentence, until } from "../../format"
 import { role } from "../../roles"
 import { people, queries } from "../../session"
 import { Trouble } from "../states"
+import { SaferSignIn } from "./rule"
 
 export const where = (businesses: Share[]) => {
   const [one, ...more] = businesses
@@ -89,6 +90,7 @@ export function Staff({ person, all }: { person: Person; all: Business[] }) {
               <p className="px-1 text-[13px] text-muted">Each link works once. Lost it? End the invite and make another.</p>
             </Part>
           )}
+          <SaferSignIn all={found.data} />
         </>
       ) : found.error ? (
         <Trouble error={found.error} again={() => void found.refetch()} />

@@ -43,3 +43,5 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0039](0039-server-roles.md) | Give people one of four roles, and only the businesses and numbers they need | Accepted |
 | [0040](0040-server-invites.md) | Let owners invite people with a link they pass on themselves | Accepted |
 | [0041](0041-server-shared-devices.md) | End sign-ins on shared devices, and remind owners about phones | Accepted |
+| [0042](0042-server-more-than-a-password.md) | Ask for more than a password: codes from an app, and passkeys | Accepted |
+| [0043](0043-owners-decide-how-long-sign-ins-last.md) | Let owners decide how long sign-ins last | Accepted |

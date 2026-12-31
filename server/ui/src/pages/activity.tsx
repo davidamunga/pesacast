@@ -22,6 +22,12 @@ const words: Record<Entry["action"], (e: Entry) => string> = {
   "server.address_changed": (e) => `Changed the address to ${e.detail}`,
   "server.updates_on": () => "Turned on the check for updates",
   "server.updates_off": () => "Turned off the check for updates",
+  "server.second_step_needed": () => "Made owners and managers use more than a password",
+  "server.second_step_optional": () => "Let owners and managers use only a password",
+  "server.sign_ins_changed": (e) => {
+    const [days, hours] = (e.detail ?? "").match(/\d+/g) ?? []
+    return `Made sign-ins last ${count(Number(days), "day")}, or ${count(Number(hours), "hour")} on shared devices`
+  },
   "backup.downloaded": () => "Downloaded a backup",
   "person.signed_in": () => "Signed in",
   "person.sign_in_failed": (e) => (e.item ? `Wrong password for ${e.item}` : "Tried to sign in with an unknown email"),
@@ -32,6 +38,15 @@ const words: Record<Entry["action"], (e: Entry) => string> = {
   "person.password_changed": () => "Changed their password",
   "person.reset_link_made": (e) => `Made a link to reset the password of ${e.item}`,
   "person.password_reset": () => "Set a new password with a reset link",
+  "person.two_step_on": () => "Turned on two-step sign-in",
+  "person.two_step_off": () => "Turned off two-step sign-in",
+  "person.two_step_moved": () => "Moved two-step sign-in to another app",
+  "person.recovery_codes_made": () => "Made new recovery codes",
+  "person.recovery_code_used": () => "Used a recovery code",
+  "person.code_wrong": (e) => `Wrong code for ${e.item}`,
+  "person.passkey_added": (e) => `Added a passkey in ${e.detail}`,
+  "person.passkey_removed": (e) => `Removed the passkey from ${e.detail}`,
+  "person.second_step_reset": (e) => `Reset how ${e.item} signs in`,
   "person.invited": (e) => `Invited ${e.item}`,
   "person.invite_removed": (e) => `Ended the invite for ${e.item}`,
   "person.joined": (e) => (e.item && e.item !== e.by?.name ? `Joined with the invite for ${e.item}` : "Joined with an invite"),
@@ -83,12 +98,12 @@ function what(e: Entry) {
   return all && all.charAt(0).toUpperCase() + all.slice(1)
 }
 
-const wrong = (e: Entry) => e.action === "person.sign_in_failed" || e.action === "person.password_wrong"
+const wrong = (e: Entry) => e.action === "person.sign_in_failed" || e.action === "person.password_wrong" || e.action === "person.code_wrong"
 
 const icons: Record<string, ReactNode> = { server: <Gear />, backup: <Save />, person: <Lock />, business: <Shop />, number: <Phone />, key: <KeyIcon />, webhook: <Plug /> }
 
 function about(e: Entry) {
-  const who = e.by?.name ?? (e.action === "person.sign_in_failed" ? "Not signed in" : "A command on the server")
+  const who = e.by?.name ?? (wrong(e) ? "Not signed in" : "A command on the server")
   const browser = e.action === "person.signed_in" || e.action === "person.password_reset" || e.action === "server.set_up" ? e.detail : undefined
   // The other changes to a business already say which one.
   const business = e.action.startsWith("business.") && e.action !== "business.payments_exported" ? undefined : e.business?.name

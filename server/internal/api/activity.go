@@ -52,9 +52,13 @@ func (a *admin) activity(_ http.ResponseWriter, r *http.Request) (any, error) {
 // wrongPassword does not change the answer if it fails. That would say more than the answer does. It
 // goes on if the browser leaves, or whoever guesses could keep their tries out of the log.
 func (a *admin) wrongPassword(r *http.Request, p store.Person) {
+	a.noteWrong(r, func(ctx context.Context) error { return a.Store.WrongPassword(ctx, p) })
+}
+
+func (a *admin) noteWrong(r *http.Request, note func(context.Context) error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 20*time.Second)
 	defer cancel()
-	if err := a.Store.WrongPassword(ctx, p); err != nil {
-		a.Log.Error("a wrong password could not be noted", "error", err)
+	if err := note(ctx); err != nil {
+		a.Log.Error("a wrong password or code could not be noted", "error", err)
 	}
 }

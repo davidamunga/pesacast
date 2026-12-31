@@ -346,6 +346,8 @@ func Restore(ctx context.Context, o Options, r RestoreOptions, now time.Time) (d
 		err = errors.Join(err, t.exec(`UPDATE webhooks SET paused = ?`, PausedRestored))
 		if r.NewKey {
 			err = errors.Join(err, t.exec(`UPDATE webhooks SET sealed_secret = ''`))
+			// Nobody's code would work any more, and they could not turn it off.
+			err = errors.Join(err, t.exec(`DELETE FROM two_step`), t.exec(`DELETE FROM recovery_codes`))
 		}
 		err = errors.Join(err, t.noteServer(didRestore, ""))
 		// A script may have read further than the backup goes, and asks for what came after that. Going

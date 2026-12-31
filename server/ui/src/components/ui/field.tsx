@@ -9,13 +9,15 @@ type Props = Omit<ComponentProps<typeof Input>, "className" | "name"> & {
   /** What the server said about the value. It goes away when the value changes. */
   problem?: string
   onEdit?: () => void
+  /** For a code, which is read one character at a time. */
+  code?: boolean
   /** Shown if it is left empty. */
   missing: string
 }
 
 const bad = "text-[13px] text-bad"
 
-export function TextField({ name, label, hint, problem, onEdit, missing, type, ...input }: Props) {
+export function TextField({ name, label, hint, problem, onEdit, code, missing, type, ...input }: Props) {
   const secret = type === "password"
   const [shown, setShown] = useState(false)
   return (
@@ -27,7 +29,7 @@ export function TextField({ name, label, hint, problem, onEdit, missing, type, .
           {...input}
           type={secret && shown ? "text" : type}
           onValueChange={onEdit}
-          className={`min-h-[46px] w-full rounded-[10px] border border-edge bg-card py-2 pl-3.5 text-base group-data-invalid:border-bad ${secret ? "pr-[4.5rem]" : "pr-3.5"}`}
+          className={`w-full rounded-[10px] border border-edge bg-card py-2 pl-3.5 ${code ? "min-h-14 font-mono text-2xl tracking-[0.18em]" : "min-h-[46px] text-base"} group-data-invalid:border-bad ${secret ? "pr-[4.5rem]" : "pr-3.5"}`}
         />
         {secret && (
           <button

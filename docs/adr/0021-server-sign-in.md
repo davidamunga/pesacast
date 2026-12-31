@@ -1,6 +1,6 @@
 # ADR-0021: Sign in to the server without email
 
-- **Status:** Accepted
+- **Status:** Accepted. The 90 days of point 4 changed by [ADR-0043](0043-owners-decide-how-long-sign-ins-last.md)
 - **Date:** 2026-12-29
 
 ## Context

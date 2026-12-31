@@ -6,15 +6,23 @@ export const businesses = queryOptions({ queryKey: ["businesses"], queryFn: () =
 
 export const devices = queryOptions({ queryKey: ["devices"], queryFn: () => ask("get", "/api/account/devices") })
 
+export const signInWith = queryOptions({ queryKey: ["sign-in"], queryFn: () => ask("get", "/api/account/sign-in") })
+
+/** Set after someone signed in with a recovery code, until they did something about it. */
+export const usedRecoveryCode = queryOptions({ queryKey: ["used-recovery-code"], queryFn: () => false, staleTime: Infinity })
+
+/** A code from the app has six digits. */
+export const isRecoveryCode = (code = "") => code.replace(/[\s-]/g, "").length > 6
+
 export const settings = queryOptions({ queryKey: ["settings"], queryFn: () => ask("get", "/api/settings") })
 
 export const people = queryOptions({ queryKey: ["people"], queryFn: () => ask("get", "/api/people") })
 
 export const queries = new QueryClient({
-  // Signed out somewhere else, or after a long time: look again, and the page follows.
+  // Signed out somewhere else or after a long time, or an owner now wants more than a password: look again, and the page follows.
   queryCache: new QueryCache({
     onError: (error) => {
-      if (error instanceof Refusal && error.code === "signed_out") void queries.invalidateQueries(session)
+      if (error instanceof Refusal && (error.code === "signed_out" || error.code === "set_up_first")) void queries.invalidateQueries(session)
     },
   }),
   defaultOptions: { queries: { retry: (count, error) => count < 2 && error instanceof Refusal && (error.code === "offline" || error.code === "failed") } },

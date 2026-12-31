@@ -23,6 +23,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/session/passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin to sign in with a passkey */
+        post: operations["askPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/session/passkey/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with what the passkey answered
+         * @description No code is needed. The device asked for a fingerprint, a face or its screen lock.
+         */
+        post: operations["signInPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/setup/check": {
         parameters: {
             query?: never;
@@ -83,7 +120,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Set a new password, sign out everywhere, and sign in here */
+        /**
+         * Set a new password, sign out everywhere, and sign in here
+         * @description Someone who needs their passkey to sign in is not signed in. The state is then `signed_out`.
+         */
         post: operations["resetPassword"];
         delete?: never;
         options?: never;
@@ -184,6 +224,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/{person}/second-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take away what someone has besides a password, because they lost it
+         * @description Then they sign in with their password alone. Not for yourself.
+         */
+        post: operations["resetSecondStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/people/{person}/devices": {
         parameters: {
             query?: never;
@@ -251,6 +313,181 @@ export interface paths {
         put?: never;
         /** Add a business */
         post: operations["addBusiness"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What you sign in with besides your password */
+        get: operations["getSignIn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/two-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin to turn two-step sign-in on, or to move it to another app
+         * @description Nothing changes until it is finished.
+         */
+        post: operations["startTwoStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/two-step/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn it on, with a code that proves the app has the secret */
+        post: operations["finishTwoStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/two-step/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make new recovery codes. The earlier ones stop working */
+        post: operations["newRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/two-step/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn two-step sign-in off. The recovery codes stop working */
+        post: operations["turnTwoStepOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin to add a passkey */
+        post: operations["addPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/passkeys/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the passkey that the browser made */
+        post: operations["finishPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/passkeys/{passkey}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkey: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a passkey of yours */
+        post: operations["removePasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/confirm/passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin to confirm with a passkey, in place of your password and code */
+        post: operations["askYourPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/confirm/passkey/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm with what the passkey answered */
+        post: operations["confirmPasskey"];
         delete?: never;
         options?: never;
         head?: never;
@@ -328,6 +565,46 @@ export interface paths {
          * @description Needs the current password. Phones that are connected keep using the address they have.
          */
         post: operations["changeAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/sign-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say how long sign-ins last
+         * @description It counts at once, also for people who are signed in. A longer time does not bring back a sign-in that ended.
+         */
+        post: operations["changeSignIns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/second-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say whether owners and managers need more than a password
+         * @description Two-step sign-in or a passkey. Someone who has neither can use only their own account until they set one up. You need one yourself before you turn it on.
+         */
+        post: operations["needSecondStep"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1028,6 +1305,31 @@ export interface components {
             /** @constant */
             state: "signed_in";
             person: components["schemas"]["Person"];
+            /** @description It is on, so forms that ask for the password also need a code. Left out if not. */
+            two_step?: boolean;
+            /** @description There is one that works at this address, in place of both. Left out if not. */
+            passkey?: boolean;
+            /** @description One of them is needed before anything but the account can be used. Left out if not. */
+            must_set_up?: boolean;
+            passkeys_at?: components["schemas"]["PasskeysAt"];
+        };
+        /** @description The only address where passkeys work, like https://pay.example.co.ke. Left out if they cannot. */
+        PasskeysAt: string;
+        /** @description A code from your authenticator app, or a recovery code. Needed if two-step sign-in is on. */
+        Code: string;
+        Passkey: {
+            id: string;
+            /** @description The browser it was added in. */
+            name: string;
+            /** Format: date-time */
+            added_at: string;
+            /**
+             * Format: date-time
+             * @description Left out if it was not used yet.
+             */
+            used_at?: string;
+            /** @description Not after the server got another address. */
+            works: boolean;
         };
         Person: {
             id: string;
@@ -1057,6 +1359,12 @@ export interface components {
             name: string;
             email: string;
             role: components["schemas"]["Role"];
+            /** @description Whether it is on. */
+            two_step: boolean;
+            /** @description How many work at the server's address. */
+            passkeys: number;
+            /** @description An owner or manager who has only a password. */
+            to_set_up: boolean;
             /** @description Empty for an owner, who sees everything. */
             businesses: components["schemas"]["Share"][];
             /**
@@ -1093,7 +1401,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {unknown} */
-            action: "server.set_up" | "server.restored" | "server.address_changed" | "server.updates_on" | "server.updates_off" | "backup.downloaded" | "person.signed_in" | "person.sign_in_failed" | "person.password_wrong" | "person.session_ended" | "person.renamed" | "person.email_changed" | "person.password_changed" | "person.reset_link_made" | "person.password_reset" | "person.invited" | "person.invite_removed" | "person.joined" | "person.access_changed" | "person.signed_out" | "person.removed" | "business.added" | "business.renamed" | "business.look_changed" | "business.payments_exported" | "number.added" | "number.changed" | "number.removed" | "number.phone_replaced" | "key.added" | "key.removed" | "webhook.added" | "webhook.changed" | "webhook.redirected" | "webhook.removed" | "webhook.secret_replaced" | "webhook.started" | "webhook.paused" | "webhook.sent_again";
+            action: "server.set_up" | "server.restored" | "server.address_changed" | "server.updates_on" | "server.updates_off" | "server.second_step_needed" | "server.second_step_optional" | "server.sign_ins_changed" | "backup.downloaded" | "person.signed_in" | "person.sign_in_failed" | "person.password_wrong" | "person.session_ended" | "person.renamed" | "person.email_changed" | "person.password_changed" | "person.reset_link_made" | "person.password_reset" | "person.two_step_on" | "person.two_step_off" | "person.two_step_moved" | "person.recovery_codes_made" | "person.recovery_code_used" | "person.code_wrong" | "person.passkey_added" | "person.passkey_removed" | "person.second_step_reset" | "person.invited" | "person.invite_removed" | "person.joined" | "person.access_changed" | "person.signed_out" | "person.removed" | "business.added" | "business.renamed" | "business.look_changed" | "business.payments_exported" | "number.added" | "number.changed" | "number.removed" | "number.phone_replaced" | "key.added" | "key.removed" | "webhook.added" | "webhook.changed" | "webhook.redirected" | "webhook.removed" | "webhook.secret_replaced" | "webhook.started" | "webhook.paused" | "webhook.sent_again";
             /** @description Who did it, with the name they had then. Missing for a command on the server, and for someone who could not sign in. */
             by?: {
                 id: string;
@@ -1107,7 +1415,7 @@ export interface components {
             detail?: string;
             /** @description What a new key or webhook can see, or what is different about a number or webhook that was changed. */
             changes?: ("name" | "phone" | "money_out_on" | "money_out_off" | "balances_on" | "balances_off" | "every_number" | "some_numbers" | "other_numbers" | "till_only" | "mpesa_only" | "both_accounts" | "role_owner" | "role_manager" | "role_finance" | "role_viewer" | "businesses")[];
-            /** @description How many wrong passwords there were within an hour, or in a day with emails that nobody has. 1 for everything else. */
+            /** @description How many wrong passwords or codes there were within an hour, or in a day with emails that nobody has. 1 for everything else. */
             times: number;
             /**
              * Format: date-time
@@ -1253,6 +1561,14 @@ export interface components {
              */
             backup_problem?: "no_space" | "failed";
             updates: components["schemas"]["Updates"];
+            /** @description How long a sign-in lasts. It also ends after 30 days unused. */
+            sign_ins: {
+                days: number;
+                /** @description On a shared device. */
+                shared_hours: number;
+            };
+            /** @description How many people have a passkey that works only at this address. */
+            passkeys: number;
         };
         Updates: {
             /** @description Whether the server looks by itself every 6 hours. */
@@ -1418,17 +1734,42 @@ export interface components {
         };
         Refusal: {
             /** @enum {unknown} */
-            code: "after_too_high" | "already_set_up" | "bad_request" | "busy" | "confirm" | "failed" | "fixed" | "invalid" | "last_owner" | "link_ended" | "no_key" | "no_secret" | "not_allowed" | "not_found" | "other_site" | "signed_out" | "slow_down" | "wrong_password";
+            code: "after_too_high" | "already_set_up" | "bad_request" | "busy" | "code_needed" | "confirm" | "failed" | "fixed" | "invalid" | "last_owner" | "link_ended" | "no_key" | "no_passkeys" | "no_secret" | "not_allowed" | "not_found" | "other_site" | "passkey_needed" | "passkey_wrong" | "set_up_first" | "signed_out" | "slow_down" | "still_needed" | "wrong_password";
             /** @description Can be shown as it is. */
             message: string;
             /**
              * @description What to correct.
              * @enum {unknown}
              */
-            field?: "name" | "role" | "businesses" | "email" | "password" | "current" | "phone" | "address" | "url" | "numbers" | "account" | "color" | "logo" | "automatic";
+            field?: "name" | "role" | "businesses" | "email" | "password" | "current" | "two_step" | "phone" | "address" | "url" | "numbers" | "account" | "color" | "logo" | "automatic" | "days";
         };
     };
     responses: {
+        /** @description What the browser needs to use or make a passkey. */
+        Asked: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description To send back within 5 minutes. */
+                    ticket: string;
+                    /** @description For PublicKeyCredential.parseCreationOptionsFromJSON() or parseRequestOptionsFromJSON(). */
+                    options: Record<string, never>;
+                };
+            };
+        };
+        /** @description Each works once, in place of a code from the app. They are shown only now. */
+        RecoveryCodes: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    codes: string[];
+                };
+            };
+        };
         /** @description The state of this browser. */
         Session: {
             headers: {
@@ -1438,6 +1779,9 @@ export interface components {
                 "application/json": components["schemas"]["SignedIn"] | {
                     /** @enum {unknown} */
                     state: "setup" | "signed_out";
+                    /** @description How long a sign-in on a shared device would last. */
+                    shared_hours?: number;
+                    passkeys_at?: components["schemas"]["PasskeysAt"];
                 };
             };
         };
@@ -1513,6 +1857,24 @@ export interface components {
                 };
             };
         };
+        Proof: {
+            content: {
+                "application/json": {
+                    /** @description Your current password. */
+                    current: string;
+                    two_step?: components["schemas"]["Code"];
+                };
+            };
+        };
+        Answer: {
+            content: {
+                "application/json": {
+                    ticket: string;
+                    /** @description PublicKeyCredential.toJSON() of the browser. */
+                    answer: Record<string, never>;
+                };
+            };
+        };
     };
     headers: never;
     pathItems: never;
@@ -1544,7 +1906,8 @@ export interface operations {
                 "application/json": {
                     email: string;
                     password: string;
-                    /** @description On a shared device. The sign-in then ends after 12 hours. */
+                    two_step?: components["schemas"]["Code"];
+                    /** @description On a shared device. The sign-in then ends after the hours that an owner chose. */
                     shared?: boolean;
                 };
             };
@@ -1554,6 +1917,7 @@ export interface operations {
             400: components["responses"]["Refused"];
             401: components["responses"]["Refused"];
             403: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
             429: components["responses"]["SlowDown"];
             503: components["responses"]["Refused"];
         };
@@ -1575,6 +1939,50 @@ export interface operations {
                 content?: never;
             };
             403: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    askPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Asked"];
+            403: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    signInPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ticket: string;
+                    /** @description PublicKeyCredential.toJSON() of the browser. */
+                    answer: Record<string, never>;
+                    /** @description On a shared device. The sign-in then ends after the hours that an owner chose. */
+                    shared?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["SignedIn"];
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            410: components["responses"]["Refused"];
+            429: components["responses"]["SlowDown"];
             503: components["responses"]["Refused"];
         };
     };
@@ -1648,6 +2056,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         email: string;
+                        /** @description A code from the app is needed as well. */
+                        two_step: boolean;
                     };
                 };
             };
@@ -1671,12 +2081,14 @@ export interface operations {
                     code: string;
                     /** @description At least 12 characters. */
                     password: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
         responses: {
-            200: components["responses"]["SignedIn"];
+            200: components["responses"]["Session"];
             400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
             403: components["responses"]["Refused"];
             410: components["responses"]["Refused"];
             422: components["responses"]["Invalid"];
@@ -1759,6 +2171,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Whether owners and managers need more than a password. */
+                        second_step_needed: boolean;
                         people: components["schemas"]["Staff"][];
                         invites: components["schemas"]["Invite"][];
                         /** @description Numbers whose phone was connected by someone who was removed since. They saw its token and secret. */
@@ -1813,6 +2227,7 @@ export interface operations {
                     businesses?: components["schemas"]["ShareForm"][];
                     /** @description Your current password. */
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
@@ -1848,11 +2263,39 @@ export interface operations {
                 "application/json": {
                     /** @description Your current password. */
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
         responses: {
             200: components["responses"]["Link"];
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    resetSecondStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Proof"];
+        responses: {
+            /** @description Their app, recovery codes and passkeys no longer work, and they are signed out everywhere. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             400: components["responses"]["Refused"];
             401: components["responses"]["Refused"];
             403: components["responses"]["Refused"];
@@ -1903,6 +2346,7 @@ export interface operations {
                     businesses?: components["schemas"]["ShareForm"][];
                     /** @description Your current password. */
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
@@ -1995,6 +2439,256 @@ export interface operations {
             503: components["responses"]["Refused"];
         };
     };
+    getSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Two-step sign-in and your passkeys, oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Left out if it is off. */
+                        two_step?: {
+                            /** Format: date-time */
+                            since: string;
+                            /** @description Recovery codes that were not used. */
+                            codes_left: number;
+                        };
+                        passkeys: components["schemas"]["Passkey"][];
+                        /** @description An owner decided that you need two-step sign-in or a passkey. */
+                        needed: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    startTwoStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Proof"];
+        responses: {
+            /** @description What the app needs. It is shown only now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description To type into the app. */
+                        secret: string;
+                        /** @description The same for a QR code: otpauth://… */
+                        address: string;
+                        /** @description To send back within 30 minutes. */
+                        ticket: string;
+                    };
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    finishTwoStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ticket: string;
+                    /** @description The code that the app shows now. */
+                    two_step: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["RecoveryCodes"];
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            410: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    newRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Proof"];
+        responses: {
+            200: components["responses"]["RecoveryCodes"];
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    turnTwoStepOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Proof"];
+        responses: {
+            /** @description Off. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    addPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Proof"];
+        responses: {
+            200: components["responses"]["Asked"];
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    finishPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Answer"];
+        responses: {
+            /** @description Added. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            410: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    removePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Proof"];
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    askYourPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Asked"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    confirmPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Answer"];
+        responses: {
+            /** @description Confirmed. For 10 minutes, `current` can be empty and `two_step` left out in this browser. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            410: components["responses"]["Refused"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
     confirm: {
         parameters: {
             query?: never;
@@ -2006,6 +2700,7 @@ export interface operations {
             content: {
                 "application/json": {
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
@@ -2086,6 +2781,7 @@ export interface operations {
                 "application/json": {
                     address: string;
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
@@ -2109,6 +2805,75 @@ export interface operations {
                     "application/json": components["schemas"]["Refusal"];
                 };
             };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    changeSignIns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    days: number;
+                    /** @description On a shared device. */
+                    shared_hours: number;
+                    /** @description Your password. */
+                    current: string;
+                    two_step?: components["schemas"]["Code"];
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    needSecondStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    needed: boolean;
+                    /** @description Your password. */
+                    current: string;
+                    two_step?: components["schemas"]["Code"];
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. Open pages follow at once. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
             422: components["responses"]["Invalid"];
             429: components["responses"]["SlowDown"];
             503: components["responses"]["Refused"];
@@ -2257,6 +3022,7 @@ export interface operations {
                 "application/json": {
                     email: string;
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
@@ -2288,6 +3054,7 @@ export interface operations {
                 "application/json": {
                     password: string;
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
@@ -2362,7 +3129,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Signed out */
+            /** @description Signed out, or was not signed in. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -2941,6 +3708,7 @@ export interface operations {
                     balances: boolean;
                     /** @description Your password. */
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
@@ -3017,6 +3785,7 @@ export interface operations {
                     balances: boolean;
                     /** @description Your password. */
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
@@ -3121,6 +3890,7 @@ export interface operations {
                     balances: boolean;
                     /** @description Your password. */
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };
@@ -3156,6 +3926,7 @@ export interface operations {
                 "application/json": {
                     /** @description Your password. */
                     current: string;
+                    two_step?: components["schemas"]["Code"];
                 };
             };
         };

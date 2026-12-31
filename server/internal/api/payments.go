@@ -277,6 +277,9 @@ func (a *admin) live(w http.ResponseWriter, r *http.Request, b store.BusinessID,
 	allowed := func() bool {
 		p, err := a.who(r)
 		if err == nil {
+			err = a.mustSetUp(r, p)
+		}
+		if err == nil {
 			_, _, err = a.view(r, p, seePayments)
 		}
 		return err == nil

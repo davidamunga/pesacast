@@ -17,45 +17,57 @@ import (
 
 // Every action, as it is in docs/openapi/pesacast-server.yaml. The pages have words for each.
 const (
-	didSetUp           = "server.set_up"
-	didRestore         = "server.restored"
-	didChangeAddress   = "server.address_changed"
-	didTurnUpdatesOn   = "server.updates_on"
-	didTurnUpdatesOff  = "server.updates_off"
-	didDownload        = "backup.downloaded"
-	didSignIn          = "person.signed_in"
-	didFailToSignIn    = "person.sign_in_failed"
-	didFailToConfirm   = "person.password_wrong"
-	didEndSession      = "person.session_ended"
-	didRenamePerson    = "person.renamed"
-	didChangeEmail     = "person.email_changed"
-	didChangePassword  = "person.password_changed"
-	didMakeResetLink   = "person.reset_link_made"
-	didResetPassword   = "person.password_reset"
-	didInvite          = "person.invited"
-	didRemoveInvite    = "person.invite_removed"
-	didJoin            = "person.joined"
-	didChangePerson    = "person.access_changed"
-	didSignOutPerson   = "person.signed_out"
-	didRemovePerson    = "person.removed"
-	didAddBusiness     = "business.added"
-	didRenameBusiness  = "business.renamed"
-	didChangeLook      = "business.look_changed"
-	didExport          = "business.payments_exported"
-	didAddNumber       = "number.added"
-	didChangeNumber    = "number.changed"
-	didRemoveNumber    = "number.removed"
-	didReplacePhone    = "number.phone_replaced"
-	didAddKey          = "key.added"
-	didRemoveKey       = "key.removed"
-	didAddWebhook      = "webhook.added"
-	didChangeWebhook   = "webhook.changed"
-	didRedirectWebhook = "webhook.redirected" // its payments go to another address
-	didRemoveWebhook   = "webhook.removed"
-	didReplaceSecret   = "webhook.secret_replaced"
-	didStartWebhook    = "webhook.started"
-	didPauseWebhook    = "webhook.paused"
-	didSendAgain       = "webhook.sent_again"
+	didSetUp              = "server.set_up"
+	didRestore            = "server.restored"
+	didChangeAddress      = "server.address_changed"
+	didTurnUpdatesOn      = "server.updates_on"
+	didTurnUpdatesOff     = "server.updates_off"
+	didNeedSecond         = "server.second_step_needed"
+	didMakeSecondOptional = "server.second_step_optional"
+	didChangeSignIns      = "server.sign_ins_changed"
+	didDownload           = "backup.downloaded"
+	didSignIn             = "person.signed_in"
+	didFailToSignIn       = "person.sign_in_failed"
+	didFailToConfirm      = "person.password_wrong"
+	didEndSession         = "person.session_ended"
+	didRenamePerson       = "person.renamed"
+	didChangeEmail        = "person.email_changed"
+	didChangePassword     = "person.password_changed"
+	didMakeResetLink      = "person.reset_link_made"
+	didResetPassword      = "person.password_reset"
+	didTurnTwoStepOn      = "person.two_step_on"
+	didTurnTwoStepOff     = "person.two_step_off"
+	didMoveTwoStep        = "person.two_step_moved" // to another app
+	didMakeCodes          = "person.recovery_codes_made"
+	didUseCode            = "person.recovery_code_used"
+	didFailCode           = "person.code_wrong"
+	didAddPasskey         = "person.passkey_added"
+	didRemovePasskey      = "person.passkey_removed"
+	didResetSecond        = "person.second_step_reset"
+	didInvite             = "person.invited"
+	didRemoveInvite       = "person.invite_removed"
+	didJoin               = "person.joined"
+	didChangePerson       = "person.access_changed"
+	didSignOutPerson      = "person.signed_out"
+	didRemovePerson       = "person.removed"
+	didAddBusiness        = "business.added"
+	didRenameBusiness     = "business.renamed"
+	didChangeLook         = "business.look_changed"
+	didExport             = "business.payments_exported"
+	didAddNumber          = "number.added"
+	didChangeNumber       = "number.changed"
+	didRemoveNumber       = "number.removed"
+	didReplacePhone       = "number.phone_replaced"
+	didAddKey             = "key.added"
+	didRemoveKey          = "key.removed"
+	didAddWebhook         = "webhook.added"
+	didChangeWebhook      = "webhook.changed"
+	didRedirectWebhook    = "webhook.redirected" // its payments go to another address
+	didRemoveWebhook      = "webhook.removed"
+	didReplaceSecret      = "webhook.secret_replaced"
+	didStartWebhook       = "webhook.started"
+	didPauseWebhook       = "webhook.paused"
+	didSendAgain          = "webhook.sent_again"
 )
 
 // What a number, key or webhook got, or what is different about it. A new key or webhook has all that
@@ -208,15 +220,20 @@ func (s *Store) WrongPassword(ctx context.Context, p Person) error {
 		if t.by.ID != "" {
 			action = didFailToConfirm
 		}
-		var id string
-		err := t.queryRow(`UPDATE activity SET times = times + 1, last_at = CASE WHEN last_at > ? THEN last_at ELSE ? END WHERE id =
-			(SELECT id FROM activity WHERE at >= ? AND action = ? AND item_id = ? ORDER BY at DESC, id DESC LIMIT 1) RETURNING id`,
-			now(), now(), since, action, p.ID).Scan(&id)
-		if errors.Is(err, sql.ErrNoRows) {
-			return t.noteNamed(action, "", p.ID, p.Name, "")
-		}
-		return err
+		return t.failed(action, p, since)
 	})
+}
+
+// failed counts a try in the entry for the same since then, or makes one.
+func (t tx) failed(action string, p Person, since int64) error {
+	var id string
+	err := t.queryRow(`UPDATE activity SET times = times + 1, last_at = CASE WHEN last_at > ? THEN last_at ELSE ? END WHERE id =
+			(SELECT id FROM activity WHERE at >= ? AND action = ? AND item_id = ? ORDER BY at DESC, id DESC LIMIT 1) RETURNING id`,
+		now(), now(), since, action, p.ID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return t.noteNamed(action, "", p.ID, p.Name, "")
+	}
+	return err
 }
 
 // Exported and Downloaded come before the file is sent, which must not happen if they fail.

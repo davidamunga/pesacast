@@ -55,7 +55,9 @@ On Android 13 and newer, open the app's info screen, tap the three dots, and cho
 | `password authentication failed` | The user or password of your own Postgres, in `.env`, is wrong. In a password, `@ : / # ? %` have to be [written differently](https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding). |
 | The setup link has expired | `docker compose exec server pesacast-server setup-link` |
 | You forgot your password | Ask an owner for a link: **Settings**, **Staff**, your name, **Make link** |
-| You forgot the password of the only owner | `docker compose exec server pesacast-server reset-owner` |
+| You lost the phone with your codes | Use a recovery code. Or ask an owner: **Settings**, **Staff**, your name, **Reset** |
+| **Passkeys** says "Not available here" | They need your server's own web address. Open PesaCast there, not at an IP address. |
+| The only owner forgot the password, or lost the phone | `docker compose exec server pesacast-server reset-owner` |
 | Payments stopped | Open **Numbers** to see when each phone was last heard from. Then open PesaCast on that phone. |
 
 ## Your webhook is paused

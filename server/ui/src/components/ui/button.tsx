@@ -14,10 +14,13 @@ const looks = {
   dangerPlain: "bg-fill text-bad",
 }
 
+// Grey, because a pale green one still looks as if it can be pressed.
+const off = "bg-fill text-muted hover:brightness-100 active:scale-100 cursor-default"
+
 type Style = { look?: keyof typeof looks; size?: keyof typeof sizes }
 
 export function Button({ look = "main", size = "wide", ...props }: Omit<ButtonProps, "className"> & Style) {
-  return <Base {...props} className={`${shape} ${sizes[size]} ${looks[look]} data-pending:cursor-default data-pending:opacity-70`} />
+  return <Base {...props} className={`${shape} ${sizes[size]} data-pending:cursor-default data-pending:opacity-70 ${look === "main" && props.disabled ? off : looks[look]}`} />
 }
 
 /** A link that looks like a button. */

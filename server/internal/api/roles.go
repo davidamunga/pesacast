@@ -31,6 +31,9 @@ var may = map[string][]permission{
 
 func can(p store.Person, do permission) bool { return slices.Contains(may[p.Role], do) }
 
+// ruled says who needs more than a password when an owner decides so: those who can change something.
+func ruled(p store.Person) bool { return can(p, runNumbers) }
+
 // lookBack is how many days before today someone without the figures sees.
 const lookBack = 7
 
@@ -48,6 +51,9 @@ func (a *admin) needsSelf(do permission, next func(w http.ResponseWriter, r *htt
 	return a.self(func(w http.ResponseWriter, r *http.Request, p store.Person) (any, error) {
 		if !can(p, do) {
 			return nil, errNotAllowed
+		}
+		if err := a.mustSetUp(r, p); err != nil {
+			return nil, err
 		}
 		return next(w, r, p)
 	})

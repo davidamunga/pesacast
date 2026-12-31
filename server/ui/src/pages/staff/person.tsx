@@ -4,8 +4,8 @@ import { useState, type ReactNode } from "react"
 import { ask, type Business, type MadeLink, type Person, type Staff } from "../../api"
 import { Act } from "../../components/act"
 import { Form } from "../../components/form"
-import { Heading, Line, Lines, Panel, Part, Up } from "../../components/frame"
-import { Bin, Computer, Eye, Lock, Phone } from "../../components/icons"
+import { Heading, Line, Lines, Panel, Part, Up, Warn } from "../../components/frame"
+import { Bin, Computer, Eye, Lock, Phone, Shield } from "../../components/icons"
 import { Title } from "../../components/page"
 import { ButtonLink } from "../../components/ui/button"
 import { count, dayName, firstName, inSentence } from "../../format"
@@ -86,6 +86,15 @@ export function OnePerson({ person: you }: { person: Person }) {
                       <ButtonLink size="small">
                         <Link to="/settings/staff/$person/password" params={at}>Make link</Link>
                       </ButtonLink>
+                    </Line>
+                  </li>
+                  <li>
+                    <Line icon={<Shield />} title={secondStep(p)} text={hasSecond(p) ? "Reset if they lost their phone and codes" : p.to_set_up ? "They see how to set up two-step or a passkey" : "No two-step sign-in or passkey"}>
+                      {hasSecond(p) && (
+                        <ButtonLink size="small">
+                          <Link to="/settings/staff/$person/sign-in" params={at}>Reset<span className="sr-only"> how they sign in</span></Link>
+                        </ButtonLink>
+                      )}
                     </Line>
                   </li>
                   <li>
@@ -185,6 +194,46 @@ export function NewPassword() {
           </>
         )
       }
+    </ForPerson>
+  )
+}
+
+const hasSecond = (p: Staff) => p.two_step || p.passkeys > 0
+
+function secondStep(p: Staff) {
+  const has = [p.two_step && "two-step on", p.passkeys > 0 && count(p.passkeys, "passkey")].filter(Boolean).join(", ")
+  return has ? has.charAt(0).toUpperCase() + has.slice(1) : p.to_set_up ? "Not set up yet" : "Only a password"
+}
+
+/** For someone who lost their phone, and with it the ways to sign in. */
+export function ResetSecond() {
+  const go = useNavigate()
+  return (
+    <ForPerson deeper>
+      {(p, at) => {
+        const name = firstName(p.name)
+        return (
+          <>
+            <Heading title={`Reset how ${name} signs in?`} text={`This removes ${name}’s passkeys, authenticator app and recovery codes. ${name} signs in with a password, then sets them up again.`} />
+            <Warn>Check that it’s really {name} asking. Call them, or ask in person.</Warn>
+            <Panel>
+              <div className="p-5">
+                <Form
+                  fields={[password]}
+                  button="Reset"
+                  look="danger"
+                  cancel={<Link to="/settings/staff/$person" params={at}>Cancel</Link>}
+                  send={async (form) => {
+                    await ask("post", "/api/people/{person}/second-step", form, { in: at })
+                    await queries.invalidateQueries(people)
+                    await go({ to: "/settings/staff", state: { said: `${name} can sign in with a password alone.` }, replace: true })
+                  }}
+                />
+              </div>
+            </Panel>
+          </>
+        )
+      }}
     </ForPerson>
   )
 }

@@ -73,22 +73,22 @@ func TestSessionsAndLinks(t *testing.T) {
 		must(t, err)
 		_, err = s.NewResetLink(t.Context(), "per_none", noon)
 		wantNotFound(t, err)
-		if p, err := s.CheckResetLink(t.Context(), code, noon); err != nil || p != jane {
+		if p, _, err := s.CheckResetLink(t.Context(), code, noon); err != nil || p != jane {
 			t.Fatal(p, err)
 		}
-		if _, err := s.CheckResetLink(t.Context(), code, noon.Add(LinkLasts)); !errors.Is(err, ErrLinkEnded) {
+		if _, _, err := s.CheckResetLink(t.Context(), code, noon.Add(LinkLasts)); !errors.Is(err, ErrLinkEnded) {
 			t.Fatal(err)
 		}
-		p, second, err := s.ResetPassword(t.Context(), code, "hash 2", "Chrome on Mac", noon)
+		p, second, err := s.ResetPassword(t.Context(), code, "hash 2", "Chrome on Mac", true, false, noon)
 		if err != nil || p != jane {
 			t.Fatal(p, err)
 		}
 		_, err = s.PersonBySession(t.Context(), first, noon)
 		wantNotFound(t, err)
 		// Someone whose old password was checked just before the change does not get in just after it.
-		_, err = s.StartSession(t.Context(), jane.ID, "hash 1", "Chrome on Mac", false, noon)
+		_, err = s.StartSession(t.Context(), jane.ID, "hash 1", "Chrome on Mac", false, false, noon)
 		wantNotFound(t, err)
-		third, err := s.StartSession(t.Context(), jane.ID, "hash 2", "Chrome on Mac", false, noon)
+		third, err := s.StartSession(t.Context(), jane.ID, "hash 2", "Chrome on Mac", false, false, noon)
 		must(t, err)
 
 		must(t, s.EndSession(t.Context(), third))
@@ -114,9 +114,9 @@ func TestASharedDeviceIsSignedOut(t *testing.T) {
 	onEach(t, func(t *testing.T, o Options) {
 		s := open(t, o)
 		jane, first := setUp(t, s)
-		shared, err := s.StartSession(t.Context(), jane.ID, "hash 1", "Chrome on Windows", true, noon)
+		shared, err := s.StartSession(t.Context(), jane.ID, "hash 1", "Chrome on Windows", true, false, noon)
 		must(t, err)
-		before, ends := noon.Add(SharedLasts-time.Second), noon.Add(SharedLasts)
+		before, ends := noon.Add(12*time.Hour-time.Second), noon.Add(12*time.Hour)
 		// Using it does not make it last longer.
 		_, err = s.PersonBySession(t.Context(), shared, before)
 		must(t, err)
@@ -165,7 +165,7 @@ func TestALinkDoesOnlyWhatItWasMadeFor(t *testing.T) {
 	s := open(t, options(t))
 	setup, err := s.NewSetupLink(t.Context(), noon)
 	must(t, err)
-	if _, _, err := s.ResetPassword(t.Context(), setup, "hash", "Chrome on Mac", noon); !errors.Is(err, ErrLinkEnded) {
+	if _, _, err := s.ResetPassword(t.Context(), setup, "hash", "Chrome on Mac", true, false, noon); !errors.Is(err, ErrLinkEnded) {
 		t.Fatal(err)
 	}
 	if err := s.CheckSetupLink(t.Context(), setup, noon); err != nil {
@@ -191,7 +191,7 @@ func TestManagingYourAccount(t *testing.T) {
 		s := open(t, o)
 		ctx := t.Context()
 		jane, here := setUp(t, s)
-		there, err := s.StartSession(ctx, jane.ID, "hash 1", "Safari on iPhone", false, noon.Add(time.Hour))
+		there, err := s.StartSession(ctx, jane.ID, "hash 1", "Safari on iPhone", false, false, noon.Add(time.Hour))
 		must(t, err)
 		later := noon.Add(2 * time.Hour)
 		all, err := s.Sessions(ctx, jane.ID, here, later)
@@ -221,7 +221,7 @@ func TestManagingYourAccount(t *testing.T) {
 
 		link, err := s.NewResetLink(ctx, jane.ID, noon)
 		must(t, err)
-		there, err = s.StartSession(ctx, jane.ID, "hash 1", "Safari on iPhone", false, noon)
+		there, err = s.StartSession(ctx, jane.ID, "hash 1", "Safari on iPhone", false, false, noon)
 		must(t, err)
 		wantNotFound(t, s.ChangePassword(ctx, jane.ID, "hash 0", "hash 2", here))
 		must(t, s.ChangePassword(ctx, jane.ID, "hash 1", "hash 2", here))
@@ -230,7 +230,7 @@ func TestManagingYourAccount(t *testing.T) {
 		}
 		_, err = s.PersonBySession(ctx, there, later)
 		wantNotFound(t, err)
-		if _, err := s.CheckResetLink(ctx, link, noon); !errors.Is(err, ErrLinkEnded) {
+		if _, _, err := s.CheckResetLink(ctx, link, noon); !errors.Is(err, ErrLinkEnded) {
 			t.Fatal("an old link still sets a password", err)
 		}
 	})

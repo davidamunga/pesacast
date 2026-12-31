@@ -191,7 +191,8 @@ test("removes a manager, and reminds about the phones they connected", async ({ 
   await field(brian, "M-PESA number or till").fill("0712345678")
   await press(brian, "Continue")
   await title(brian, "Enter this on the phone")
-  await expect(brian.getByText("Ask an owner to add your server’s public address")).toBeVisible()
+  // Only Chromium's tests are without HTTPS, which phones need.
+  await expect(brian.getByText("Ask an owner to add your server’s public address")).toHaveCount(server.url.startsWith("https://") ? 0 : 1)
   await brian.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Numbers" }).click()
   await brian.getByRole("link", { name: /Shop till/ }).click()
   await expect(brian.getByRole("link", { name: "Edit" })).toBeVisible()
@@ -270,6 +271,7 @@ test("signs in on a shared device", async ({ page, server }) => {
   expect(asked.postDataJSON()).toMatchObject({ shared: true })
   await expect(page.getByRole("navigation", { name: "Menu" })).toBeVisible()
   const hours = ((await page.context().cookies()).find((c) => c.name === "__Host-pesacast")!.expires - Date.now() / 1000) / 3600
-  expect(hours).toBeGreaterThan(11.9)
-  expect(hours).toBeLessThan(12.1)
+  // The longest that an owner can choose. The server ends it before that.
+  expect(hours).toBeGreaterThan(23.9)
+  expect(hours).toBeLessThan(24.1)
 })

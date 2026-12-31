@@ -122,7 +122,7 @@ The admin tells a lone owner without recovery codes that the server is their onl
 - **Only owners** make reset links or turn off someone's two-step. A manager who could would be able to take over an owner's account.
 - **There is always one owner.** The last one cannot be removed, or made a manager.
 - **Confirm it's you:** a passkey, or password and code, within the last 10 minutes is needed to download a backup, change the public address, see or replace a secret, make an API key, change a role, or change how you sign in.
-- **Sessions** end after 30 days unused, or 90 days in all. People see where they are signed in and can end any of them. A new password ends all the others. Removing a person ends theirs at once.
+- **Sessions** end after 30 days unused, or 90 days in all, or sooner if an owner chose that ([ADR-0043](../adr/0043-owners-decide-how-long-sign-ins-last.md)). People see where they are signed in and can end any of them. A new password ends all the others. Removing a person ends theirs at once.
 - **Guessing** is slowed per account and per address, never by locking the account, which would let a stranger shut an owner out. Wrong email and wrong password give the same answer.
 - **The activity log** records sign-ins, failures, and every change to how someone signs in. The next sign-in shows a notice about such a change, since there is no email to send.
 
@@ -217,7 +217,7 @@ Seven releases, each usable on its own, after a short round of experiments: rece
 - **0022** Backups: nightly on the same disk, the key kept apart, restore from the command line.
 - **0023** Webhooks and the public API.
 - **0024** Pairing by QR code, and phones that subscribe over a WebSocket without Firebase.
-- **0025** Stronger accounts: passkeys, two-step sign-in, and who can let whom back in.
+- **0042** Stronger accounts: passkeys, two-step sign-in, and who can let whom back in.
 - **0028** Assistants that read payments, planned in [server-assistant.md](server-assistant.md).
 
 ## Risks

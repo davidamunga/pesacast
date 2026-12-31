@@ -189,7 +189,8 @@ func TestManagingStaff(t *testing.T) {
 func TestSigningInOnASharedDevice(t *testing.T) {
 	t.Parallel()
 	s, _ := ready(t)
-	for shared, seconds := range map[bool]int{true: 12 * 60 * 60, false: 90 * 24 * 60 * 60} {
+	// The cookie stays for the longest that an owner can choose. The server ends the sign-in.
+	for shared, seconds := range map[bool]int{true: 24 * 60 * 60, false: 90 * 24 * 60 * 60} {
 		b := s.browser("203.0.113.8")
 		res, answer := b.send("POST", "/api/session", fields{"email": email, "password": password, "shared": shared})
 		var last *http.Cookie
