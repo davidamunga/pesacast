@@ -263,7 +263,9 @@ class BleTransport(private val context: Context) {
         }
 
         val settings = AdvertiseSettings.Builder()
-            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+            // About 4 times a second. This runs all day, and Android advises against LOW_LATENCY (10 times)
+            // in the background. LOW_POWER (once) could be missed: the desktop looks for only 6 seconds.
+            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
             .setConnectable(true)
             .setTimeout(0) // advertise indefinitely
             .build()
