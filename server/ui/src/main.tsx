@@ -6,6 +6,9 @@ import type { Business, Person, Session } from "./api"
 import { Frame, lastBusiness } from "./components/frame"
 import { Account, ChangeEmail, ChangeName, ChangePassword } from "./pages/account"
 import { Activity } from "./pages/activity"
+import { Alerts, ChooseAlert, RemoveRecipient } from "./pages/alerts"
+import { EditAlert, NewAlert } from "./pages/alerts/editor"
+import { OneAlert, RemoveAlert } from "./pages/alerts/one"
 import { AddBusiness, Businesses, RenameBusiness } from "./pages/businesses"
 import { Integrations } from "./pages/integrations"
 import { AddKey, RemoveKey } from "./pages/integrations/keys"
@@ -116,6 +119,13 @@ const router = createRouter({
     page("/b/$business/numbers/$number/edit", () => <Inside may={connecting}>{(h) => <EditNumber business={h.business} />}</Inside>),
     page("/b/$business/numbers/$number/phone", () => <Inside may={connecting}>{(h) => <ConnectPhone business={h.business} />}</Inside>),
     page("/b/$business/numbers/$number/remove", () => <Inside may={owners}>{(h) => <RemoveNumber business={h.business} />}</Inside>),
+    page("/b/$business/alerts", () => <Inside may={owners}>{(h) => <Alerts key={h.business.id} business={h.business} />}</Inside>),
+    page("/b/$business/alerts/new", () => <Inside may={owners}>{(h) => <ChooseAlert business={h.business} />}</Inside>),
+    page("/b/$business/alerts/new/$start", () => <Inside may={owners}>{(h) => <NewAlert person={h.person} business={h.business} />}</Inside>),
+    page("/b/$business/alerts/people/$recipient/remove", () => <Inside may={owners}>{(h) => <RemoveRecipient business={h.business} />}</Inside>),
+    page("/b/$business/alerts/$alert", () => <Inside may={owners}>{(h) => <OneAlert business={h.business} />}</Inside>),
+    page("/b/$business/alerts/$alert/edit", () => <Inside may={owners}>{(h) => <EditAlert person={h.person} business={h.business} />}</Inside>),
+    page("/b/$business/alerts/$alert/remove", () => <Inside may={owners}>{(h) => <RemoveAlert business={h.business} />}</Inside>),
     page("/b/$business/integrations", () => <Inside may={owners}>{(h) => <Integrations key={h.business.id} business={h.business} />}</Inside>),
     page("/b/$business/integrations/webhooks/new", () => <Inside may={owners}>{(h) => <AddWebhook business={h.business} />}</Inside>),
     page("/b/$business/integrations/webhooks/$webhook", () => <Inside may={owners}>{(h) => <OneWebhook business={h.business} />}</Inside>),

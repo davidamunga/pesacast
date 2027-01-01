@@ -5,7 +5,7 @@ import { ask, Refusal, type EmailSettings, type Person } from "../../api"
 import { Act } from "../../components/act"
 import { Form, type Name } from "../../components/form"
 import { Fact, Heading, Line, Lines, Panel, Part, Said, Warn } from "../../components/frame"
-import { Bin, Check, Pencil, People, Send, Stop } from "../../components/icons"
+import { Bell, Bin, Check, Pencil, People, Send, Stop } from "../../components/icons"
 import { ButtonLink } from "../../components/ui/button"
 import { TextField } from "../../components/ui/field"
 import { PickField } from "../../components/ui/picker"
@@ -43,6 +43,9 @@ function Details({ person, email: e }: { person: Person; email: EmailSettings })
             <Line icon={<People />} title="Staff invites" text="Email the link from PesaCast">
               <ButtonLink size="small"><Link to="/settings/staff/new">Invite</Link></ButtonLink>
             </Line>
+          </li>
+          <li>
+            <Line icon={<Bell />} title="Alerts" text="About payments that you choose, for each business" />
           </li>
         </Lines>
       </Part>

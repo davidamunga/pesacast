@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { address, ask, type Payment, type Webhook } from "./api"
+import { address, ask, type AlertResult, type AlertToTry, type Payment, type Webhook } from "./api"
 import { businesses, queries, session } from "./session"
 
 export type Filter = { show?: "in" | "out" | "moved"; account?: string; number?: string }
@@ -40,6 +40,31 @@ export const oneWebhook = (business: string, webhook: string) =>
 
 export const deliveries = (business: string, webhook: string, show?: "failed") =>
   queryOptions({ queryKey: [...all(business), "deliveries", webhook, show], queryFn: () => ask("get", "/api/businesses/{business}/webhooks/{webhook}/deliveries", undefined, { in: { business, webhook }, query: { show } }), placeholderData: keepPreviousData })
+
+// As with webhooks, nothing tells an open page that a message went out.
+export const alerts = (business: string) =>
+  queryOptions({ queryKey: [...all(business), "alerts"], queryFn: () => ask("get", "/api/businesses/{business}/alerts", undefined, { in: { business } }), refetchInterval: minute })
+
+const going = (r: AlertResult) => r.messages.some((m) => m.state === "waiting" || m.state === "sending")
+
+export const alertResults = (business: string, alert: string, show?: "problems") =>
+  queryOptions({
+    queryKey: [...all(business), "results", alert, show],
+    queryFn: () => ask("get", "/api/businesses/{business}/alerts/{alert}/results", undefined, { in: { business, alert }, query: { show } }),
+    placeholderData: keepPreviousData,
+    refetchInterval: (q) => (q.state.data?.some(going) ? 3_000 : minute),
+  })
+
+/** What an alert would have done. It sends nothing. */
+export const tryAlert = (business: string, form?: AlertToTry) =>
+  queryOptions({
+    queryKey: [...all(business), "try", form],
+    queryFn: () => ask("post", "/api/businesses/{business}/alerts/try", form, { in: { business } }),
+    enabled: !!form,
+    placeholderData: keepPreviousData,
+    staleTime: minute,
+    gcTime: minute,
+  })
 
 /** Call after a change to a business or its numbers. The list of businesses counts them. */
 export const changed = (business: string) => Promise.all([queries.invalidateQueries({ queryKey: all(business) }), queries.invalidateQueries(businesses)])

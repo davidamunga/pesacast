@@ -36,6 +36,7 @@ export const Shield = () => <Icon><path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.7 7 9 4.1
 export const Stop = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="m6 6 12 12" /></Icon>
 export const Globe = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17" /></Icon>
 export const History = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></Icon>
+export const Bell = () => <Icon><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 21h4" /></Icon>
 export const Gear = () => <Icon><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></Icon>
 export const Send = () => <Icon><path d="M20 4 10.5 13.5M20 4l-6 16-3.5-6.5L4 10z" /></Icon>
 export const KeyIcon = () => <Icon><circle cx="8" cy="15.5" r="4" /><path d="m11 12.5 8.5-8.5M16 7.5l3 3" /></Icon>

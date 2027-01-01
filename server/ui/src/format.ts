@@ -9,7 +9,11 @@ const shortDate = new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "s
 const fullDate = new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short", year: "numeric" })
 const shortWeekday = new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short" })
 const dayAndMonth = new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short" })
+const clock24 = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" })
 const day = 24 * 60 * 60 * 1000
+
+/** As in the messages that alerts send. */
+export const inMessage = { time: (at: string) => clock24.format(new Date(at)), money: (cents: number) => (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2 }) }
 
 export const time = (at: string | number) => clock.format(new Date(at))
 export const dateAndTime = (at: string) => `${fullDate.format(new Date(at))}, ${time(at)}`

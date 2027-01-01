@@ -5,7 +5,7 @@ import { ask, Refusal, type Messages, type SMSSettings } from "../../api"
 import { Act } from "../../components/act"
 import { Form, type Name } from "../../components/form"
 import { Fact, Heading, Line, Lines, Panel, Part, Said, Warn } from "../../components/frame"
-import { Bin, Message, Pencil, Send, Shop, Stop } from "../../components/icons"
+import { Bell, Bin, Message, Pencil, Send, Shop, Stop } from "../../components/icons"
 import { Title } from "../../components/page"
 import { ButtonLink } from "../../components/ui/button"
 import { TextArea, TextField } from "../../components/ui/field"
@@ -39,7 +39,7 @@ function Details({ all, sms: s }: { all: Messages; sms: SMSSettings }) {
       {near && <Warn>{near}. {s.sent_today >= s.daily_limit ? "No more SMS go out until midnight, unless you raise the limit." : "Raise the limit if you need more."}</Warn>}
       <Part title="What uses it">
         <Panel>
-          <Line icon={<Message />} title="Nothing yet" text="No part of PesaCast sends SMS so far" />
+          <Line icon={<Bell />} title="Alerts" text="About payments that you choose, for each business" />
         </Panel>
       </Part>
       {named && (
