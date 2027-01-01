@@ -22,8 +22,15 @@ class MigratingSecret(
     private val encryptedKey: String,
     private val legacyPlaintextKey: String? = null,
 ) {
+    /**
+     * The encrypted value that was last decrypted, so that [hasUnreadableValue] does not ask the Keystore
+     * again each time. Never the secret itself.
+     */
+    @Volatile
+    private var readable: String? = null
+
     fun read(): String? {
-        get(encryptedKey)?.let { return cipher.decrypt(it) }
+        get(encryptedKey)?.let { return decrypt(it) }
         val legacy = legacyPlaintextKey?.let(get) ?: return null
         put(encryptedKey, cipher.encrypt(legacy))
         put(legacyPlaintextKey, null)
@@ -32,9 +39,13 @@ class MigratingSecret(
 
     /**
      * True if an encrypted value is stored but cannot be decrypted, for example because Android
-     * reset the Keystore key. No side effects, and it can become false again if the key returns.
+     * reset the Keystore key. It can become false again if the key returns. A key that is lost after a
+     * value was decrypted is noticed by the next [read], so read first where it matters.
      */
-    fun hasUnreadableValue(): Boolean = get(encryptedKey)?.let { cipher.decrypt(it) == null } ?: false
+    fun hasUnreadableValue(): Boolean = get(encryptedKey)?.let { it != readable && decrypt(it) == null } ?: false
+
+    private fun decrypt(encrypted: String): String? =
+        cipher.decrypt(encrypted).also { readable = if (it == null) null else encrypted }
 
     fun write(value: String?) {
         legacyPlaintextKey?.let { put(it, null) }

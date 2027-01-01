@@ -64,7 +64,10 @@ class WebhookSettings(private val prefs: SharedPreferences, private val cipher: 
     fun config(): WebhookConfig? {
         val u = url
         if (u.isBlank()) return null
-        return WebhookConfig(enabled, u, token.ifBlank { null }, secret.ifBlank { null })
+        // Before [enabled], which is then false if one of them can no longer be decrypted.
+        val t = token.ifBlank { null }
+        val s = secret.ifBlank { null }
+        return WebhookConfig(enabled, u, t, s)
     }
 
     fun save(name: String, url: String, token: String, secret: String) {

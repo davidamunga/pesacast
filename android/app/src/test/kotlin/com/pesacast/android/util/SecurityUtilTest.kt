@@ -10,9 +10,12 @@ import org.junit.Test
 
 /** A reversible fake: "enc:" prefix. Real encryption is Keystore-backed and needs a device. */
 private class FakeCipher(var broken: Boolean = false) : SecretCipher {
+    var decrypted = 0
     override fun encrypt(plain: String) = "enc:$plain"
-    override fun decrypt(encoded: String): String? =
-        if (broken || !encoded.startsWith("enc:")) null else encoded.removePrefix("enc:")
+    override fun decrypt(encoded: String): String? {
+        decrypted++
+        return if (broken || !encoded.startsWith("enc:")) null else encoded.removePrefix("enc:")
+    }
 }
 
 class MigratingSecretTest {
@@ -111,6 +114,26 @@ class UnreadableSecretTest {
         cipher.broken = false
         assertFalse(secret().hasUnreadableValue())
         assertEquals("abc", secret().read())
+    }
+
+    @Test
+    fun `a value that was decrypted once is not decrypted again to see if it is readable`() {
+        secret().write("abc")
+        val secret = secret()
+        repeat(5) { assertFalse(secret.hasUnreadableValue()) }
+        assertEquals(1, cipher.decrypted)
+        store["tok_enc"] = "garbage"
+        assertTrue("another value is checked", secret.hasUnreadableValue())
+    }
+
+    @Test
+    fun `a key lost while the app runs is noticed by the next read`() {
+        secret().write("abc")
+        val secret = secret()
+        assertFalse(secret.hasUnreadableValue())
+        cipher.broken = true
+        assertNull(secret.read())
+        assertTrue(secret.hasUnreadableValue())
     }
 
     @Test
