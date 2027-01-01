@@ -24,13 +24,13 @@ export default defineConfig({
   use: {
     trace: "retain-on-failure",
   },
+  // Each has its own job in CI. Together they see both sizes in both colors, and Chromium sees both colors,
+  // because some screens are tested only there (ADR-0051).
   projects: [
     { name: "wide", use: { ...chromium, viewport: wide, colorScheme: "light" } },
-    { name: "wide-dark", use: { ...chromium, viewport: wide, colorScheme: "dark" } },
-    { name: "phone", use: { ...chromium, viewport: phone, colorScheme: "light", hasTouch: true } },
-    { name: "phone-dark", use: { ...chromium, viewport: phone, colorScheme: "dark", hasTouch: true } },
+    { name: "phone", use: { ...chromium, viewport: phone, colorScheme: "dark", hasTouch: true } },
     { name: "firefox", timeout: slower, use: { ...firefox, ignoreHTTPSErrors: true, viewport: wide, colorScheme: "light" } },
-    { name: "safari", timeout: slower, use: { browserName: "webkit", ignoreHTTPSErrors: true, viewport: wide, colorScheme: "light" } },
-    { name: "iphone", timeout: slower, use: { browserName: "webkit", ignoreHTTPSErrors: true, viewport: phone, colorScheme: "dark", hasTouch: true, isMobile: true } },
+    { name: "safari", timeout: slower, use: { browserName: "webkit", ignoreHTTPSErrors: true, viewport: wide, colorScheme: "dark" } },
+    { name: "iphone", timeout: slower, use: { browserName: "webkit", ignoreHTTPSErrors: true, viewport: phone, colorScheme: "light", hasTouch: true, isMobile: true } },
   ],
 })

@@ -50,5 +50,6 @@ Why the code is the way it is. See [the template](0000-template.md) and [CONTRIB
 | [0046](0046-docker-hub-too.md) | Publish the server's image on Docker Hub too | Accepted |
 | [0047](0047-email-and-sms-adapters.md) | Send email and SMS through adapters, with generic ones first | Accepted |
 | [0048](0048-server-email-and-sms-settings.md) | Let owners connect their own email and SMS provider, and email invites | Accepted (one point replaced by 0050) |
-| [0049](0049-ci-by-part.md) | Run only the checks a change needs, and end in one result | Accepted |
+| [0049](0049-ci-by-part.md) | Run only the checks a change needs, and end in one result | Accepted (browser projects changed by 0051) |
 | [0050](0050-payment-alerts.md) | Let owners make alerts that send an email or SMS about a payment | Accepted |
+| [0051](0051-five-browser-projects.md) | Test the server's pages in five browser projects instead of seven | Accepted |

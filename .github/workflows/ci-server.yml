@@ -100,7 +100,7 @@ jobs:
       fail-fast: false
       matrix:
         # The projects in server/ui/playwright.config.ts.
-        project: [wide, wide-dark, phone, phone-dark, firefox, safari, iphone]
+        project: [wide, phone, firefox, safari, iphone]
     # Has the browsers and what they need. Installing that with apt took 9 minutes on a bad day.
     # Must be the version of @playwright/test in server/package.json: with another, no browser is found.
     container:

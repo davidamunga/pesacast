@@ -1,6 +1,6 @@
 # ADR-0049: Run only the checks a change needs, and end in one result
 
-- **Status:** Accepted
+- **Status:** Accepted. The browser projects changed by [ADR-0051](0051-five-browser-projects.md)
 - **Date:** 2026-12-31
 
 ## Context
