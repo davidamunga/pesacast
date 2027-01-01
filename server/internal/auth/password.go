@@ -51,7 +51,7 @@ func derive(ctx context.Context, password string, salt []byte, passes, memory ui
 		return nil, ctx.Err()
 	}
 	// The same letter with an accent can be typed as different bytes on different devices.
-	return argon2.IDKey([]byte(norm.NFKC.String(password)), salt, passes, Memory, threads, keyLen), nil
+	return argon2.IDKey([]byte(norm.NFKC.String(password)), salt, passes, memory, threads, keyLen), nil
 }
 
 // Hash returns text to store. It holds its own settings, so they can change later.

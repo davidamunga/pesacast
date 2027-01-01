@@ -279,7 +279,8 @@ func TestSettingUpSMS(t *testing.T) {
 	if m := g.got[3]; m["from"] != "SHOP" || m["phone"] != "256712345678" {
 		t.Fatal(m)
 	}
-	for _, private := range []string{gatewayKey, "712", g.URL, "SHOP", "DUKA"} {
+	// Whole numbers, because the time of a log line can hold "712" too.
+	for _, private := range []string{gatewayKey, "712345678", "712 345 678", "E45 678", g.URL, "SHOP", "DUKA"} {
 		if strings.Contains(s.log.String(), private) {
 			t.Fatalf("%q is in the log", private)
 		}
