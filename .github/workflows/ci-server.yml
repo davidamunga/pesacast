@@ -25,8 +25,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-go
         with:
-          cache: build
+          cache: nocgo
+      # As "Pages (build)" and the released image build it, so that they can use what this compiles.
       - run: sh server/lint.sh
+        env:
+          CGO_ENABLED: 0
 
   test:
     name: Go (tests on SQLite and Postgres)
@@ -76,7 +79,7 @@ jobs:
       - uses: ./.github/actions/setup-node
       - uses: ./.github/actions/setup-go
         with:
-          cache: build
+          cache: nocgo
           save: "false" # "Go (lint)" does
       - run: pnpm --filter pesacast-server build:ui
       # Without cgo, so that it runs in the container of the browsers.
