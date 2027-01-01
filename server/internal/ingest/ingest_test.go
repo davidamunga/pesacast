@@ -35,6 +35,11 @@ type device struct {
 	store.NewSender
 }
 
+func TestMain(m *testing.M) {
+	store.FlushDisk = false // package store tests it
+	m.Run()
+}
+
 func start(t *testing.T) *server {
 	dir := t.TempDir()
 	db, err := store.Open(t.Context(), store.Options{DataDir: dir, KeyFile: filepath.Join(dir, "secret.key")})

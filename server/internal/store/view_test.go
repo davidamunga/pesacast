@@ -1,6 +1,7 @@
 package store
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -55,7 +56,9 @@ func TestAViewIsWhatWasGiven(t *testing.T) {
 				t.Fatal(d, err)
 			}
 			list, err := s.Overviews(t.Context(), p, noon)
-			if err != nil || list[0].ID != h.business || list[0].Received != sum || list[0].Numbers != numbers || (len(list) == 1) != (p.Role != Owner) {
+			// Both can be from the same millisecond, and then either can be first.
+			i := slices.IndexFunc(list, func(o Overview) bool { return o.ID == h.business })
+			if err != nil || i < 0 || list[i].Received != sum || list[i].Numbers != numbers || (len(list) == 1) != (p.Role != Owner) {
 				t.Fatal(list, err)
 			}
 		}

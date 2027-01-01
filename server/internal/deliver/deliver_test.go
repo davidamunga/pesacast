@@ -33,6 +33,11 @@ func must(t *testing.T, err error) {
 
 var noon = time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC)
 
+func TestMain(m *testing.M) {
+	store.FlushDisk = false // package store tests it
+	m.Run()
+}
+
 type shop struct {
 	t        *testing.T
 	store    *store.Store

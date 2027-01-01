@@ -114,6 +114,10 @@ func Open(ctx context.Context, o Options) (_ *Store, err error) {
 	return s, nil
 }
 
+// FlushDisk makes macOS write to the disk itself at each commit, as other systems do without being asked.
+// Only tests change it: it is slow, and they make hundreds of databases.
+var FlushDisk = true
+
 func (s *Store) openSQLite(dir string, visit bool) error {
 	lock, inUse, err := lockFolder(dir)
 	if err != nil {
@@ -139,8 +143,11 @@ func (s *Store) openSQLite(dir string, visit bool) error {
 	address := (&url.URL{Scheme: "file", Path: path}).String() + "?_busy_timeout=5000&_foreign_keys=on"
 	// FULL, because the phone deletes its copy once we answer: a power cut must not undo a commit.
 	// fullfsync makes macOS do the same; other systems ignore it.
-	s.writeDB, err = sql.Open("sqlite", address+
-		"&_txlock=immediate&_journal_mode=WAL&_synchronous=FULL&_pragma=fullfsync(1)&_pragma=checkpoint_fullfsync(1)")
+	settings := "&_txlock=immediate&_journal_mode=WAL&_synchronous=FULL"
+	if FlushDisk {
+		settings += "&_pragma=fullfsync(1)&_pragma=checkpoint_fullfsync(1)"
+	}
+	s.writeDB, err = sql.Open("sqlite", address+settings)
 	if err != nil {
 		return err
 	}

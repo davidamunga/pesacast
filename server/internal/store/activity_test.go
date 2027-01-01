@@ -189,7 +189,7 @@ func TestGuessingDoesNotFillTheLog(t *testing.T) {
 			}
 		}
 		must(t, s.write(t.Context(), func(x tx) error {
-			return x.exec(`UPDATE activity SET at = at - ?`, time.Hour.Milliseconds())
+			return x.exec(`UPDATE activity SET at = at - ?`, (time.Hour + time.Second).Milliseconds()) // exactly an hour still counts
 		}))
 		must(t, s.WrongPassword(t.Context(), jane))
 		if all := did(t, s); len(all) != 5 || all[0].Times != 1 || all[0].Item != "Jane" {

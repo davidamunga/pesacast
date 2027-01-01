@@ -16,6 +16,13 @@ import (
 	"time"
 )
 
+var flushedByDefault = FlushDisk
+
+func TestMain(m *testing.M) {
+	FlushDisk = false // TestTheDiskIsFlushed tests it
+	m.Run()
+}
+
 // Every test here runs on SQLite, and on Postgres too when PESACAST_TEST_POSTGRES_URL is set.
 // CI sets it. On your own computer, `pnpm test:postgres` starts a temporary one.
 func onEach(t *testing.T, test func(t *testing.T, o Options)) {
@@ -381,6 +388,23 @@ func TestCommitsSurviveAPowerCut(t *testing.T) {
 			t.Fatal(got)
 		}
 	})
+}
+
+// Not parallel, so no other test opens a database meanwhile.
+func TestTheDiskIsFlushed(t *testing.T) {
+	if !flushedByDefault {
+		t.Fatal("only tests may turn this off")
+	}
+	FlushDisk = true
+	defer func() { FlushDisk = false }()
+	s := open(t, options(t))
+	for _, setting := range []string{"fullfsync", "checkpoint_fullfsync"} {
+		var got int
+		must(t, s.write(t.Context(), func(x tx) error { return x.queryRow(`PRAGMA ` + setting).Scan(&got) }))
+		if got != 1 {
+			t.Error(setting, got)
+		}
+	}
 }
 
 func TestTheDatabaseFileIsPrivate(t *testing.T) {

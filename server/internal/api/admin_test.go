@@ -20,7 +20,8 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	auth.Memory = 64 // package auth tests the real one
+	auth.Memory = 64        // package auth tests the real one
+	store.FlushDisk = false // package store tests it
 	m.Run()
 }
 
