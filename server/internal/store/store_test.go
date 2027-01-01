@@ -582,6 +582,13 @@ var serverWide = map[string]string{
 	"CountMessage":        "the same limit for all",
 	"UncountMessage":      "the same limit for all",
 	"SMSSenders":          "for the server's owner",
+	"ClaimMessage":        "for the sender of all of them, and says whose it is",
+	"SettleMessage":       "takes the message, which says whose it is",
+	"NextMessageAt":       "says only when there is something",
+	"GiveUpOnSending":     "the same for all",
+	"DeleteAlertMessages": "the same limit for all",
+	"NextNote":            "for the sender of all of them, and says whose it is",
+	"AlertWork":           "says only that there is something",
 	"DueWebhooks":         "for the sender of all of them, which then asks per business",
 	"Outbox":              "says only that there is something",
 }
@@ -892,6 +899,75 @@ var apart = map[string]func(t *testing.T, s *Store, mine, theirs shop){
 		id := addWebhook(t, s, theirs, everything)
 		wantNotFound(t, s.SendAgain(t.Context(), mine.business, id, ""))
 		wantNotFound(t, s.SendAgain(t.Context(), mine.business, id, record(t, s, theirs, pay("EXP2"))[0].ID))
+	},
+	"Recipients": func(t *testing.T, s *Store, mine, theirs shop) {
+		addRecipient(t, s, theirs, Email, "a@example.com")
+		if r, err := s.Recipients(t.Context(), mine.business); err != nil || len(r) != 0 {
+			t.Fatal(r, err)
+		}
+	},
+	"Recipient": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.Recipient(t.Context(), mine.business, addRecipient(t, s, theirs, Email, "a@example.com").ID)
+		wantNotFound(t, err)
+	},
+	"AddRecipients": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.AddRecipients(t.Context(), "biz_none", Recipient{Kind: Email, Name: "x", Address: "a@example.com"})
+		wantNotFound(t, err)
+	},
+	"RemoveRecipient": func(t *testing.T, s *Store, mine, theirs shop) {
+		r := addRecipient(t, s, theirs, Email, "a@example.com")
+		wantNotFound(t, s.RemoveRecipient(t.Context(), mine.business, r.ID))
+	},
+	"TestedRecipient": func(t *testing.T, s *Store, mine, theirs shop) {
+		r := addRecipient(t, s, theirs, Email, "a@example.com")
+		wantNotFound(t, s.TestedRecipient(t.Context(), mine.business, r.ID, noon))
+	},
+	"Alerts": func(t *testing.T, s *Store, mine, theirs shop) {
+		addAlert(t, s, theirs, addRecipient(t, s, theirs, Email, "a@example.com"))
+		if a, err := s.Alerts(t.Context(), mine.business); err != nil || len(a) != 0 {
+			t.Fatal(a, err)
+		}
+	},
+	"Alert": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.Alert(t.Context(), mine.business, addAlert(t, s, theirs).ID)
+		wantNotFound(t, err)
+	},
+	"AddAlert": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.AddAlert(t.Context(), mine.business, Alert{Name: "x", NumberID: theirs.number}, noon)
+		wantNotFound(t, err)
+		_, err = s.AddAlert(t.Context(), mine.business, Alert{Name: "x", Actions: []Action{{addRecipient(t, s, theirs, Email, "a@example.com").ID, "x"}}}, noon)
+		wantNotFound(t, err)
+	},
+	"ChangeAlert": func(t *testing.T, s *Store, mine, theirs shop) {
+		wantNotFound(t, s.ChangeAlert(t.Context(), mine.business, addAlert(t, s, theirs)))
+		own := addAlert(t, s, mine)
+		own.Actions = []Action{{addRecipient(t, s, theirs, Email, "a@example.com").ID, "x"}}
+		wantNotFound(t, s.ChangeAlert(t.Context(), mine.business, own))
+	},
+	"RemoveAlert": func(t *testing.T, s *Store, mine, theirs shop) {
+		wantNotFound(t, s.RemoveAlert(t.Context(), mine.business, addAlert(t, s, theirs).ID))
+	},
+	"StartAlert": func(t *testing.T, s *Store, mine, theirs shop) {
+		wantNotFound(t, s.StartAlert(t.Context(), mine.business, addAlert(t, s, theirs).ID, noon))
+	},
+	"PauseAlert": func(t *testing.T, s *Store, mine, theirs shop) {
+		wantNotFound(t, s.PauseAlert(t.Context(), mine.business, addAlert(t, s, theirs).ID))
+	},
+	"AlertResults": func(t *testing.T, s *Store, mine, theirs shop) {
+		_, err := s.AlertResults(t.Context(), mine.business, addAlert(t, s, theirs).ID, false, 10)
+		wantNotFound(t, err)
+	},
+	"MakeMessages": func(t *testing.T, s *Store, mine, theirs shop) {
+		r := addRecipient(t, s, theirs, Email, "a@example.com")
+		a := addAlert(t, s, theirs, r)
+		p := record(t, s, theirs, pay("EXP2"))[0].ID
+		wantNotFound(t, s.MakeMessages(t.Context(), mine.business, p, nil, noon))
+		addAlert(t, s, mine)
+		own := record(t, s, mine, pay("EXP2"))[0].ID
+		must(t, s.MakeMessages(t.Context(), mine.business, own, []Message{{AlertID: a.ID, Recipient: r}}, noon))
+		if got, err := s.AlertResults(t.Context(), theirs.business, a.ID, false, 10); err != nil || len(got) != 0 {
+			t.Fatal(got, err)
+		}
 	},
 	"PaymentsAfter": func(t *testing.T, s *Store, mine, theirs shop) {
 		// Both have a payment with the same code, as when one shop pays the other.

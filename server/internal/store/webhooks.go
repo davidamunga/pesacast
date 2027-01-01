@@ -253,9 +253,11 @@ func (t tx) queue(business BusinessID, numberID, paymentID, direction string) er
 func (s *Store) Outbox() <-chan struct{} { return s.outbox }
 
 func (s *Store) wake() {
-	select {
-	case s.outbox <- struct{}{}:
-	default:
+	for _, c := range []chan struct{}{s.outbox, s.alertWork} {
+		select {
+		case c <- struct{}{}:
+		default:
+		}
 	}
 }
 

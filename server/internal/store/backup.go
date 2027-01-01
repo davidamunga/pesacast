@@ -367,7 +367,9 @@ func Restore(ctx context.Context, o Options, r RestoreOptions, now time.Time) (d
 		err := errors.Join(t.exec(`DELETE FROM sessions`), t.exec(`DELETE FROM links`), t.exec(`DELETE FROM invites`),
 			t.exec(`DELETE FROM connect_codes`))
 		// Nothing is sent until someone says so: this can be a copy beside the real server.
-		err = errors.Join(err, t.exec(`UPDATE webhooks SET paused = ?`, PausedRestored), t.exec(`UPDATE providers SET paused = ?`, PausedRestored))
+		err = errors.Join(err, t.exec(`UPDATE webhooks SET paused = ?`, PausedRestored), t.exec(`UPDATE providers SET paused = ?`, PausedRestored),
+			t.exec(`UPDATE alerts SET paused = ?`, PausedRestored), t.exec(`DELETE FROM alert_notes`),
+			t.exec(`UPDATE alert_messages SET state = ?, problem = ?, address = '', text = '' WHERE state = ?`, Failed, ProblemChanged, Waiting))
 		if r.NewKey {
 			// All that is in them is sealed.
 			err = errors.Join(err, t.exec(`DELETE FROM providers`))

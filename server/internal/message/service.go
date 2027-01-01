@@ -57,25 +57,26 @@ func (s Service) load(ctx context.Context, kind, adapter string, into any) (stor
 	return p, json.Unmarshal(p.Settings, into)
 }
 
-// SendEmail tries once, and counts the message.
-func (s Service) SendEmail(ctx context.Context, via EmailSender, e Email) (Result, error) {
-	return s.counted(ctx, store.Email, 0, func() Result { return via.SendEmail(ctx, e) })
+// SendEmail tries once, and counts the message. It gives store.ErrLimit if as many as the limit went out
+// today. A limit of 0 is none.
+func (s Service) SendEmail(ctx context.Context, via EmailSender, limit int, e Email) (Result, error) {
+	return s.counted(ctx, store.Email, 1, limit, func() Result { return via.SendEmail(ctx, e) })
 }
 
-// SendSMS tries once. It gives store.ErrLimit if as many as the limit went out today.
+// SendSMS is like SendEmail. A long message counts as several, as the provider charges it.
 func (s Service) SendSMS(ctx context.Context, via SMSSender, limit int, m SMS) (Result, error) {
-	return s.counted(ctx, store.SMS, limit, func() Result { return via.SendSMS(ctx, m) })
+	return s.counted(ctx, store.SMS, Parts(m.Text), limit, func() Result { return via.SendSMS(ctx, m) })
 }
 
-func (s Service) counted(ctx context.Context, kind string, limit int, send func() Result) (Result, error) {
+func (s Service) counted(ctx context.Context, kind string, parts, limit int, send func() Result) (Result, error) {
 	at := s.Now()
-	if err := s.Store.CountMessage(ctx, kind, limit, at); err != nil {
+	if err := s.Store.CountMessage(ctx, kind, parts, limit, at); err != nil {
 		return Result{}, err
 	}
 	r := send()
 	if !r.OK && r.Problem != ProblemNoReceipt {
 		// Whoever asked may be gone. It still did not go out.
-		if err := s.Store.UncountMessage(context.WithoutCancel(ctx), kind, at); err != nil {
+		if err := s.Store.UncountMessage(context.WithoutCancel(ctx), kind, parts, at); err != nil {
 			return r, err
 		}
 	}

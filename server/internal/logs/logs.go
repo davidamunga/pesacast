@@ -35,8 +35,9 @@ var Fields = []string{
 	"new",      // a count
 	"number",   // an id
 	"person",   // an id
-	"problem",  // one of a fixed list, from package payment or deliver
+	"problem",  // one of a fixed list, from package payment, deliver, message or store
 	"repeated", // a count
+	"alert",    // an id
 	"route",    // the pattern that matched, not the path
 	"sender",   // an id
 	"setting",  // the name of a setting, not its value

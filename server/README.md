@@ -70,6 +70,7 @@ If the key is lost, use `--new-key` in place of `--key /from/secret.key`. Webhoo
 - What was there before moves to a `before-restore-…` folder in the data, or with Postgres to a schema named `before_restore_…`. **Payments that came after the backup are only there.** The phones do not send them again.
 - Webhooks are paused, so that old payments are not sent again without you knowing. Look at each one and start it.
 - Email and SMS are paused too. Send a test of each to start it. Without the key, set them up again.
+- Every alert is off. Turn on the ones you want.
 - API keys are removed, because one that you removed after the backup would work again. Make new ones.
 - With your own Postgres, the user in `PESACAST_DATABASE_URL` must be allowed to make schemas. If you restore with its own tools instead, none of the above happens by itself: pause the webhooks, and check the keys, sessions and phones. A script that has read further than the backup gets the error `after_too_high`, and starts again from 0.
 - Everyone has to sign in again. A phone that was replaced after the backup is connected again, so replace it once more.
@@ -127,6 +128,7 @@ Needs Go 1.21 or newer, which downloads the exact version in `go.mod` by itself,
 | `internal/payment/` | Reads what the apps send |
 | `internal/store/` | All SQL, for SQLite and Postgres. See [ADR-0019](../docs/adr/0019-server-storage.md) |
 | `internal/deliver/` | Sends payments to webhooks. See [ADR-0023](../docs/adr/0023-server-webhooks-and-api.md) |
+| `internal/alerts/` | Decides which payments fit an alert, and sends its messages. See [ADR-0050](../docs/adr/0050-payment-alerts.md) |
 | `internal/message/` | Sends email and SMS through the owner's provider. See [ADR-0047](../docs/adr/0047-email-and-sms-adapters.md) |
 | `internal/auth/` | Passwords, and slowing down guesses. See [ADR-0021](../docs/adr/0021-server-sign-in.md) |
 | `internal/secret/` | Encrypts what must be read back |

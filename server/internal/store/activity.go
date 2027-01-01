@@ -78,6 +78,14 @@ const (
 	didStartWebhook        = "webhook.started"
 	didPauseWebhook        = "webhook.paused"
 	didSendAgain           = "webhook.sent_again"
+	didAddAlert            = "alert.added"
+	didChangeAlert         = "alert.changed"
+	didRemoveAlert         = "alert.removed"
+	didTurnAlertOn         = "alert.turned_on"
+	didTurnAlertOff        = "alert.turned_off"
+	didAddRecipient        = "recipient.added" // never who. Its changes say if it is by email or SMS
+	didTestRecipient       = "recipient.tested"
+	didRemoveRecipient     = "recipient.removed"
 )
 
 // What a number, key or webhook got, or what is different about it. A new key or webhook has all that

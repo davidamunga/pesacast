@@ -130,9 +130,9 @@ func (s *Store) RemoveProvider(ctx context.Context, kind string) error {
 	})
 }
 
-// CountMessage counts one before it goes out, so that many at once cannot pass the limit. It gives
-// ErrLimit if no more may go out today. A limit of 0 is none.
-func (s *Store) CountMessage(ctx context.Context, kind string, limit int, now time.Time) error {
+// CountMessage counts one before it goes out, so that many at once cannot pass the limit. An SMS counts
+// as the parts that it is charged as. It gives ErrLimit if it may not go out today. A limit of 0 is none.
+func (s *Store) CountMessage(ctx context.Context, kind string, parts, limit int, now time.Time) error {
 	return s.write(ctx, func(t tx) error {
 		day := dayOf(now)
 		var sent int
@@ -140,21 +140,21 @@ func (s *Store) CountMessage(ctx context.Context, kind string, limit int, now ti
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		if limit > 0 && sent >= limit {
+		if limit > 0 && sent+parts > limit {
 			return ErrLimit
 		}
 		if err := t.exec(`DELETE FROM messages_sent WHERE kind = ? AND day < ?`, kind, day); err != nil {
 			return err
 		}
-		return t.exec(`INSERT INTO messages_sent (kind, day, sent) VALUES (?, ?, 1)
-			ON CONFLICT (kind, day) DO UPDATE SET sent = messages_sent.sent + 1`, kind, day)
+		return t.exec(`INSERT INTO messages_sent (kind, day, sent) VALUES (?, ?, ?)
+			ON CONFLICT (kind, day) DO UPDATE SET sent = messages_sent.sent + excluded.sent`, kind, day, parts)
 	})
 }
 
 // UncountMessage is for one that surely did not go out. at is when it was counted.
-func (s *Store) UncountMessage(ctx context.Context, kind string, at time.Time) error {
+func (s *Store) UncountMessage(ctx context.Context, kind string, parts int, at time.Time) error {
 	return s.write(ctx, func(t tx) error {
-		return t.exec(`UPDATE messages_sent SET sent = sent - 1 WHERE kind = ? AND day = ? AND sent > 0`, kind, dayOf(at))
+		return t.exec(`UPDATE messages_sent SET sent = sent - ? WHERE kind = ? AND day = ? AND sent >= ?`, parts, kind, dayOf(at), parts)
 	})
 }
 

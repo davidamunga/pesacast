@@ -51,14 +51,15 @@ type Options struct {
 }
 
 type Store struct {
-	db       *sql.DB // for reading, and on Postgres for the writer's connection too
-	writeDB  *sql.DB
-	postgres bool
-	lockFile *os.File
-	key      *secret.Key
-	visiting bool // beside a running server, without the lock
-	watching watchers
-	outbox   chan struct{} // see Outbox
+	db        *sql.DB // for reading, and on Postgres for the writer's connection too
+	writeDB   *sql.DB
+	postgres  bool
+	lockFile  *os.File
+	key       *secret.Key
+	visiting  bool // beside a running server, without the lock
+	watching  watchers
+	outbox    chan struct{} // see Outbox
+	alertWork chan struct{} // see AlertWork
 
 	dir       string // the data folder
 	backingUp sync.Mutex
@@ -76,7 +77,7 @@ func Open(ctx context.Context, o Options) (_ *Store, err error) {
 	if err := os.MkdirAll(o.DataDir, 0o700); err != nil {
 		return nil, fmt.Errorf("could not make the data folder: %w", err)
 	}
-	s := &Store{dir: o.DataDir, outbox: make(chan struct{}, 1), jobs: make(chan job), quit: make(chan struct{}), done: make(chan struct{})}
+	s := &Store{dir: o.DataDir, outbox: make(chan struct{}, 1), alertWork: make(chan struct{}, 1), jobs: make(chan job), quit: make(chan struct{}), done: make(chan struct{})}
 	defer func() {
 		if err != nil {
 			s.release()

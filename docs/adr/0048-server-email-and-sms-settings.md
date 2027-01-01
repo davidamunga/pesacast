@@ -1,6 +1,6 @@
 # ADR-0048: Let owners connect their own email and SMS provider, and email invites
 
-- **Status:** Accepted
+- **Status:** Accepted. Point 7 was replaced by [ADR-0050](0050-payment-alerts.md)
 - **Date:** 2026-12-31
 
 ## Context

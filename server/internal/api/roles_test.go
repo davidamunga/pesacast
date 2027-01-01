@@ -132,6 +132,18 @@ var everyRole = map[string]string{
 	"POST /api/businesses/{business}/webhooks/{webhook}/pause":      "o",
 	"GET /api/businesses/{business}/webhooks/{webhook}/deliveries":  "o",
 	"POST /api/businesses/{business}/webhooks/{webhook}/send-again": "o",
+	"GET /api/businesses/{business}/alerts":                         "o",
+	"POST /api/businesses/{business}/alerts":                        "o",
+	"POST /api/businesses/{business}/alerts/try":                    "o",
+	"GET /api/businesses/{business}/alerts/{alert}":                 "o",
+	"PATCH /api/businesses/{business}/alerts/{alert}":               "o",
+	"DELETE /api/businesses/{business}/alerts/{alert}":              "o",
+	"POST /api/businesses/{business}/alerts/{alert}/start":          "o",
+	"POST /api/businesses/{business}/alerts/{alert}/pause":          "o",
+	"GET /api/businesses/{business}/alerts/{alert}/results":         "o",
+	"POST /api/businesses/{business}/recipients":                    "o",
+	"DELETE /api/businesses/{business}/recipients/{recipient}":      "o",
+	"POST /api/businesses/{business}/recipients/{recipient}/test":   "o",
 }
 
 func TestEveryRouteAsEveryRole(t *testing.T) {

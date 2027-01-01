@@ -413,7 +413,7 @@ func (s *Store) Record(ctx context.Context, business BusinessID, e Event) ([]Rec
 			}
 			// After its source, so that a webhook can say who sent it.
 			if r.New {
-				if err := t.queue(business, numberID, r.ID, p.Direction); err != nil {
+				if err := errors.Join(t.queue(business, numberID, r.ID, p.Direction), t.noteForAlerts(business, r.ID, at)); err != nil {
 					return err
 				}
 			}
