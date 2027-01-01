@@ -35,6 +35,7 @@ pnpm --filter pesacast-server dev              # run the server on 127.0.0.1:808
 pnpm --filter pesacast-server lint:ui          # its pages: eslint, tsc, types match the OpenAPI file
 pnpm --filter pesacast-server build:ui         # build the pages; the Go build puts them in the binary
 pnpm --filter pesacast-server test:ui          # the pages in a real browser (run build:ui first)
+pnpm --filter pesacast-server test:ui:quick    # the same in one browser, which is enough until CI runs them all
 pnpm --filter pesacast-site build              # build the website (site/dist)
 pnpm --filter pesacast-site dev                # run the website locally
 python3 site/check.py                          # check the built site (run the build first)
@@ -44,6 +45,13 @@ pnpm test:scripts                              # tests for scripts/setup-phone.s
 ```
 
 Run the commands for every side you touched before saying work is done. Say plainly what you did not run.
+
+To keep the computer usable while you work:
+
+- While you change something, run only its tests: `go test ./internal/store -run TestX`, `test:ui:quick manage.spec.ts`, `./gradlew :app:testDebugUnitTest --tests '*Ble*'`. Run everything once, at the end.
+- `test:postgres` also runs everything that `test` does. Run one of them, not both.
+- Leave the other browsers to CI, unless you change something that depends on the browser.
+- Do not run browser tests, Go tests and builds of several parts at the same time. They then take longer together, and tests with a time limit can fail by chance.
 
 ## Conventions
 
