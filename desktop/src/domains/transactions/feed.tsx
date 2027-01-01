@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Inbox, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import {
   EmptyDescription,
 } from "@/components/ui/empty";
 import { MpesaTransaction } from "./types";
-import { accountLabel, formatAmount, formatTime, directionLabel, isMoneyIn, tone } from "./utils";
+import { accountLabel, formatAmount, formatTime, directionLabel, isMoneyIn, tone, transactionKey } from "./utils";
 import { ExportTransactions } from "./export-transactions";
 import { WebhookPush } from "./webhook-push";
 
@@ -21,6 +21,56 @@ const TEXT = {
   error: "text-destructive-foreground",
   secondary: "text-foreground",
 };
+
+/** Kept while its transaction is the same, so a new payment renders one row and not all of them. */
+const TransactionRow = memo(function TransactionRow({ txn }: { txn: MpesaTransaction }) {
+  return (
+    <div className="flex items-start justify-between gap-3 px-1 py-3">
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <span className="truncate text-sm font-medium">
+            {txn.from}
+          </span>
+          <Badge
+            variant={
+              tone(txn)
+            }
+            size="sm"
+          >
+            {directionLabel(txn)}
+          </Badge>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span>Ref: {txn.ref}</span>
+          <span>·</span>
+          <span>{formatTime(txn.time)}</span>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span>
+            Bal: {formatAmount(txn.currency, txn.balance)}
+          </span>
+          {txn.transaction_cost != null && (
+            <>
+              <span>·</span>
+              <span>
+                Cost:{" "}
+                {formatAmount(txn.currency, txn.transaction_cost)}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+      <span
+        className={`whitespace-nowrap text-sm font-semibold tabular-nums ${
+          TEXT[tone(txn)]
+        }`}
+      >
+        {isMoneyIn(txn) ? "+" : "−"}
+        {formatAmount(txn.currency, txn.amount)}
+      </span>
+    </div>
+  );
+});
 
 interface TransactionFeedProps {
   transactions: MpesaTransaction[];
@@ -92,52 +142,9 @@ export function TransactionFeed({ transactions }: TransactionFeedProps) {
         ) : (
           <ul className="flex flex-col">
             {filtered.map((txn, i) => (
-              <li key={`${txn.ref}-${i}`}>
+              <li key={transactionKey(txn)}>
                 {i > 0 && <Separator />}
-                <div className="flex items-start justify-between gap-3 px-1 py-3">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-sm font-medium">
-                        {txn.from}
-                      </span>
-                      <Badge
-                        variant={
-                          tone(txn)
-                        }
-                        size="sm"
-                      >
-                        {directionLabel(txn)}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <span>Ref: {txn.ref}</span>
-                      <span>·</span>
-                      <span>{formatTime(txn.time)}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <span>
-                        Bal: {formatAmount(txn.currency, txn.balance)}
-                      </span>
-                      {txn.transaction_cost != null && (
-                        <>
-                          <span>·</span>
-                          <span>
-                            Cost:{" "}
-                            {formatAmount(txn.currency, txn.transaction_cost)}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <span
-                    className={`whitespace-nowrap text-sm font-semibold tabular-nums ${
-                      TEXT[tone(txn)]
-                    }`}
-                  >
-                    {isMoneyIn(txn) ? "+" : "−"}
-                    {formatAmount(txn.currency, txn.amount)}
-                  </span>
-                </div>
+                <TransactionRow txn={txn} />
               </li>
             ))}
           </ul>

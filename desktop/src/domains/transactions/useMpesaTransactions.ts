@@ -8,6 +8,7 @@ import {
   WEBHOOK_STORAGE_KEY_TOKEN,
   WEBHOOK_STORAGE_KEY_AUTO_PUSH,
 } from "./webhook-push";
+import { withNewest } from "./utils";
 import { buildWebhookBody, buildWebhookHeaders, getDeviceId, isTestTransaction } from "./webhook-payload";
 
 const MAX_TRANSACTIONS = 100;
@@ -41,7 +42,7 @@ export function useMpesaTransactions(onNewTransaction?: (txn: MpesaTransaction) 
   }, [loadTransactions]);
 
   const addTransaction = useCallback((txn: MpesaTransaction) => {
-    setTransactions((prev) => [txn, ...prev].slice(0, MAX_TRANSACTIONS));
+    setTransactions((prev) => withNewest(prev, txn, MAX_TRANSACTIONS));
     saveTransaction(txn);
     autoPushTransaction(txn);
     onNewTransaction?.(txn);
