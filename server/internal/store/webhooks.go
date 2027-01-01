@@ -45,10 +45,16 @@ type Webhook struct {
 	HasSecret    bool
 }
 
-const selectWebhooks = `SELECT ` + selectSubscriber + `, w.url, w.paused, w.problem, w.status, w.tries, w.failing_since, w.next_at, w.delivered_at, w.sealed_secret,
+const (
+	webhookColumns = `SELECT ` + selectSubscriber + `, w.url, w.paused, w.problem, w.status, w.tries, w.failing_since, w.next_at, w.delivered_at, w.sealed_secret, `
+	fromWebhooks   = ` FROM webhooks w JOIN subscribers s ON s.id = w.id WHERE w.business_id = ? `
+
+	selectWebhooks = webhookColumns + `
 	(SELECT COUNT(*) FROM deliveries d WHERE d.webhook_id = w.id AND d.state = 'waiting'),
-	(SELECT COUNT(*) FROM deliveries d WHERE d.webhook_id = w.id AND d.state = 'failed')
-	FROM webhooks w JOIN subscribers s ON s.id = w.id WHERE w.business_id = ? `
+	(SELECT COUNT(*) FROM deliveries d WHERE d.webhook_id = w.id AND d.state = 'failed')` + fromWebhooks
+	// Counting reads everything that waits, which is too much to do again for each payment that is sent.
+	selectUncounted = webhookColumns + `0, 0` + fromWebhooks
+)
 
 func scanWebhook(r scanner) (w Webhook, sealed string, err error) {
 	var created, next int64
@@ -80,12 +86,12 @@ func (s *Store) Webhooks(ctx context.Context, business BusinessID) ([]Webhook, e
 }
 
 func (s *Store) Webhook(ctx context.Context, business BusinessID, id string) (Webhook, error) {
-	w, _, err := s.webhook(ctx, business, id)
+	w, _, err := s.webhook(ctx, selectWebhooks, business, id)
 	return w, err
 }
 
-func (s *Store) webhook(ctx context.Context, business BusinessID, id string) (w Webhook, sealed string, err error) {
-	w, sealed, err = scanWebhook(s.queryRow(ctx, selectWebhooks+`AND w.id = ?`, business, clean(id)))
+func (s *Store) webhook(ctx context.Context, query string, business BusinessID, id string) (w Webhook, sealed string, err error) {
+	w, sealed, err = scanWebhook(s.queryRow(ctx, query+`AND w.id = ?`, business, clean(id)))
 	if err != nil {
 		return w, "", notFound(err)
 	}
@@ -281,14 +287,14 @@ func (s *Store) DueWebhooks(ctx context.Context) ([]Due, error) {
 
 // Target is a webhook with what is needed to send to it.
 type Target struct {
-	Webhook
+	Webhook  // without how many wait or failed
 	Business Business
 	Secret   string
 }
 
 func (s *Store) Target(ctx context.Context, business BusinessID, id string) (t Target, err error) {
 	var sealed string
-	if t.Webhook, sealed, err = s.webhook(ctx, business, id); err != nil {
+	if t.Webhook, sealed, err = s.webhook(ctx, selectUncounted, business, id); err != nil {
 		return t, err
 	}
 	if sealed == "" {
