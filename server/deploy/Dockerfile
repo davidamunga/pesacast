@@ -17,7 +17,8 @@ COPY server/internal internal
 COPY server/ui/ui.go ui/
 COPY --from=pages /src/server/ui/dist ui/dist
 ARG TARGETOS TARGETARCH VERSION=dev
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+# The cache keeps what did not change, such as SQLite, which takes most of the time. It is not in the image.
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /out/pesacast-server ./cmd/pesacast-server
 RUN mkdir -m 700 /out/data
 
