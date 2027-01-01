@@ -10,3 +10,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # Version 2 needs version 3 of @changesets/cli, which Dependabot does not update with it.
+      - dependency-name: changesets/action
+        update-types: ["version-update:semver-major"]

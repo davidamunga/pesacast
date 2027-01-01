@@ -24,7 +24,8 @@ jobs:
       - uses: ./.github/actions/setup-node
 
       - name: Create Version PR or Tag Release
-        uses: changesets/action@v2
+        # v2 needs version 3 of @changesets/cli. Move both together.
+        uses: changesets/action@v1
         with:
           version: pnpm version-packages
           publish: pnpm release
