@@ -102,14 +102,24 @@ class BleTransport(private val context: Context) {
             return
         }
 
+        // The app calls this on every resume while no computer is connected. Without this, each time left
+        // another GATT server open. It starts again, because after Bluetooth was off the old one is dead.
+        release()
         openGattServer()
         startAdvertising()
         _state.value = TransportState.Connecting // "waiting for connection"
         Log.i(TAG, "BLE peripheral started — advertising PesaCast service")
     }
 
-    @Suppress("MissingPermission")
     fun stop() {
+        release()
+        _state.value = TransportState.Disconnected
+        Log.i(TAG, "BLE peripheral stopped")
+    }
+
+    /** Lets go of everything that [start] opened. What waits for a computer stays in [pendingQueue]. */
+    @Suppress("MissingPermission")
+    private fun release() {
         // Not scope.cancel(): the same instance is started again, and a cancelled scope never sends.
         scope.coroutineContext.cancelChildren()
         gattServer?.close()
@@ -122,8 +132,6 @@ class BleTransport(private val context: Context) {
         deviceNotificationAck.clear()
         deviceSendJobs.clear()
         bleManager?.adapter?.bluetoothLeAdvertiser?.stopAdvertising(advertiseCallback)
-        _state.value = TransportState.Disconnected
-        Log.i(TAG, "BLE peripheral stopped")
     }
 
     fun sendTransaction(txn: MpesaTransaction) {
