@@ -38,6 +38,24 @@ func TestPasswords(t *testing.T) {
 	}
 }
 
+// Not parallel: it changes Memory, and parallel tests only start once it is over and has put it back.
+func TestAnOldHashKeepsItsOwnSettings(t *testing.T) {
+	before := Memory
+	t.Cleanup(func() { Memory = before })
+	Memory = 128
+	old, err := Hash(t.Context(), "correct horse battery")
+	if err != nil || !strings.HasPrefix(old, "$argon2id$v=19$m=128,t=3,p=1$") {
+		t.Fatal(old, err)
+	}
+	for _, Memory = range []uint32{64, 256} {
+		for password, want := range map[string]bool{"correct horse battery": true, "Correct horse battery": false} {
+			if got, err := Matches(t.Context(), password, old); got != want || err != nil {
+				t.Fatal(Memory, password, got, err)
+			}
+		}
+	}
+}
+
 func TestAFloodOfSignInsIsTurnedAway(t *testing.T) {
 	turn <- struct{}{} // one that takes long
 	ctx, cancel := context.WithCancel(t.Context())
