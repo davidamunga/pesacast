@@ -12,7 +12,9 @@ edition = "2021"
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "pesacast_desktop_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# Only what main.rs links. Tauri's template also builds a staticlib and a cdylib, which are for its
+# iOS and Android apps. Ours is in android/, and the staticlib alone was 650 MB in every debug build.
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -34,6 +36,14 @@ tokio-tungstenite = "0.29"
 futures-util = "0.3"
 rusqlite = { version = "0.32", features = ["bundled"] }
 mdns-sd = "0.21.6"
+
+# Panics still say the file and line in our code. To step through code in a debugger, build with
+# CARGO_PROFILE_DEV_DEBUG=full.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
 
 [patch.crates-io]
 btleplug = { path = "vendor/btleplug" }
