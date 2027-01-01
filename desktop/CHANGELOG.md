@@ -1,5 +1,15 @@
 # pesacast
 
+## 0.16.1
+
+### Patch Changes
+
+- a260ac3: Android: waiting for a computer over Bluetooth uses less battery.
+- 4e659e4: Desktop: the app opens with less to load, because the Excel export loads when you use it.
+- 0074b40: Android: less work in the background for each payment when a server is set up.
+- fd874f5: Android: opening the app again and again while no computer is connected no longer leaves old Bluetooth connections open.
+- 5141af7: Desktop: a new payment no longer redraws the whole list, and a payment that arrives again after a restart is shown once.
+
 ## 0.16.0
 
 ### Minor Changes
