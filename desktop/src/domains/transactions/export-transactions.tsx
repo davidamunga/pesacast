@@ -1,5 +1,4 @@
 import { useState } from "react";
-import * as XLSX from "xlsx";
 import { Download, FileSpreadsheet, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,8 +24,8 @@ function formatExportTime(iso: string) {
   return dayjs(iso).format("DD-MM-YYYY hh:mm A");
 }
 
-function buildWorksheet(transactions: MpesaTransaction[]) {
-  const rows = transactions.map((txn) => ({
+function buildRows(transactions: MpesaTransaction[]) {
+  return transactions.map((txn) => ({
     Time: formatExportTime(txn.time),
     Direction: directionLabel(txn),
     From: txn.from,
@@ -36,13 +35,13 @@ function buildWorksheet(transactions: MpesaTransaction[]) {
     "Transaction Cost": txn.transaction_cost ?? "",
     Account: accountLabel(txn),
   }));
-
-  return XLSX.utils.json_to_sheet(rows);
 }
 
-function downloadXlsx(transactions: MpesaTransaction[], filename: string) {
+async function downloadXlsx(transactions: MpesaTransaction[], filename: string) {
+  // Large, and most times the app is open nobody exports.
+  const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
-  const ws = buildWorksheet(transactions);
+  const ws = XLSX.utils.json_to_sheet(buildRows(transactions));
   XLSX.utils.book_append_sheet(wb, ws, "Transactions");
 
   const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
@@ -68,10 +67,10 @@ export function ExportTransactions({
   const targetTransactions =
     scope === "all" ? transactions : filteredTransactions;
 
-  function handleExport() {
+  async function handleExport() {
     const timestamp = new Date().toISOString().slice(0, 10);
     const filename = `mpesa-transactions-${timestamp}.xlsx`;
-    downloadXlsx(targetTransactions, filename);
+    await downloadXlsx(targetTransactions, filename);
     setExported(true);
     setTimeout(() => setExported(false), 2000);
   }
