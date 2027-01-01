@@ -19,6 +19,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   timeout: 20_000,
+  // Each worker has a browser and a server. Leave room for what else runs on your computer.
+  workers: process.env.CI ? undefined : "33%",
   use: {
     trace: "retain-on-failure",
   },

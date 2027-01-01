@@ -13,6 +13,7 @@
     "test:postgres": "sh ./test-postgres.sh",
     "test:docker": "bash ./test-docker.sh",
     "test:ui": "playwright test -c ui",
+    "test:ui:quick": "playwright test -c ui --project wide",
     "lint": "sh ./lint.sh",
     "lint:ui": "eslint ui && tsc -p ui && pnpm types --check",
     "types": "openapi-typescript ../docs/openapi/pesacast-server.yaml -o ui/src/api.gen.ts"
