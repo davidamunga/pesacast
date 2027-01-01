@@ -240,7 +240,7 @@ func (a *admin) testEmail(r *http.Request, s message.SMTP, to string) (message.R
 	if wait := a.tests.Take(store.Email, a.Now()); wait > 0 {
 		return message.Result{}, tooSoon(wait)
 	}
-	got, err := a.mail().SendEmail(r.Context(), s, message.Email{To: to, Subject: "Test from PesaCast", Text: testText + " Email works.\n\nThere is nothing you need to do."})
+	got, err := a.mail().SendEmail(r.Context(), s, 0, message.Email{To: to, Subject: "Test from PesaCast", Text: testText + " Email works.\n\nThere is nothing you need to do."})
 	if err == nil {
 		a.logTest(store.Email, got)
 	}
@@ -599,7 +599,7 @@ func (a *admin) emailInvite(r *http.Request, s message.SMTP, by store.Person, to
 	first := func(name string) string { f, _, _ := strings.Cut(name, " "); return f }
 	// The day by its name: "tomorrow" would be wrong for someone who reads it then.
 	ends := v.Ends.In(payment.Nairobi).Format("Monday 2 January at 15:04")
-	got, err := a.mail().SendEmail(r.Context(), s, message.Email{
+	got, err := a.mail().SendEmail(r.Context(), s, 0, message.Email{
 		To:      to,
 		Subject: first(by.Name) + " invited you to PesaCast",
 		Text: fmt.Sprintf("Hello %s,\n\n%s invited you %s. Open this link to choose your password:\n\n%s\n\nIt works once, until %s. If you didn’t expect this, you can ignore it.",

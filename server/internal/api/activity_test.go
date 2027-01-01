@@ -33,6 +33,7 @@ var unlogged = map[string]string{
 	"POST /api/settings/updates/check":                "changes nothing",
 	"POST /api/backups":                               "the server makes the same every night",
 	"POST /api/businesses/{business}/payments/search": "changes nothing",
+	"POST /api/businesses/{business}/alerts/try":      "changes nothing",
 }
 
 // Every route that changes something, or gives away a file, leaves one entry with the right name. A
@@ -186,6 +187,26 @@ func TestEveryChangeIsInTheActivityLog(t *testing.T) {
 	do("webhook.removed", "DELETE "+at+"/webhooks/{webhook}", nil, h, w)
 	do("number.removed", "DELETE "+at+"/numbers/{number}", nil, h, n)
 	for _, private := range []string{"s3cret", shop.URL, email, password, "pck_", "whs_"} {
+		if b.activity(); strings.Contains(b.last, private) {
+			t.Fatalf("%q is in the activity log", private)
+		}
+	}
+
+	// A new server, or the first page of the log would be full.
+	s, b = ready(t)
+	h = string(s.till("Shop").business)
+	gateway = newGateway(t)
+	b.want(200, "", "POST", "/api/settings/sms", gateway.form())
+	who := do("recipient.added", "POST "+at+"/recipients", fields{"people": []form{{"kind": "sms", "name": "s3cret Amina", "address": "0711 000 111"}}, "current": password}, h)["ids"].([]any)[0].(string)
+	do("recipient.tested", "POST "+at+"/recipients/{recipient}/test", form{"name": "Big", "text": "s3cret [amount]"}, h, who)
+	alert := fields{"name": "Big", "direction": "in", "word": "s3cret", "sms_limit": 20, "actions": []fields{{"recipient": who, "text": "s3cret"}}}
+	big := do("alert.added", "POST "+at+"/alerts", alert, h)["id"].(string)
+	do("alert.changed", "PATCH "+at+"/alerts/{alert}", alert.with("name", "Bigger"), h, big)
+	do("alert.turned_off", "POST "+at+"/alerts/{alert}/pause", nil, h, big)
+	do("alert.turned_on", "POST "+at+"/alerts/{alert}/start", nil, h, big)
+	do("alert.removed", "DELETE "+at+"/alerts/{alert}", nil, h, big)
+	do("recipient.removed", "DELETE "+at+"/recipients/{recipient}", nil, h, who)
+	for _, private := range []string{"s3cret", "711000111", "Amina", gateway.URL} {
 		if b.activity(); strings.Contains(b.last, private) {
 			t.Fatalf("%q is in the activity log", private)
 		}

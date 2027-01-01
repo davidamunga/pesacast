@@ -206,7 +206,8 @@ jobs:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ matrix.tauri-args }}
           projectPath: desktop
-          includeUpdaterJson: false
+          # The job below makes latest.json, from our own signatures.
+          uploadUpdaterJson: false
 
       - name: Sign and upload updater bundles
         shell: bash
@@ -240,7 +241,7 @@ jobs:
             NSIS_ZIP="src-tauri/target/release/bundle/nsis/pesacast_${VERSION}_x64-setup.nsis.zip"
             MSI_ZIP="src-tauri/target/release/bundle/msi/pesacast_${VERSION}_x64_en-US.msi.zip"
 
-            # tauri-action only creates these zip bundles when includeUpdaterJson: true,
+            # tauri-action does not make these zip bundles.
             if [ -f "$NSIS_EXE" ]; then
               (cd "$(dirname "$NSIS_EXE")" && 7z a "$(basename "$NSIS_ZIP")" "$(basename "$NSIS_EXE")")
               echo "📦 Created NSIS zip bundle"
@@ -323,7 +324,20 @@ jobs:
             echo "✅ Using NSIS signature for Windows (MSI not found)"
           fi
 
-          DARWIN_URL="https://github.com/${REPO}/releases/download/${TAG}/pesacast_universal.app.tar.gz"
+          DARWIN_URL="https://github.com/${REPO}/releases/download/${TAG}/pesacast_${VERSION}_universal.app.tar.gz"
+
+          # Installed apps follow these links, so a wrong one would stop their updates.
+          ASSETS=$(gh release view "$TAG" -R "$REPO" --json assets --jq '.assets[].name')
+          for url in "$DARWIN_URL" "$WINDOWS_URL"; do
+            if ! grep -qxF "${url##*/}" <<< "$ASSETS"; then
+              echo "::error::The release has no ${url##*/}, so latest.json was not uploaded."
+              exit 1
+            fi
+          done
+          if [ -z "$DARWIN_SIG" ] || [ -z "$WINDOWS_SIG" ]; then
+            echo "::error::A signature is missing, so latest.json was not uploaded."
+            exit 1
+          fi
 
           jq -n \
             --arg version "$VERSION" \

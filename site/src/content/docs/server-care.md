@@ -75,9 +75,9 @@ On a computer or phone that several people use, tick **This is a shared device**
 
 You use your own provider, and it bills you. Open **Settings**, then **Set up** beside **Email** or **SMS**. PesaCast sends a test, and saves the details only if your provider accepts it.
 
-**Email** sends staff invites. Search your provider's help pages for "SMTP". They give a mail server, a port, a username and a password. Some providers want an app password in place of your usual one.
+**Email** sends staff invites and [alerts](#get-alerts-about-payments). Search your provider's help pages for "SMTP". They give a mail server, a port, a username and a password. Some providers want an app password in place of your usual one.
 
-**SMS** sends only tests for now. Nothing else in PesaCast uses it yet. It works with providers that take messages over the web:
+**SMS** sends [alerts](#get-alerts-about-payments). It works with providers that take messages over the web:
 
 1. Find "send SMS" in your provider's guide for developers.
 2. Copy its address, your key, and the example of what to send.
@@ -93,9 +93,29 @@ You use your own provider, and it bills you. Open **Settings**, then **Set up** 
 
 If your provider signs you in another way, takes a form, or writes numbers differently, open **More options**. If the test fails, compare **See what your server sent** with the guide.
 
-At most 50 SMS go out in a day, so that a mistake can't use up your credit. Change that under **Daily limit**.
+At most 50 SMS go out in a day, so that a mistake can't use up your credit. A long message counts as 2 or more. Change that under **Daily limit**.
 
 After you put a backup back, both wait until you send a test.
+
+## Get alerts about payments
+
+An alert sends an SMS or email when a payment fits what you choose. Only owners can see and change alerts. First [set up email or SMS](#send-email-and-sms).
+
+1. Open **Alerts** and choose how to start, such as **Large payment** or **Payment after closing time**.
+2. Under **When**, choose whether money comes in or goes out. Press **Add a condition** to look only at one of your numbers, an amount, a name or a time of day. A payment has to fit all of them.
+3. Under **Then send**, choose who gets a message. You can send up to 5.
+4. Look at **What it would have done**, which tries the alert on your payments of the last 30 days.
+5. Press **Save and turn on**. For someone new, PesaCast asks for your password, because they will see names and amounts.
+6. Press **Send a test**, and ask them if it arrived.
+
+Open an alert to see which payments fit in the last 30 days, and which messages were sent. "Sent" means that your provider took the message, not that it arrived.
+
+- **Limits:** an alert sends at most 20 SMS a day, unless you change that. All alerts together can send 200 emails a day, and as many SMS as your **Daily limit** allows.
+- **Late payments:** if a payment reaches your server more than an hour late, such as after the phone was offline, nothing is sent.
+- **Stopping:** turn an alert off to stop it for a while. Payments that arrive while it is off send nothing, also later.
+- **Someone left:** remove them under **Who can get alerts**. They then get no more messages from any alert of that business.
+
+A message isn't proof of payment, and anyone can write one that looks the same. For large amounts, check your M-PESA or till balance.
 
 ## Ask for more than a password
 

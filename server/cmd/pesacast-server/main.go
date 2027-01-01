@@ -16,11 +16,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/davidamunga/pesacast/server/internal/alerts"
 	"github.com/davidamunga/pesacast/server/internal/api"
 	"github.com/davidamunga/pesacast/server/internal/config"
 	"github.com/davidamunga/pesacast/server/internal/deliver"
 	"github.com/davidamunga/pesacast/server/internal/ingest"
 	"github.com/davidamunga/pesacast/server/internal/logs"
+	"github.com/davidamunga/pesacast/server/internal/message"
 	"github.com/davidamunga/pesacast/server/internal/store"
 	"github.com/davidamunga/pesacast/server/internal/updates"
 	"github.com/davidamunga/pesacast/server/ui"
@@ -141,6 +143,7 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 		return fmt.Errorf("could not start listening (is another program using the port?): %w", err)
 	}
 	sender := &deliver.Sender{Store: db, Log: log, Version: version, AllowPrivate: cfg.AllowPrivateWebhooks, Now: time.Now}
+	alerting := &alerts.Runner{Store: db, Log: log, Now: time.Now, Mail: message.Service{Store: db, AllowPrivate: cfg.AllowPrivateWebhooks, Now: time.Now}}
 	newer := &updates.Checker{Version: version, Log: log, Now: time.Now, On: db.ChecksForUpdates}
 	handler, err := api.New(api.Options{
 		Log: log, Deliver: sender, In: &ingest.Handler{Store: db, Log: log, Now: time.Now}, Store: db, Pages: ui.Handler(),
@@ -172,6 +175,7 @@ func serve(ctx context.Context, environ []string, stdout, stderr io.Writer) erro
 	working, stopWork := context.WithCancel(ctx)
 	var work sync.WaitGroup
 	work.Go(func() { sender.Run(working) })
+	work.Go(func() { alerting.Run(working) })
 	work.Go(func() { tidy(working, db, log) })
 	work.Go(func() { backUpNightly(working, db, log) })
 	work.Go(func() { newer.Run(working) })
@@ -219,13 +223,17 @@ func options(cfg config.Config) store.Options {
 	return store.Options{DataDir: cfg.DataDir, DatabaseURL: cfg.DatabaseURL, KeyFile: cfg.SecretKeyFile}
 }
 
-// Messages are kept as they came for this long, to look into problems. Payments are kept.
+// Messages are kept as they came for this long, to look into problems, and so is what alerts sent.
+// Payments are kept.
 const keepMessages = 30 * 24 * time.Hour
 
 func tidy(ctx context.Context, db *store.Store, log *slog.Logger) {
 	for {
 		if err := db.DeleteRawEvents(ctx, time.Now().Add(-keepMessages)); err != nil && ctx.Err() == nil {
 			log.Error("could not delete old messages", "error", err)
+		}
+		if err := db.DeleteAlertMessages(ctx, time.Now().Add(-keepMessages)); err != nil && ctx.Err() == nil {
+			log.Error("could not delete what alerts sent long ago", "error", err)
 		}
 		if err := db.DeleteEnded(ctx, time.Now()); err != nil && ctx.Err() == nil {
 			log.Error("could not delete old sessions", "error", err)

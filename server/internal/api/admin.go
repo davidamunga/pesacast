@@ -142,6 +142,18 @@ func (a *admin) routes() map[string]handler {
 		"POST /api/businesses/{business}/webhooks/{webhook}/pause":      a.of(runServer, a.pauseWebhook),
 		"GET /api/businesses/{business}/webhooks/{webhook}/deliveries":  a.of(runServer, a.deliveries),
 		"POST /api/businesses/{business}/webhooks/{webhook}/send-again": a.of(runServer, a.sendAgain),
+		"GET /api/businesses/{business}/alerts":                         a.of(runServer, a.alerts),
+		"POST /api/businesses/{business}/alerts":                        a.of(runServer, a.addAlert),
+		"POST /api/businesses/{business}/alerts/try":                    a.of(runServer, a.tryAlert),
+		"GET /api/businesses/{business}/alerts/{alert}":                 a.of(runServer, a.alert),
+		"PATCH /api/businesses/{business}/alerts/{alert}":               a.of(runServer, a.changeAlert),
+		"DELETE /api/businesses/{business}/alerts/{alert}":              a.of(runServer, a.removeAlert),
+		"POST /api/businesses/{business}/alerts/{alert}/start":          a.of(runServer, a.startAlert),
+		"POST /api/businesses/{business}/alerts/{alert}/pause":          a.of(runServer, a.pauseAlert),
+		"GET /api/businesses/{business}/alerts/{alert}/results":         a.of(runServer, a.alertResults),
+		"POST /api/businesses/{business}/recipients":                    a.ofSelf(runServer, a.addRecipients),
+		"DELETE /api/businesses/{business}/recipients/{recipient}":      a.of(runServer, a.removeRecipient),
+		"POST /api/businesses/{business}/recipients/{recipient}/test":   a.of(runServer, a.testRecipient),
 	}
 }
 

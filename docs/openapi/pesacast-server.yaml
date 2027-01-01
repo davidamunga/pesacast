@@ -1716,6 +1716,246 @@ paths:
         "403": { $ref: "#/components/responses/Refused" }
         "404": { $ref: "#/components/responses/Refused" }
         "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/alerts:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+    get:
+      operationId: listAlerts
+      summary: "Alerts, who they can send to, and what went out today"
+      responses:
+        "200":
+          description: The oldest first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Alerts" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+    post:
+      operationId: addAlert
+      summary: Make an alert. It is on for payments from now on
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AlertForm" }
+      responses:
+        "200":
+          description: Its id.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NewID" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/alerts/try:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+    post:
+      operationId: tryAlert
+      summary: What an alert would have done in the last 30 days. Nothing is sent or saved
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AlertToTry" }
+      responses:
+        "200":
+          description: What it would have done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertTried" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/alerts/{alert}:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: alert, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getAlert
+      summary: One alert
+      responses:
+        "200":
+          description: The alert.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Alert" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+    patch:
+      operationId: changeAlert
+      summary: "Change an alert. It stays on or off, and what waited under the old one is not sent"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AlertForm" }
+      responses:
+        "204": { description: Changed. }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Refused" }
+    delete:
+      operationId: removeAlert
+      summary: "Remove an alert, and the list of what it sent"
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/alerts/{alert}/start:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: alert, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: startAlert
+      summary: Turn an alert on for payments from now on
+      responses:
+        "204": { description: It is on. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/alerts/{alert}/pause:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: alert, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: pauseAlert
+      summary: Turn an alert off. What waits is not sent
+      responses:
+        "204": { description: It is off. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/alerts/{alert}/results:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: alert, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: listAlertResults
+      summary: "The newest 50 payments that an alert was for, and what was sent. Kept for 30 days"
+      parameters:
+        - { name: show, in: query, description: Only those with a message that was not sent or may not have been., schema: { enum: [problems] } }
+      responses:
+        "200":
+          description: Newest first.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/AlertResult" } }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/recipients:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+    post:
+      operationId: addRecipients
+      summary: "Add one or more people that alerts can send to. All of them, or none"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [people, current]
+              additionalProperties: false
+              properties:
+                people:
+                  type: array
+                  description: One to five.
+                  items:
+                    type: object
+                    required: [kind, name, address]
+                    additionalProperties: false
+                    properties:
+                      kind: { enum: [email, sms] }
+                      name: { type: string }
+                      address: { type: string, description: "An email address, or a phone number for SMS." }
+                current: { type: string, description: Your password. }
+                two_step: { $ref: "#/components/schemas/Code" }
+      responses:
+        "200":
+          description: Their ids, in the same order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ids]
+                additionalProperties: false
+                properties:
+                  ids: { type: array, items: { type: string } }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/recipients/{recipient}:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: recipient, in: path, required: true, schema: { type: string } }
+    delete:
+      operationId: removeRecipient
+      summary: "Remove someone, also from every alert. An alert with nobody left is turned off"
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "503": { $ref: "#/components/responses/Refused" }
+  /api/businesses/{business}/recipients/{recipient}/test:
+    parameters:
+      - { $ref: "#/components/parameters/business" }
+      - { name: recipient, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: testRecipient
+      summary: Send someone a test with a made-up payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, text]
+              additionalProperties: false
+              properties:
+                name: { type: string, description: "Of the alert, for the subject of an email. It can be empty." }
+                text: { type: string }
+      responses:
+        "200":
+          description: How it went.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tried" }
+        "400": { $ref: "#/components/responses/Refused" }
+        "401": { $ref: "#/components/responses/Refused" }
+        "403": { $ref: "#/components/responses/Refused" }
+        "404": { $ref: "#/components/responses/Refused" }
+        "409": { $ref: "#/components/responses/Refused" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/SlowDown" }
+        "503": { $ref: "#/components/responses/Refused" }
   /connect:
     post:
       operationId: connectPhone
@@ -2110,6 +2350,14 @@ components:
             - webhook.started
             - webhook.paused
             - webhook.sent_again
+            - alert.added
+            - alert.changed
+            - alert.removed
+            - alert.turned_on
+            - alert.turned_off
+            - recipient.added
+            - recipient.tested
+            - recipient.removed
         by:
           type: object
           description: Who did it, with the name they had then. Missing for a command on the server, and for someone who could not sign in.
@@ -2124,7 +2372,7 @@ components:
         changes:
           type: array
           description: What a new key or webhook can see, or what is different about a number or webhook that was changed.
-          items: { enum: [name, phone, money_out_on, money_out_off, balances_on, balances_off, every_number, some_numbers, other_numbers, till_only, mpesa_only, both_accounts, role_owner, role_manager, role_finance, role_viewer, businesses] }
+          items: { enum: [name, phone, money_out_on, money_out_off, balances_on, balances_off, every_number, some_numbers, other_numbers, till_only, mpesa_only, both_accounts, role_owner, role_manager, role_finance, role_viewer, businesses, by_email, by_sms] }
         times: { type: integer, minimum: 1, description: "How many wrong passwords or codes there were within an hour, or in a day with emails that nobody has. 1 for everything else." }
         last_at: { type: string, format: date-time, description: "When the last of them was, if there were several." }
     Business:
@@ -2454,6 +2702,198 @@ components:
         started: { type: boolean }
         problem: { $ref: "#/components/schemas/Problem" }
         status: { type: integer }
+    NewID:
+      type: object
+      required: [id]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+    Alerts:
+      type: object
+      required: [alerts, recipients, email, sms]
+      additionalProperties: false
+      properties:
+        alerts: { type: array, items: { $ref: "#/components/schemas/Alert" } }
+        recipients: { type: array, items: { $ref: "#/components/schemas/Recipient" } }
+        email: { $ref: "#/components/schemas/Channel" }
+        sms: { $ref: "#/components/schemas/Channel" }
+    Channel:
+      type: object
+      required: [ready, daily_limit, sent_today]
+      additionalProperties: false
+      properties:
+        ready: { type: boolean, description: "False if it is not set up, or waits for a test after a backup was put back." }
+        daily_limit: { type: integer, description: For the whole server. 0 if it is not set up. }
+        sent_today: { type: integer }
+    Recipient:
+      type: object
+      required: [id, kind, name, address]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        kind: { enum: [email, sms] }
+        name: { type: string }
+        address: { type: string, description: "Or a phone number, like +254712345678." }
+        tested_at: { type: string, format: date-time, description: When a provider last took a message for them. Missing if it never did. }
+    AlertForm:
+      type: object
+      description: An alert is for a payment if everything that is given fits.
+      required: [name, direction, sms_limit, actions]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        direction: { enum: [in, out], description: "Money that comes in, or that goes out. What only moves, like a deposit or a settlement, is in neither." }
+        account: { enum: ["", mpesa, till], description: Only this account. }
+        number: { type: string, description: Only the number with this id. }
+        lowest: { type: integer, minimum: 1, description: In cents. }
+        highest: { type: integer, minimum: 1, description: In cents. }
+        word: { type: string, description: "A part of the other person's name, in capitals or not." }
+        hours:
+          type: object
+          description: "Only payments in these hours, in Kenya. To is not included, and can be past midnight."
+          required: [from, to]
+          additionalProperties: false
+          properties:
+            from: { type: integer, minimum: 0, maximum: 23 }
+            to: { type: integer, minimum: 0, maximum: 23 }
+        sms_limit: { type: integer, description: "SMS in a day. A long one counts as several, as providers charge them." }
+        actions:
+          type: array
+          description: One to five.
+          items:
+            type: object
+            required: [recipient, text]
+            additionalProperties: false
+            properties:
+              recipient: { type: string, description: An id. }
+              text: { type: string, description: "With [amount], [name], [code], [time], [your number] and [business] in it, which are filled in." }
+    AlertToTry:
+      type: object
+      description: An alert before it is saved. It needs no name, and not who gets a message but only how.
+      required: [direction, sms_limit, actions]
+      additionalProperties: false
+      properties:
+        direction: { enum: [in, out], description: "Money that comes in, or that goes out. What only moves, like a deposit or a settlement, is in neither." }
+        account: { enum: ["", mpesa, till], description: Only this account. }
+        number: { type: string, description: Only the number with this id. }
+        lowest: { type: integer, minimum: 1, description: In cents. }
+        highest: { type: integer, minimum: 1, description: In cents. }
+        word: { type: string, description: "A part of the other person's name, in capitals or not." }
+        hours:
+          type: object
+          description: "Only payments in these hours, in Kenya. To is not included, and can be past midnight."
+          required: [from, to]
+          additionalProperties: false
+          properties:
+            from: { type: integer, minimum: 0, maximum: 23 }
+            to: { type: integer, minimum: 0, maximum: 23 }
+        sms_limit: { type: integer, description: "SMS in a day. A long one counts as several, as providers charge them." }
+        actions:
+          type: array
+          description: At most five.
+          items:
+            type: object
+            required: [kind, text]
+            additionalProperties: false
+            properties:
+              kind: { enum: [email, sms] }
+              text: { type: string, description: "With [amount], [name], [code], [time], [your number] and [business] in it, which are filled in." }
+    Alert:
+      type: object
+      required: [id, name, direction, sms_limit, actions]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        direction: { enum: [in, out], description: "Money that comes in, or that goes out. What only moves, like a deposit or a settlement, is in neither." }
+        account: { enum: ["", mpesa, till], description: Only this account. }
+        number: { type: string, description: Only the number with this id. }
+        lowest: { type: integer, minimum: 1, description: In cents. }
+        highest: { type: integer, minimum: 1, description: In cents. }
+        word: { type: string, description: "A part of the other person's name, in capitals or not." }
+        hours:
+          type: object
+          description: "Only payments in these hours, in Kenya. To is not included, and can be past midnight."
+          required: [from, to]
+          additionalProperties: false
+          properties:
+            from: { type: integer, minimum: 0, maximum: 23 }
+            to: { type: integer, minimum: 0, maximum: 23 }
+        sms_limit: { type: integer, description: "SMS in a day. A long one counts as several, as providers charge them." }
+        actions:
+          type: array
+          description: One to five.
+          items:
+            type: object
+            required: [recipient, text]
+            additionalProperties: false
+            properties:
+              recipient: { type: string, description: An id. }
+              text: { type: string, description: "With [amount], [name], [code], [time], [your number] and [business] in it, which are filled in." }
+        paused:
+          description: Why it is off. Left out if it is on.
+          enum: [person, restored, nobody]
+        last:
+          type: object
+          description: How the newest payment went. The worst of its messages. Left out if there was none in 30 days.
+          required: [kind, state, at]
+          additionalProperties: false
+          properties:
+            kind: { enum: [email, sms] }
+            state: { enum: [sent, unsure, failed] }
+            problem: { $ref: "#/components/schemas/AlertProblem" }
+            at: { type: string, format: date-time }
+    AlertProblem:
+      description: >
+        Why a message was not sent, or may not have been. Next to those of SendProblem: late is a payment
+        that arrived more than an hour late, alert_limit and limit are for today, and changed is an alert
+        that was changed or turned off before its message went out.
+      enum: [settings, message, insecure, sign_in, refused, no_receipt, timeout, name, certificate, not_allowed, unreachable, failed, late, alert_limit, limit, not_set_up, paused, changed]
+    AlertResult:
+      type: object
+      required: [payment, messages]
+      additionalProperties: false
+      properties:
+        payment: { $ref: "#/components/schemas/Payment" }
+        messages:
+          type: array
+          items:
+            type: object
+            required: [kind, name, parts, state]
+            additionalProperties: false
+            properties:
+              kind: { enum: [email, sms] }
+              name: { type: string, description: "Of the recipient, as it was then." }
+              parts: { type: integer, description: How many SMS it is charged as. }
+              state: { enum: [waiting, sending, sent, unsure, failed], description: "Sent means that the provider took it, and unsure that it may have." }
+              problem: { $ref: "#/components/schemas/AlertProblem" }
+              status: { type: integer }
+              tried_at: { type: string, format: date-time }
+    AlertTried:
+      type: object
+      required: [days, partly, matches, examples, sms, emails, busiest, over, actions]
+      additionalProperties: false
+      properties:
+        days: { type: integer, description: How far back it looked. }
+        partly: { type: boolean, description: There were so many payments that only the newest were looked at. }
+        matches: { type: integer }
+        examples: { type: array, items: { $ref: "#/components/schemas/Payment" }, description: The newest 5. }
+        sms: { type: integer, description: "All that it asked for, before its limit." }
+        emails: { type: integer }
+        busiest: { type: integer, description: The most SMS that its limit would have let through in one day. }
+        over: { type: integer, description: SMS that its limit would have stopped. }
+        actions:
+          type: array
+          description: "For each recipient, in the same order."
+          items:
+            type: object
+            required: [text, low, high, unusual]
+            additionalProperties: false
+            properties:
+              text: { type: string, description: "Filled in with the newest payment that fits, or with a made-up one." }
+              low: { type: integer, description: How many SMS it is charged as. }
+              high: { type: integer, description: "More than low if some names are longer." }
+              unusual: { type: boolean, description: "For SMS, whether a letter in the text itself makes it cost more." }
     Delivery:
       type: object
       required: [payment, state, tries]
@@ -2510,7 +2950,12 @@ components:
       properties:
         code:
           enum:
-            [after_too_high, already_set_up, bad_request, busy, code_needed, confirm, failed, fixed, invalid, last_owner, limit, link_ended, no_key, no_passkeys, no_secret,
-             not_allowed, not_found, other_site, passkey_needed, passkey_wrong, set_up_first, signed_out, slow_down, still_needed, wrong_password]
+            [after_too_high, already_set_up, bad_request, busy, code_needed, confirm, failed, fixed, invalid, last_owner, limit, link_ended, no_key, no_passkeys, no_recipient,
+             no_secret, not_allowed, not_found, not_set_up, other_site, passkey_needed, passkey_wrong, set_up_first, signed_out, slow_down, still_needed, too_many, wrong_password]
         message: { type: string, description: Can be shown as it is. }
-        field: { enum: [name, role, businesses, email, password, current, two_step, phone, address, url, numbers, account, color, logo, automatic, days, host, port, security, username, from_name, from, to, sign_in, key_in, key, header, header_value, body, sender, success_field, success_is, daily_limit], description: What to correct. }
+        field:
+          description: "What to correct. For one of an alert's actions it is like actions.0.text, and for one of several new recipients like people.0.address."
+          anyOf:
+            - enum: [name, role, businesses, email, password, current, two_step, phone, address, url, numbers, account, color, logo, automatic, days, host, port, security, username, from_name, from, to, sign_in, key_in, key, header, header_value, body, sender, success_field, success_is, daily_limit, kind, direction, number, lowest, highest, word, hours, sms_limit, actions, text, people]
+            - { type: string, pattern: "^actions\\.[0-4]\\.(recipient|kind|text)$" }
+            - { type: string, pattern: "^people\\.[0-4]\\.(kind|name|address)$" }

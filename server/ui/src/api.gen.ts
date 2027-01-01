@@ -1368,6 +1368,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/businesses/{business}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        /** Alerts, who they can send to, and what went out today */
+        get: operations["listAlerts"];
+        put?: never;
+        /** Make an alert. It is on for payments from now on */
+        post: operations["addAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/alerts/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What an alert would have done in the last 30 days. Nothing is sent or saved */
+        post: operations["tryAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/alerts/{alert}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                alert: string;
+            };
+            cookie?: never;
+        };
+        /** One alert */
+        get: operations["getAlert"];
+        put?: never;
+        post?: never;
+        /** Remove an alert, and the list of what it sent */
+        delete: operations["removeAlert"];
+        options?: never;
+        head?: never;
+        /** Change an alert. It stays on or off, and what waited under the old one is not sent */
+        patch: operations["changeAlert"];
+        trace?: never;
+    };
+    "/api/businesses/{business}/alerts/{alert}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                alert: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn an alert on for payments from now on */
+        post: operations["startAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/alerts/{alert}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                alert: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn an alert off. What waits is not sent */
+        post: operations["pauseAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/alerts/{alert}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                alert: string;
+            };
+            cookie?: never;
+        };
+        /** The newest 50 payments that an alert was for, and what was sent. Kept for 30 days */
+        get: operations["listAlertResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add one or more people that alerts can send to. All of them, or none */
+        post: operations["addRecipients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/recipients/{recipient}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                recipient: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove someone, also from every alert. An alert with nobody left is turned off */
+        delete: operations["removeRecipient"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/businesses/{business}/recipients/{recipient}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                recipient: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send someone a test with a made-up payment */
+        post: operations["testRecipient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/connect": {
         parameters: {
             query?: never;
@@ -1553,7 +1733,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {unknown} */
-            action: "server.set_up" | "server.restored" | "server.address_changed" | "server.updates_on" | "server.updates_off" | "server.second_step_needed" | "server.second_step_optional" | "server.sign_ins_changed" | "server.email_set_up" | "server.email_changed" | "server.email_tested" | "server.email_off" | "server.sms_set_up" | "server.sms_changed" | "server.sms_tested" | "server.sms_limit_changed" | "server.sms_off" | "backup.downloaded" | "person.signed_in" | "person.sign_in_failed" | "person.password_wrong" | "person.session_ended" | "person.renamed" | "person.email_changed" | "person.password_changed" | "person.reset_link_made" | "person.password_reset" | "person.two_step_on" | "person.two_step_off" | "person.two_step_moved" | "person.recovery_codes_made" | "person.recovery_code_used" | "person.code_wrong" | "person.passkey_added" | "person.passkey_removed" | "person.second_step_reset" | "person.invited" | "person.invite_removed" | "person.joined" | "person.access_changed" | "person.signed_out" | "person.removed" | "business.added" | "business.renamed" | "business.look_changed" | "business.sms_sender_changed" | "business.payments_exported" | "number.added" | "number.changed" | "number.removed" | "number.phone_replaced" | "key.added" | "key.removed" | "webhook.added" | "webhook.changed" | "webhook.redirected" | "webhook.removed" | "webhook.secret_replaced" | "webhook.started" | "webhook.paused" | "webhook.sent_again";
+            action: "server.set_up" | "server.restored" | "server.address_changed" | "server.updates_on" | "server.updates_off" | "server.second_step_needed" | "server.second_step_optional" | "server.sign_ins_changed" | "server.email_set_up" | "server.email_changed" | "server.email_tested" | "server.email_off" | "server.sms_set_up" | "server.sms_changed" | "server.sms_tested" | "server.sms_limit_changed" | "server.sms_off" | "backup.downloaded" | "person.signed_in" | "person.sign_in_failed" | "person.password_wrong" | "person.session_ended" | "person.renamed" | "person.email_changed" | "person.password_changed" | "person.reset_link_made" | "person.password_reset" | "person.two_step_on" | "person.two_step_off" | "person.two_step_moved" | "person.recovery_codes_made" | "person.recovery_code_used" | "person.code_wrong" | "person.passkey_added" | "person.passkey_removed" | "person.second_step_reset" | "person.invited" | "person.invite_removed" | "person.joined" | "person.access_changed" | "person.signed_out" | "person.removed" | "business.added" | "business.renamed" | "business.look_changed" | "business.sms_sender_changed" | "business.payments_exported" | "number.added" | "number.changed" | "number.removed" | "number.phone_replaced" | "key.added" | "key.removed" | "webhook.added" | "webhook.changed" | "webhook.redirected" | "webhook.removed" | "webhook.secret_replaced" | "webhook.started" | "webhook.paused" | "webhook.sent_again" | "alert.added" | "alert.changed" | "alert.removed" | "alert.turned_on" | "alert.turned_off" | "recipient.added" | "recipient.tested" | "recipient.removed";
             /** @description Who did it, with the name they had then. Missing for a command on the server, and for someone who could not sign in. */
             by?: {
                 id: string;
@@ -1566,7 +1746,7 @@ export interface components {
             /** @description A new name, address or limit, or which browser. */
             detail?: string;
             /** @description What a new key or webhook can see, or what is different about a number or webhook that was changed. */
-            changes?: ("name" | "phone" | "money_out_on" | "money_out_off" | "balances_on" | "balances_off" | "every_number" | "some_numbers" | "other_numbers" | "till_only" | "mpesa_only" | "both_accounts" | "role_owner" | "role_manager" | "role_finance" | "role_viewer" | "businesses")[];
+            changes?: ("name" | "phone" | "money_out_on" | "money_out_off" | "balances_on" | "balances_off" | "every_number" | "some_numbers" | "other_numbers" | "till_only" | "mpesa_only" | "both_accounts" | "role_owner" | "role_manager" | "role_finance" | "role_viewer" | "businesses" | "by_email" | "by_sms")[];
             /** @description How many wrong passwords or codes there were within an hour, or in a day with emails that nobody has. 1 for everything else. */
             times: number;
             /**
@@ -1945,6 +2125,209 @@ export interface components {
             problem?: components["schemas"]["Problem"];
             status?: number;
         };
+        NewID: {
+            id: string;
+        };
+        Alerts: {
+            alerts: components["schemas"]["Alert"][];
+            recipients: components["schemas"]["Recipient"][];
+            email: components["schemas"]["Channel"];
+            sms: components["schemas"]["Channel"];
+        };
+        Channel: {
+            /** @description False if it is not set up, or waits for a test after a backup was put back. */
+            ready: boolean;
+            /** @description For the whole server. 0 if it is not set up. */
+            daily_limit: number;
+            sent_today: number;
+        };
+        Recipient: {
+            id: string;
+            /** @enum {unknown} */
+            kind: "email" | "sms";
+            name: string;
+            /** @description Or a phone number, like +254712345678. */
+            address: string;
+            /**
+             * Format: date-time
+             * @description When a provider last took a message for them. Missing if it never did.
+             */
+            tested_at?: string;
+        };
+        /** @description An alert is for a payment if everything that is given fits. */
+        AlertForm: {
+            name: string;
+            /**
+             * @description Money that comes in, or that goes out. What only moves, like a deposit or a settlement, is in neither.
+             * @enum {unknown}
+             */
+            direction: "in" | "out";
+            /**
+             * @description Only this account.
+             * @enum {unknown}
+             */
+            account?: "" | "mpesa" | "till";
+            /** @description Only the number with this id. */
+            number?: string;
+            /** @description In cents. */
+            lowest?: number;
+            /** @description In cents. */
+            highest?: number;
+            /** @description A part of the other person's name, in capitals or not. */
+            word?: string;
+            /** @description Only payments in these hours, in Kenya. To is not included, and can be past midnight. */
+            hours?: {
+                from: number;
+                to: number;
+            };
+            /** @description SMS in a day. A long one counts as several, as providers charge them. */
+            sms_limit: number;
+            /** @description One to five. */
+            actions: {
+                /** @description An id. */
+                recipient: string;
+                /** @description With [amount], [name], [code], [time], [your number] and [business] in it, which are filled in. */
+                text: string;
+            }[];
+        };
+        /** @description An alert before it is saved. It needs no name, and not who gets a message but only how. */
+        AlertToTry: {
+            /**
+             * @description Money that comes in, or that goes out. What only moves, like a deposit or a settlement, is in neither.
+             * @enum {unknown}
+             */
+            direction: "in" | "out";
+            /**
+             * @description Only this account.
+             * @enum {unknown}
+             */
+            account?: "" | "mpesa" | "till";
+            /** @description Only the number with this id. */
+            number?: string;
+            /** @description In cents. */
+            lowest?: number;
+            /** @description In cents. */
+            highest?: number;
+            /** @description A part of the other person's name, in capitals or not. */
+            word?: string;
+            /** @description Only payments in these hours, in Kenya. To is not included, and can be past midnight. */
+            hours?: {
+                from: number;
+                to: number;
+            };
+            /** @description SMS in a day. A long one counts as several, as providers charge them. */
+            sms_limit: number;
+            /** @description At most five. */
+            actions: {
+                /** @enum {unknown} */
+                kind: "email" | "sms";
+                /** @description With [amount], [name], [code], [time], [your number] and [business] in it, which are filled in. */
+                text: string;
+            }[];
+        };
+        Alert: {
+            id: string;
+            name: string;
+            /**
+             * @description Money that comes in, or that goes out. What only moves, like a deposit or a settlement, is in neither.
+             * @enum {unknown}
+             */
+            direction: "in" | "out";
+            /**
+             * @description Only this account.
+             * @enum {unknown}
+             */
+            account?: "" | "mpesa" | "till";
+            /** @description Only the number with this id. */
+            number?: string;
+            /** @description In cents. */
+            lowest?: number;
+            /** @description In cents. */
+            highest?: number;
+            /** @description A part of the other person's name, in capitals or not. */
+            word?: string;
+            /** @description Only payments in these hours, in Kenya. To is not included, and can be past midnight. */
+            hours?: {
+                from: number;
+                to: number;
+            };
+            /** @description SMS in a day. A long one counts as several, as providers charge them. */
+            sms_limit: number;
+            /** @description One to five. */
+            actions: {
+                /** @description An id. */
+                recipient: string;
+                /** @description With [amount], [name], [code], [time], [your number] and [business] in it, which are filled in. */
+                text: string;
+            }[];
+            /**
+             * @description Why it is off. Left out if it is on.
+             * @enum {unknown}
+             */
+            paused?: "person" | "restored" | "nobody";
+            /** @description How the newest payment went. The worst of its messages. Left out if there was none in 30 days. */
+            last?: {
+                /** @enum {unknown} */
+                kind: "email" | "sms";
+                /** @enum {unknown} */
+                state: "sent" | "unsure" | "failed";
+                problem?: components["schemas"]["AlertProblem"];
+                /** Format: date-time */
+                at: string;
+            };
+        };
+        /**
+         * @description Why a message was not sent, or may not have been. Next to those of SendProblem: late is a payment that arrived more than an hour late, alert_limit and limit are for today, and changed is an alert that was changed or turned off before its message went out.
+         * @enum {unknown}
+         */
+        AlertProblem: "settings" | "message" | "insecure" | "sign_in" | "refused" | "no_receipt" | "timeout" | "name" | "certificate" | "not_allowed" | "unreachable" | "failed" | "late" | "alert_limit" | "limit" | "not_set_up" | "paused" | "changed";
+        AlertResult: {
+            payment: components["schemas"]["Payment"];
+            messages: {
+                /** @enum {unknown} */
+                kind: "email" | "sms";
+                /** @description Of the recipient, as it was then. */
+                name: string;
+                /** @description How many SMS it is charged as. */
+                parts: number;
+                /**
+                 * @description Sent means that the provider took it, and unsure that it may have.
+                 * @enum {unknown}
+                 */
+                state: "waiting" | "sending" | "sent" | "unsure" | "failed";
+                problem?: components["schemas"]["AlertProblem"];
+                status?: number;
+                /** Format: date-time */
+                tried_at?: string;
+            }[];
+        };
+        AlertTried: {
+            /** @description How far back it looked. */
+            days: number;
+            /** @description There were so many payments that only the newest were looked at. */
+            partly: boolean;
+            matches: number;
+            /** @description The newest 5. */
+            examples: components["schemas"]["Payment"][];
+            /** @description All that it asked for, before its limit. */
+            sms: number;
+            emails: number;
+            /** @description The most SMS that its limit would have let through in one day. */
+            busiest: number;
+            /** @description SMS that its limit would have stopped. */
+            over: number;
+            /** @description For each recipient, in the same order. */
+            actions: {
+                /** @description Filled in with the newest payment that fits, or with a made-up one. */
+                text: string;
+                /** @description How many SMS it is charged as. */
+                low: number;
+                /** @description More than low if some names are longer. */
+                high: number;
+                /** @description For SMS, whether a letter in the text itself makes it cost more. */
+                unusual: boolean;
+            }[];
+        };
         Delivery: {
             payment: components["schemas"]["Payment"];
             /** @enum {unknown} */
@@ -2003,14 +2386,11 @@ export interface components {
         };
         Refusal: {
             /** @enum {unknown} */
-            code: "after_too_high" | "already_set_up" | "bad_request" | "busy" | "code_needed" | "confirm" | "failed" | "fixed" | "invalid" | "last_owner" | "limit" | "link_ended" | "no_key" | "no_passkeys" | "no_secret" | "not_allowed" | "not_found" | "other_site" | "passkey_needed" | "passkey_wrong" | "set_up_first" | "signed_out" | "slow_down" | "still_needed" | "wrong_password";
+            code: "after_too_high" | "already_set_up" | "bad_request" | "busy" | "code_needed" | "confirm" | "failed" | "fixed" | "invalid" | "last_owner" | "limit" | "link_ended" | "no_key" | "no_passkeys" | "no_recipient" | "no_secret" | "not_allowed" | "not_found" | "not_set_up" | "other_site" | "passkey_needed" | "passkey_wrong" | "set_up_first" | "signed_out" | "slow_down" | "still_needed" | "too_many" | "wrong_password";
             /** @description Can be shown as it is. */
             message: string;
-            /**
-             * @description What to correct.
-             * @enum {unknown}
-             */
-            field?: "name" | "role" | "businesses" | "email" | "password" | "current" | "two_step" | "phone" | "address" | "url" | "numbers" | "account" | "color" | "logo" | "automatic" | "days" | "host" | "port" | "security" | "username" | "from_name" | "from" | "to" | "sign_in" | "key_in" | "key" | "header" | "header_value" | "body" | "sender" | "success_field" | "success_is" | "daily_limit";
+            /** @description What to correct. For one of an alert's actions it is like actions.0.text, and for one of several new recipients like people.0.address. */
+            field?: ("name" | "role" | "businesses" | "email" | "password" | "current" | "two_step" | "phone" | "address" | "url" | "numbers" | "account" | "color" | "logo" | "automatic" | "days" | "host" | "port" | "security" | "username" | "from_name" | "from" | "to" | "sign_in" | "key_in" | "key" | "header" | "header_value" | "body" | "sender" | "success_field" | "success_is" | "daily_limit" | "kind" | "direction" | "number" | "lowest" | "highest" | "word" | "hours" | "sms_limit" | "actions" | "text" | "people") | string;
         };
     };
     responses: {
@@ -4647,6 +5027,373 @@ export interface operations {
             401: components["responses"]["Refused"];
             403: components["responses"]["Refused"];
             404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    listAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alerts"];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    addAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertForm"];
+            };
+        };
+        responses: {
+            /** @description Its id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewID"];
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    tryAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertToTry"];
+            };
+        };
+        responses: {
+            /** @description What it would have done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertTried"];
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    getAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                alert: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The alert. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alert"];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    removeAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                alert: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    changeAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                alert: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertForm"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    startAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                alert: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description It is on. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    pauseAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                alert: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description It is off. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    listAlertResults: {
+        parameters: {
+            query?: {
+                /** @description Only those with a message that was not sent or may not have been. */
+                show?: "problems";
+            };
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                alert: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertResult"][];
+                };
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    addRecipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description One to five. */
+                    people: {
+                        /** @enum {unknown} */
+                        kind: "email" | "sms";
+                        name: string;
+                        /** @description An email address, or a phone number for SMS. */
+                        address: string;
+                    }[];
+                    /** @description Your password. */
+                    current: string;
+                    two_step?: components["schemas"]["Code"];
+                };
+            };
+        };
+        responses: {
+            /** @description Their ids, in the same order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ids: string[];
+                    };
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    removeRecipient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                recipient: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            503: components["responses"]["Refused"];
+        };
+    };
+    testRecipient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business: components["parameters"]["business"];
+                recipient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Of the alert, for the subject of an email. It can be empty. */
+                    name: string;
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            /** @description How it went. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tried"];
+                };
+            };
+            400: components["responses"]["Refused"];
+            401: components["responses"]["Refused"];
+            403: components["responses"]["Refused"];
+            404: components["responses"]["Refused"];
+            409: components["responses"]["Refused"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["SlowDown"];
             503: components["responses"]["Refused"];
         };
     };

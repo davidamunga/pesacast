@@ -81,6 +81,14 @@ const words: Record<Entry["action"], (e: Entry) => string> = {
   "webhook.started": (e) => `Started the webhook ${e.item}`,
   "webhook.paused": (e) => `Paused the webhook ${e.item}`,
   "webhook.sent_again": (e) => `Sent payments again to the webhook ${e.item}`,
+  "alert.added": (e) => `Added the alert ${e.item}`,
+  "alert.changed": (e) => `Changed the alert ${e.item}`,
+  "alert.removed": (e) => `Removed the alert ${e.item}`,
+  "alert.turned_on": (e) => `Turned on the alert ${e.item}`,
+  "alert.turned_off": (e) => `Turned off the alert ${e.item}`,
+  "recipient.added": () => "Added someone who can get alerts",
+  "recipient.tested": () => "Sent a test alert",
+  "recipient.removed": () => "Removed someone who got alerts",
 }
 
 const changes: Record<NonNullable<Entry["changes"]>[number], (e: Entry) => string> = {
@@ -101,6 +109,8 @@ const changes: Record<NonNullable<Entry["changes"]>[number], (e: Entry) => strin
   role_finance: () => "finance",
   role_viewer: () => "viewer",
   businesses: (e) => `sees ${e.detail}`,
+  by_email: () => "by email",
+  by_sms: () => "by SMS",
 }
 
 function what(e: Entry) {

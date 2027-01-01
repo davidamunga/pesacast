@@ -50,7 +50,7 @@ func TestManyMessagesAtOnceStayWithinTheLimit(t *testing.T) {
 		var all sync.WaitGroup
 		for range 20 {
 			all.Go(func() {
-				switch err := s.CountMessage(t.Context(), SMS, 5, noon); {
+				switch err := s.CountMessage(t.Context(), SMS, 1, 5, noon); {
 				case err == nil:
 					went.Add(1)
 				case !errors.Is(err, ErrLimit):
@@ -62,13 +62,13 @@ func TestManyMessagesAtOnceStayWithinTheLimit(t *testing.T) {
 		if went.Load() != 5 {
 			t.Fatal(went.Load())
 		}
-		must(t, s.UncountMessage(t.Context(), SMS, noon))
-		must(t, s.CountMessage(t.Context(), SMS, 5, noon))
-		if err := s.CountMessage(t.Context(), SMS, 5, noon); !errors.Is(err, ErrLimit) {
+		must(t, s.UncountMessage(t.Context(), SMS, 1, noon))
+		must(t, s.CountMessage(t.Context(), SMS, 1, 5, noon))
+		if err := s.CountMessage(t.Context(), SMS, 1, 5, noon); !errors.Is(err, ErrLimit) {
 			t.Fatal(err)
 		}
-		must(t, s.CountMessage(t.Context(), Email, 0, noon))
-		must(t, s.CountMessage(t.Context(), SMS, 5, noon.Add(24*time.Hour)))
+		must(t, s.CountMessage(t.Context(), Email, 1, 0, noon))
+		must(t, s.CountMessage(t.Context(), SMS, 1, 5, noon.Add(24*time.Hour)))
 		if p, err := s.Provider(t.Context(), SMS, noon.Add(24*time.Hour)); err != nil || p.Sent != 1 {
 			t.Fatal(p, err)
 		}

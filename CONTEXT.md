@@ -32,4 +32,6 @@ Shared vocabulary. Use these terms exactly in code, docs and commits.
 | **Webhook** | On the server: an address of someone else's software that is sent each payment. Unlike the *phone webhook*, which the phone sends by itself. |
 | **API key** | On the server: lets a script read a business's payments under `/v1`, limited to what the owner chose. |
 | **Delivery** | On the server: one payment going to one subscriber, with its attempts and result. |
+| **Alert** | On the server: what an owner wants to hear about. When a payment fits it, its recipients get an email or SMS. Not called a rule. See ADR-0050. |
+| **Recipient** | On the server: someone a business's alerts can send to, by email or SMS. |
 | **Changeset** | A pending version bump in `.changeset/`. |

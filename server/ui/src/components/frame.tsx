@@ -5,7 +5,7 @@ import { address } from "../api"
 import { useAccent } from "../color"
 import logo from "../logo.png"
 import { isOwner, seesFigures } from "../roles"
-import { Back, Check, Gear, Money, Phone, Plug, Warning } from "./icons"
+import { Back, Bell, Check, Gear, Money, Phone, Plug, Warning } from "./icons"
 import { Title } from "./page"
 import { Picker } from "./ui/picker"
 
@@ -76,10 +76,10 @@ function Menu({ business, owner }: { business: string; owner: boolean }) {
     activeOptions: exactly,
     "aria-current": part === name ? ("page" as const) : undefined,
     className:
-      "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] px-1 text-sm font-medium max-[359px]:text-xs sm:px-2 text-muted hover:text-ink aria-[current]:bg-tab aria-[current]:text-ink aria-[current]:shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.06)] aria-[current]:[&>span]:text-accent",
+      "flex min-h-11 flex-auto items-center justify-center gap-2 rounded-[10px] px-0.5 text-[13px] font-medium max-[359px]:text-[11px] sm:flex-1 sm:px-2 sm:text-sm text-muted hover:text-ink aria-[current]:bg-tab aria-[current]:text-ink aria-[current]:shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.06)] aria-[current]:[&>span]:text-accent",
   })
   return (
-    <nav aria-label="Menu" className="flex gap-1 rounded-[14px] bg-track p-1">
+    <nav aria-label="Menu" className="flex gap-0.5 rounded-[14px] bg-track p-1 sm:gap-1">
       <Link to="/b/$business" params={{ business }} {...tab("payments")}>
         <span className="hidden sm:block"><Money /></span>
         Payments
@@ -88,6 +88,12 @@ function Menu({ business, owner }: { business: string; owner: boolean }) {
         <span className="hidden sm:block"><Phone /></span>
         Numbers
       </Link>
+      {owner && (
+        <Link to="/b/$business/alerts" params={{ business }} {...tab("alerts")}>
+          <span className="hidden sm:block"><Bell /></span>
+          Alerts
+        </Link>
+      )}
       {owner && (
         <Link to="/b/$business/integrations" params={{ business }} {...tab("integrations")}>
           <span className="hidden sm:block"><Plug /></span>
