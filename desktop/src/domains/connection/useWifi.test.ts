@@ -111,7 +111,7 @@ describe("useWifi (encrypted v2 protocol)", () => {
       act(() => last().serverDrops());
 
       expect(result.current.wifiStatus).toBe("error");
-      expect(result.current.wifiError).toMatch(/authentication failed/i);
+      expect(result.current.wifiError).toMatch(/wrong pairing token/i);
       act(() => vi.advanceTimersByTime(120_000));
       expect(FakeWebSocket.instances).toHaveLength(1);
     });
@@ -128,7 +128,7 @@ describe("useWifi (encrypted v2 protocol)", () => {
       await last().serverSendsRecord('{"status":"ok"}');
 
       expect(result.current.wifiStatus).toBe("error");
-      expect(result.current.wifiError).toMatch(/authentication failed/i);
+      expect(result.current.wifiError).toMatch(/wrong pairing token/i);
       expect(invoke).not.toHaveBeenCalled();
     });
 
@@ -155,7 +155,7 @@ describe("useWifi (encrypted v2 protocol)", () => {
       });
       act(() => vi.advanceTimersByTime(6_001));
       expect(result.current.wifiStatus).toBe("error");
-      expect(result.current.wifiError).toMatch(/timed out/i);
+      expect(result.current.wifiError).toMatch(/didn’t answer/i);
     });
 
     it("does not auto-retry a connection that never worked", async () => {
@@ -313,7 +313,7 @@ describe("useWifi (encrypted v2 protocol)", () => {
       await act(async () => {
         await result.current.scanForDevices();
       });
-      expect(result.current.scanError).toMatch(/no phones found/i);
+      expect(result.current.scanError).toMatch(/no phone found/i);
     });
 
     it("surfaces backend errors", async () => {

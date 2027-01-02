@@ -9,7 +9,6 @@ import {
   PopoverTrigger,
   PopoverPopup,
   PopoverTitle,
-  PopoverDescription,
 } from "@/components/ui/popover";
 import { MpesaTransaction } from "./types";
 import { buildWebhookBody, buildWebhookHeaders, getDeviceId, isTestTransaction } from "./webhook-payload";
@@ -104,26 +103,25 @@ export function WebhookPush({
         render={
           <Button variant="outline" size="sm" className="gap-1.5">
             <Globe className="size-3.5" />
-            Push to API
+            <span>
+              Send<span className="max-sm:sr-only"> to your software</span>
+            </span>
           </Button>
         }
       />
       <PopoverPopup side="bottom" align="end" className="w-72">
         <div className="flex flex-col gap-3">
           <div>
-            <PopoverTitle>Push to API</PopoverTitle>
-            <PopoverDescription className="mt-0.5">
-              POST transactions as JSON to an external endpoint
-            </PopoverDescription>
+            <PopoverTitle>Send to your software</PopoverTitle>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="api-url" className="text-xs">
-              Endpoint URL
+              Address
             </Label>
             <Input
               id="api-url"
-              placeholder="https://your-api.example.com/transactions"
+              placeholder="https://shop.example.com/payments"
               value={url}
               onChange={(e) => setUrl((e.target as HTMLInputElement).value)}
               className="text-xs"
@@ -132,7 +130,7 @@ export function WebhookPush({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="api-token" className="text-xs">
-              Bearer token
+              Access token
               <span className="ml-1 font-normal text-muted-foreground">
                 (optional)
               </span>
@@ -159,13 +157,13 @@ export function WebhookPush({
               htmlFor="auto-push"
               className="cursor-pointer text-xs font-medium leading-none"
             >
-              Auto-push on new transaction
+              Send new payments automatically
             </label>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-foreground">
-              Push scope
+              Which payments
             </span>
             <div className="flex flex-col gap-1">
               <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent/50">
@@ -178,7 +176,7 @@ export function WebhookPush({
                   className="accent-primary"
                 />
                 <span>
-                  {isFiltered ? "Filtered" : "All"} transactions
+                  {isFiltered ? "These results" : "All payments"}
                   <span className="ml-1.5 text-xs text-muted-foreground">
                     ({filteredTransactions.length})
                   </span>
@@ -195,7 +193,7 @@ export function WebhookPush({
                     className="accent-primary"
                   />
                   <span>
-                    All transactions
+                    All payments
                     <span className="ml-1.5 text-xs text-muted-foreground">
                       ({transactions.length})
                     </span>
@@ -216,7 +214,7 @@ export function WebhookPush({
             <div className="flex items-center gap-2 rounded-md border border-success/30 bg-success/8 px-3 py-2">
               <CheckCircle2 className="size-3.5 shrink-0 text-success-foreground" />
               <span className="text-xs text-success-foreground">
-                Sent — {responseInfo}
+                Sent ({responseInfo})
               </span>
             </div>
           )}
@@ -239,7 +237,7 @@ export function WebhookPush({
             ) : (
               <>
                 <Send className="size-3.5" />
-                Push {targetTransactions.length} transaction
+                Send {targetTransactions.length} payment
                 {targetTransactions.length !== 1 ? "s" : ""}
               </>
             )}

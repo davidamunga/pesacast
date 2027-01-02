@@ -6,7 +6,6 @@ import {
   PopoverTrigger,
   PopoverPopup,
   PopoverTitle,
-  PopoverDescription,
   PopoverClose,
 } from "@/components/ui/popover";
 import { MpesaTransaction } from "./types";
@@ -89,14 +88,11 @@ export function ExportTransactions({
         <div className="flex flex-col gap-3">
           <div>
             <PopoverTitle>Export to Excel</PopoverTitle>
-            <PopoverDescription className="mt-0.5">
-              Download transactions as an .xlsx file
-            </PopoverDescription>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-foreground">
-              Export scope
+              Which payments
             </span>
             <div className="flex flex-col gap-1">
               <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent/50">
@@ -109,7 +105,7 @@ export function ExportTransactions({
                   className="accent-primary"
                 />
                 <span>
-                  {isFiltered ? "Filtered" : "All"} transactions
+                  {isFiltered ? "These results" : "All payments"}
                   <span className="ml-1.5 text-xs text-muted-foreground">
                     ({filteredTransactions.length})
                   </span>
@@ -126,7 +122,7 @@ export function ExportTransactions({
                     className="accent-primary"
                   />
                   <span>
-                    All transactions
+                    All payments
                     <span className="ml-1.5 text-xs text-muted-foreground">
                       ({transactions.length})
                     </span>
@@ -154,7 +150,7 @@ export function ExportTransactions({
                   ) : (
                     <>
                       <FileSpreadsheet className="size-3.5" />
-                      Download .xlsx
+                      Download
                     </>
                   )}
                 </Button>

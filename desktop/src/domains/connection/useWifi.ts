@@ -82,7 +82,7 @@ export function useWifi() {
       if (phase !== "authenticated") {
         ws.close();
         setWifiStatus("error");
-        setWifiError("Connection timed out. Is PesaCast running on Android with WiFi enabled?");
+        setWifiError("The phone didn’t answer. Open PesaCast on it and check that Wi-Fi is on.");
       }
     }, AUTH_TIMEOUT_MS);
 
@@ -93,7 +93,7 @@ export function useWifi() {
           hello = h;
           ws.send(helloMessage(h));
         },
-        () => failAuth("Encryption is not available in this webview."),
+        () => failAuth("This computer can’t make an encrypted connection. Update its system, then try again."),
       );
     };
 
@@ -102,7 +102,7 @@ export function useWifi() {
         if (phase === "hello") {
           const serverHello = typeof data === "string" ? parseServerHello(data) : null;
           if (!serverHello || !hello) {
-            failAuth("The phone sent an unexpected reply. Update PesaCast on both devices.");
+            failAuth("Update PesaCast on the phone and the computer.");
             return;
           }
           const keys = await deriveKeys(
@@ -115,19 +115,19 @@ export function useWifi() {
         }
 
         if (typeof data === "string" || !channel) {
-          failAuth("The phone sent an unexpected reply. Update PesaCast on both devices.");
+          failAuth("Update PesaCast on the phone and the computer.");
           return;
         }
         const plain = await channel.open(new Uint8Array(data));
         if (plain === null) {
           // Authentication failure on the first reply means the keys differ: wrong token.
-          if (phase === "ready") failAuth("Authentication failed. Check your pairing token.");
+          if (phase === "ready") failAuth("Wrong pairing token. Copy it again from the phone.");
           else ws.close(); // corrupted/reordered record mid-session: reconnect with fresh keys
           return;
         }
         if (phase === "ready") {
           if ((JSON.parse(plain) as { status?: string }).status === "ok") markConnected();
-          else failAuth("Authentication failed. Check your pairing token.");
+          else failAuth("Wrong pairing token. Copy it again from the phone.");
           return;
         }
         await invoke("process_wifi_transaction", { txnJson: plain });
@@ -144,7 +144,7 @@ export function useWifi() {
     ws.onerror = () => {
       if (authTimeoutRef.current) clearTimeout(authTimeoutRef.current);
       setWifiStatus("error");
-      setWifiError("Could not reach Android. Check the IP address and that WiFi transport is enabled.");
+      setWifiError("Can’t reach the phone. Check the IP address, and that computers may connect over Wi-Fi.");
     };
 
     ws.onclose = () => {
@@ -157,7 +157,7 @@ export function useWifi() {
         // encrypted protocol (an older PesaCast version), or refused us.
         setWifiStatus("error");
         setWifiError(
-          "The phone didn't accept the encrypted connection. Update PesaCast on the phone to the latest version.",
+          "Update PesaCast on the phone.",
         );
         return;
       }
@@ -166,7 +166,7 @@ export function useWifi() {
         // We sent our proof and the phone hung up: it could not verify the token (for example it
         // was regenerated while we were connected), so retrying with the same token cannot work.
         setWifiStatus("error");
-        setWifiError("Authentication failed. Check your pairing token.");
+        setWifiError("Wrong pairing token. Copy it again from the phone.");
         return;
       }
 
@@ -218,7 +218,7 @@ export function useWifi() {
       const found = await invoke<DiscoveredDevice[]>("discover_wifi_devices");
       setDevices(found);
       if (found.length === 0) {
-        setScanError("No phones found. Is WiFi enabled in PesaCast on the same network?");
+        setScanError("No phone found. Check that both are on the same Wi-Fi.");
       }
     } catch (e) {
       setScanError(String(e));

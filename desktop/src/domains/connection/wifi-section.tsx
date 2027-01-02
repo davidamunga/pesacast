@@ -59,10 +59,10 @@ export function WifiSection({
           ) : (
             <WifiOff className="size-4 opacity-40" />
           )}
-          WiFi
+          Wi-Fi
         </CardTitle>
         <CardDescription>
-          Local network — no Bluetooth needed.
+          The phone and computer must be on the same Wi-Fi.
         </CardDescription>
         <CardAction>
           <StatusBadge status={wifiStatus} label={wifiStatus} />
@@ -96,7 +96,7 @@ export function WifiSection({
             {/* Step 1 — IP + Port */}
             <div className="flex flex-col gap-2">
               <p className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
-                1 · Android IP Address
+                1 · Your phone
               </p>
               <div className="flex gap-2">
                 <input
@@ -122,7 +122,7 @@ export function WifiSection({
                   onClick={scanForDevices}
                   disabled={isScanning || isConnecting}
                 >
-                  {isScanning ? "Scanning…" : "Find my phone"}
+                  {isScanning ? "Looking…" : "Find my phone"}
                 </Button>
                 {devices.map((d) => (
                   <Button
@@ -144,20 +144,20 @@ export function WifiSection({
                 <p className="text-[11px] text-muted-foreground">{scanError}</p>
               )}
               <p className="text-[11px] text-muted-foreground">
-                Or enter it manually: Android Settings → WiFi → tap your network.
+                Not found? Type the IP address shown in PesaCast on the phone.
               </p>
             </div>
 
             {/* Step 2 — Token */}
             <div className="flex flex-col gap-2">
               <p className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
-                2 · Pairing Token
+                2 · Pairing token
               </p>
               <div className="flex gap-1.5">
                 <input
                   type={showToken ? "text" : "password"}
                   className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-3 font-mono text-xs placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
-                  placeholder="Paste from PesaCast on Android"
+                  placeholder="Paste the token"
                   value={wifiToken}
                   onChange={(e) => setWifiToken(e.target.value)}
                   disabled={isConnecting}
@@ -176,7 +176,7 @@ export function WifiSection({
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                In the Android app, open Destinations → A computer, and copy the pairing token.
+                On the phone: Destinations, then A computer.
               </p>
             </div>
 

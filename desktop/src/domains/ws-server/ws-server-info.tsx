@@ -137,7 +137,7 @@ export function WsServerInfo() {
     <Popover>
       <PopoverTrigger
         render={
-          <Button variant="ghost" size="icon-sm" aria-label="WebSocket server">
+          <Button variant="ghost" size="icon-sm" aria-label="Live feed for developers">
             <Plug className="size-4" />
           </Button>
         }
@@ -159,9 +159,9 @@ export function WsServerInfo() {
                 )}
               </span>
               <div>
-                <p className="text-sm font-semibold leading-none">WebSocket Server</p>
+                <p className="text-sm font-semibold leading-none">Live feed for developers</p>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  {enabled ? "Broadcasting live transactions" : "Server is off — enable to start"}
+                  {enabled ? "On" : "Off"}
                 </p>
               </div>
             </div>
@@ -213,7 +213,7 @@ export function WsServerInfo() {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Quick connect
+                  Example
                 </p>
                 <div className="flex rounded-md border border-border overflow-hidden">
                   {LANGS.map(({ id, label }) => (
@@ -279,11 +279,11 @@ export function WsServerInfo() {
                 {saving ? "Applying…" : saveStatus === "ok" ? "Applied" : "Apply"}
               </Button>
               {saveStatus === "err" && (
-                <span className="text-[11px] text-destructive">Port in use?</span>
+                <span className="text-[11px] text-destructive">Another app may use this port</span>
               )}
             </div>
             {!portValid && draftPort !== "" && (
-              <p className="text-[11px] text-destructive">Enter a port between 1024 – 65535</p>
+              <p className="text-[11px] text-destructive">Enter a port from 1024 to 65535</p>
             )}
           </div>
 
