@@ -2,7 +2,7 @@
 title: Use an AI assistant
 search: Build an M-PESA integration with AI
 description: Prompts for Claude, ChatGPT and other AI assistants that point to the PesaCast guides, and how to check the assistant's work.
-intro: Copy a prompt into Claude, ChatGPT or the assistant you already use. It points to the PesaCast guides, so the assistant doesn't have to guess.
+intro: Copy a prompt into Claude, ChatGPT or another assistant. It points to these guides.
 ---
 
 ## 1. What do you need help with?

@@ -2,16 +2,16 @@
 title: Straight from the phone
 search: Post M-PESA payments from an Android phone
 description: Let the PesaCast phone app post each M-PESA payment to your own https address, signed, without a PesaCast server.
-intro: The phone app can post each payment to an address of yours, with no PesaCast server in between.
+intro: The phone posts each payment to your own address, with no PesaCast server.
 ---
 
-> **A message isn't proof of payment.** It can be faked, late or missing. Let a person check your M-PESA balance or statement before you release goods or credit an account. To do that automatically, [take payments with Daraja](/docs/daraja) instead.
+> **A message isn't proof of payment.** It can be faked, late or missing. Check your balance before you release goods. To do that automatically, [take payments with Daraja](/docs/daraja) instead.
 >
-> **Not every message is read.** Payments to a phone number and to a till are. Payments to a paybill don't arrive. A customer's payment that was reversed still says `received`.
+> Payments to a paybill don't arrive, and a reversed payment still says `received`.
 
 ## Or use a server
 
-This is the shortest way for one phone. A [PesaCast server](/docs/server) also keeps the payments, takes several phones, and has an [API](/docs/api) to find what you missed. The request is nearly the same, so you can change later.
+This is the shortest way for one phone. A [PesaCast server](/docs/server) takes several phones, and has an [API](/docs/api) to find what you missed. You can change later: the request is nearly the same.
 
 ## Turn it on
 
@@ -20,7 +20,7 @@ This is the shortest way for one phone. A [PesaCast server](/docs/server) also k
 3. Enter a **signing secret**, a long random text that your software knows too. You can also set an **access token**, which is sent as `Authorization: Bearer ...`.
 4. Press **Save and send test**. Sending is on once your address accepts the test.
 
-You can add up to 5 addresses, for example your till system and a PesaCast server. Each gets every payment, and one that is down doesn't hold up the others.
+You can add up to 5 addresses. Each gets every payment, and one that is down doesn't hold up the others.
 
 With a [setup link](/docs/setup-link), nobody types any of this: they tap a link in your software. For one phone, you can also send these [from a computer](https://github.com/davidamunga/pesacast/blob/main/docs/phone-setup.md).
 
@@ -74,8 +74,6 @@ The [code examples](/docs/webhook#receive-it) for the server's webhook work here
 
 So never answer `400` for a problem on your side. Answer `500`. The phone keeps up to 1,000 payments for 90 days, so look at the `time` of a payment: it can arrive late.
 
-Older versions of the app also give up after a redirect or a `404`, and keep 500 payments for 7 days. Update the app on your phones.
-
 ## Try it
 
 A small test server checks the token and the signature, and prints what the phone sends. It needs [the code](https://github.com/davidamunga/pesacast) and Node:
@@ -92,3 +90,7 @@ cloudflared tunnel --url http://localhost:3919
 ```
 
 On the phone, enter the tunnel's address with `/hook` at the end, and the same token and secret. While it runs, anyone who has the address can reach it, so use test data and stop it afterwards.
+
+## Older versions of the app
+
+They also give up after a redirect or a `404`, and keep only 500 payments for 7 days. Update the app on your phones.

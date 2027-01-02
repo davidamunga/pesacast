@@ -356,7 +356,7 @@ while True:
 
 Run it every few minutes in place of a webhook, or once a day next to one. There can be gaps in `seq`: payments that the key may not see.
 
-**`409` with `after_too_high`** means that the server was put back to an older backup. Start again from `0`: your unique key skips what you already have.
+**`409` with `after_too_high`** means that an older backup was restored. Start again from `0`: your unique key skips what you already have.
 
 A payment can arrive late, with an old `time` and a new `seq`, because a phone was off. So use `after`, not `from`, to find what is new.
 

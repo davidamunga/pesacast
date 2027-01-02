@@ -2,12 +2,12 @@
 title: Get payments by webhook
 search: M-PESA webhook for your own software
 description: Get each M-PESA payment as a signed request from your PesaCast server. How to check it in Node, Python and PHP, and what your answer does.
-intro: Your PesaCast server sends each payment to your software as it arrives. It is signed, so you know it came from your server.
+intro: Your PesaCast server sends each payment to your software as it arrives, signed.
 ---
 
-> **A message isn't proof of payment.** It can be faked, late or missing. Let a person check your M-PESA balance or statement before you release goods or credit an account. To do that automatically, [take payments with Daraja](/docs/daraja) instead.
+> **A message isn't proof of payment.** It can be faked, late or missing. Check your balance before you release goods. To do that automatically, [take payments with Daraja](/docs/daraja) instead.
 >
-> **Not every message is read.** Payments to a phone number and to a till are. Payments to a paybill don't arrive. A customer's payment that was reversed still says `received`.
+> Payments to a paybill don't arrive, and a reversed payment still says `received`.
 
 ## What you need
 
@@ -225,6 +225,6 @@ Do slow work, like sending an email, after that. Save that it still has to be do
 | `401` `403` | Pauses the webhook at once. |
 | Any other `4xx` | Marks this payment as refused and sends the next one. You can send it again yourself. |
 
-A paused webhook keeps its payments until someone presses start. Nobody is emailed. The pause shows on **Payments** and on the webhook's page, so look there now and then.
+A paused webhook keeps its payments until someone starts it again. Nobody is emailed, so look at **Payments** now and then. The pause shows there.
 
 A payment that is waiting is dropped if you change the webhook so that it no longer gets it. The [API](/docs/api) still has it.

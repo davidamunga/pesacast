@@ -2,7 +2,7 @@
 title: Server
 search: Self-hosted server for M-PESA payments
 description: Set up your own PesaCast server with Docker in three steps. It gets M-PESA payments from all your phones and shows them in a browser.
-intro: Your own server gets the payments from all your phones and shows them in a browser. Someone who knows Linux sets it up in three steps.
+intro: See the payments from all your phones in a browser. Someone who knows Linux can set it up in three steps.
 ---
 
 You need a **domain name**, and a **Linux server** that you rent or own, with [Docker](https://docs.docker.com/engine/install/) on it. Without a server, use the [desktop app](/docs/desktop).
@@ -31,9 +31,9 @@ This runs PesaCast, and gets the certificate for `https`.
 
 The last command shows a link. Open it and make your account. Then press **Add number**, and follow the page to [connect your phone](/docs/phone).
 
-Send yourself a small payment. It shows on **Payments**. Payments to a till show too. Payments to a paybill don't yet.
+Send yourself a small payment. It shows on **Payments**. Tills work too, but not paybills yet.
 
-**That's it.** Next, [copy the backups](/docs/server-care#back-it-up) to another computer.
+**That's it.** Next, [copy the backups](/docs/server-care#back-it-up) to another computer, and [invite your staff](/docs/server-staff).
 
 **It didn't work?** [Find what you see](/docs/troubleshooting#the-server).
 

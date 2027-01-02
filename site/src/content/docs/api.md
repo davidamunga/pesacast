@@ -26,11 +26,11 @@ curl -H "Authorization: Bearer $KEY" \
 
 An empty list means that no message has arrived yet, not that the customer didn't pay. If there is a payment, also check the amount, and that you haven't used this code before.
 
-> **A message isn't proof of payment.** It can be faked. Let a person check before anything is released, or [take payments with Daraja](/docs/daraja) instead.
+> **A message isn't proof of payment.** It can be faked, late or missing. Check your balance before you release goods. To do that automatically, [take payments with Daraja](/docs/daraja) instead.
 
 ## Catch up on what you missed
 
-A webhook tells you about a payment within seconds. Ask the API once a day as well, to be sure that nothing is missing.
+Ask the API once a day, to be sure that your webhook missed nothing.
 
 Each payment has a `seq` that is higher than the last one. Remember the `next` you got, and ask for what came after it. Start with `0`:
 
@@ -59,7 +59,7 @@ while True:
 
 - Use `after`, not `from`, to find what is new. A payment can arrive late, with an old `time` and a new `seq`, because a phone was off.
 - There can be gaps in `seq`: payments that the key may not see.
-- `409` with `after_too_high` means that the server was put back to an older backup. Start again from `0`. Your unique key skips what you already have.
+- `409` with `after_too_high` means that an older backup was restored. Start again from `0`. Your unique key skips what you already have.
 
 ## Never count one twice
 
