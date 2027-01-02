@@ -28,7 +28,7 @@ test("sets up email, and invites someone with it", async ({ page, server, inbox 
   await field(page, "Send from").fill("pay@example.co.ke")
   await field(page, "Your PesaCast password").fill(owner.password)
   await press(page, "Send a test and save")
-  await expect(page.getByText("The test failed, so nothing was saved.")).toBeVisible()
+  await expect(page.getByText("The test failed.")).toBeVisible()
   await wrong(page, "Your provider refused the username or password (code 535)")
   await expect(field(page, "Password")).toBeFocused()
   await look(page, "email-failed")

@@ -324,7 +324,7 @@ test("says which phone is offline, and what to do", async ({ page, server }) => 
   await enter(page, server.url)
   const card = page.getByRole("region", { name: "Moi Avenue’s phone" })
   await expect(card).toContainText("Moi Avenue’s phone is offline")
-  await expect(card).toContainText(/Its payments since .* may be missing here/)
+  await expect(card).toContainText(/Payments since .* may be missing/)
   await expect(page.getByRole("region", { name: "Latest payment" })).toContainText("Moi Avenue only until")
   await look(page, "payments-offline")
 

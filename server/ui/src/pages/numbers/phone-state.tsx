@@ -50,8 +50,8 @@ export function PhoneFacts({ phone: p }: { phone: PhoneState }) {
       </Panel>
       <p className="px-1 text-[13px] text-muted">
         {p.offline
-          ? "When the phone is back, it sends the payments it saw. Messages that arrive while it is off come once it has signal again."
-          : "The phone makes contact every 15 minutes, also when no payment arrives."}
+          ? "Missed payments arrive when the phone is back."
+          : "The phone makes contact every 15 minutes."}
       </p>
     </Part>
   )

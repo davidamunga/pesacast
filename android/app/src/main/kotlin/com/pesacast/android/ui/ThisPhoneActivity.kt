@@ -133,7 +133,7 @@ class ThisPhoneActivity : AppCompatActivity() {
     }
 
     private fun checks(s: HomeSnapshot, smsLastWorking: String?): List<Check> = buildList {
-        if (s.inputs.smsGranted) add(Check(Tone.Ok, R.string.check_sms_ok, getString(R.string.check_sms_ok_detail)))
+        if (s.inputs.smsGranted) add(Check(Tone.Ok, R.string.check_sms_ok, detail = ""))
         else add(
             Check(
                 Tone.Problem, R.string.check_sms_off,

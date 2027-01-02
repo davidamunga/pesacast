@@ -160,15 +160,15 @@ PesaCast supports two transports, which can run at the same time. Transactions t
 
 ### Bluetooth LE
 
-1. Enable Bluetooth on both devices.
-2. Open the desktop app — it will begin scanning automatically.
-3. Open the Android app and start the mirror service. The devices will pair and connect.
+1. Turn on Bluetooth on both.
+2. In the Android app, open **Destinations**, then **A computer**, and tap **Use Bluetooth**.
+3. In the desktop app, open **Connect**, press **Find my phone** under Bluetooth, then **Connect** next to your phone.
 
 ### WiFi
 
 1. Put both devices on the same network.
-2. In the Android app, open **Destinations**, then **A computer**, and turn on **Let computers connect over WiFi**. It shows the pairing token, and the phone's IP and port.
-3. In the desktop app, open **Connect → WiFi** and press **Find my phone** (or enter the IP by hand), paste the token, and press **Connect**.
+2. In the Android app, open **Destinations**, then **A computer**, and turn on **Let computers connect over Wi-Fi**. It shows the pairing token, and the phone's IP and port.
+3. In the desktop app, open **Connect**, press **Find my phone** under Wi-Fi and choose yours (or enter the IP by hand), paste the token, and press **Connect**.
 
 The connection is a token-authenticated WebSocket (default port `7877`) and is only accepted from private-network addresses. Traffic is end-to-end encrypted with a key exchange authenticated by the pairing token (see [ADR-0011](docs/adr/0011-encrypt-wifi-transport.md)); the token itself is never sent. Older versions of the app (before 0.8) used an unencrypted protocol that is no longer supported, so update the phone and desktop apps together. To revoke access, press **Get a new token** on the same screen of the Android app.
 

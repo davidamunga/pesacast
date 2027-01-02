@@ -78,7 +78,7 @@ function Messages() {
           </Line>
         </li>
       </Lines>
-      <p className="px-1 text-[13px] text-muted">Used only for what you turn on. Your provider bills you, not PesaCast.</p>
+      <p className="px-1 text-[13px] text-muted">Your provider bills you, not PesaCast.</p>
     </Part>
   )
 }
@@ -155,7 +155,7 @@ function Backups({ all: { backups, backup_problem } }: { all: All }) {
   const [made, setMade] = useState(false)
   return (
     <Part title="Backups">
-      <Text>Made every night at 3 AM and kept for 7 days on this server. If the server breaks they go with it, so keep a copy on another computer.</Text>
+      <Text>Made every night and kept for 7 days. Copy them to another computer in case this server breaks.</Text>
       {backup_problem && (
         <Warn>
           The last backup failed. {backup_problem === "no_space" ? "The server does not have enough free space." : "Look at the server’s log to see why."}
@@ -215,14 +215,13 @@ function Key() {
       <Panel>
         <div className="grid gap-3 p-5">
           <p>
-            Phones work with a restored backup only if you also have the server’s key file, <code className="font-mono text-[13px]">secret.key</code>. Copy it once, and keep it apart from the backups. It is not inside them.
+            Copy <code className="font-mono text-[13px]">secret.key</code> once and keep it apart from the backups. Without it, you must connect every phone again after a restore.
           </p>
           <Command>docker compose cp server:/data/secret.key .</Command>
-          <p className="text-[13px] text-muted">If you lose it you keep your payments, but every phone has to be connected again.</p>
         </div>
       </Panel>
       <Text>
-        A backup is put back on the server itself.{" "}
+        You restore a backup on the server itself.{" "}
         <a href={guide} target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">
           How to restore a backup
         </a>
@@ -384,7 +383,7 @@ export function ChangeAddress() {
   if (!now.data) return now.error ? <Trouble error={now.error} again={() => void now.refetch()} /> : null
   return (
     <Change title={now.data.address ? "Change the address" : "Add the address"} text="Where phones reach this server from the internet.">
-      {now.data.address && <Warn>Connected phones keep using the old address. Keep it working until you have connected each phone again, or payments can be lost.</Warn>}
+      {now.data.address && <Warn>Keep the old address working until every phone is connected again, or payments can be lost.</Warn>}
       {now.data.passkeys > 0 && <Warn>Passkeys work only at the old address. {now.data.passkeys === 1 ? "1 person has" : `${now.data.passkeys} people have`} to add a new one, and sign in with a password until then.</Warn>}
       <Panel>
         <div className="p-5">

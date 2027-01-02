@@ -2,33 +2,29 @@
 title: What PesaCast is
 search: How PesaCast reads M-PESA messages
 description: PesaCast reads M-PESA payment messages on an Android phone and passes each payment on to a computer, a browser or your own software.
-intro: An Android app that reads the M-PESA messages on a phone, and passes each payment on to where you need it.
+intro: An Android app that sends each M-PESA payment to your computer, browser or software.
 ---
 
 ## What it does
 
-Safaricom sends a message to your phone for every payment. PesaCast runs on that phone. It picks up messages from MPESA, ignores all others, and takes out the amount, the name, the M-PESA code and the time. Then it sends the payment to one or more of these:
+PesaCast runs on the phone that gets your M-PESA messages. It reads the ones from MPESA and ignores all others. It takes out the amount, name, M-PESA code and time, and sends them where you choose.
 
-- **The desktop app**, on a Mac or Windows computer at the counter.
-- **A PesaCast server**, which you run yourself. You see the payments of all your phones in a browser.
-- **Your own software**, which gets each payment as a web request.
+[Choose your setup](/docs/choose): a desktop app, your own server, or your own software.
 
-Not sure which you need? [Choose your setup](/docs/choose).
-
-> **A message isn't proof of payment.** It can be faked, late or missing. For large amounts, check your M-PESA balance before you hand over the goods. Software shouldn't release anything by itself. [PesaCast or Daraja?](/docs/daraja)
+> **A message isn't proof of payment.** It can be faked, late or missing. Check your balance before you release goods. [PesaCast or Daraja?](/docs/daraja)
 
 ## What it can't do
 
-- **Paybills.** It can't read those messages yet. It works with payments sent to a phone number or a till.
-- **Reversed payments.** If M-PESA takes back what a customer paid, it still shows as received.
-- **Other wallets and banks.** It only understands M-PESA in Kenya.
+- **Paybills.** It can't read those messages yet. Phone numbers and tills work.
+- **Reversed payments.** They still show as received.
+- **Other wallets and banks.** Only M-PESA in Kenya works.
 - **iPhones.** They don't let apps read messages.
 - **Move money.** It can't send money or messages, and it never asks for your PIN.
 
 ## Why it isn't on Google Play
 
-Google Play lets only a few kinds of apps read messages, and passing payments on is not clearly one of them. So you install PesaCast from a file. Android may warn you about that. Each release has a checksum, so that you can [check the file](/docs/phone#install-it-from-a-computer) first.
+Google Play lets only a few kinds of apps read messages. So you install PesaCast from a file, and Android may warn you about that. You can [check the file](/docs/phone-usb) first.
 
 ## What it costs
 
-Nothing. It is free software, and [the code is public](https://github.com/davidamunga/pesacast). If you run a server, you pay for its domain name, and for a rented server if you use one.
+Nothing. It is free, and [the code is public](https://github.com/davidamunga/pesacast). If you run a server, you pay for its domain name and any rented server.

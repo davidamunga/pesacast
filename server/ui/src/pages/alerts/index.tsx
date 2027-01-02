@@ -238,16 +238,16 @@ export function SetUpFirst() {
       <Panel label="Connect email or SMS">
         <div className="px-4.5 pt-5.5 pb-4.5">
           <h2 className="text-lg leading-snug font-semibold tracking-[-0.01em]">First, connect email or SMS</h2>
-          <p className="mt-1 text-muted">Messages go out through an account of yours. One is enough to start.</p>
+          <p className="mt-1 text-muted">You use your own email or SMS account.</p>
         </div>
         <ul className="divide-y divide-line border-t border-line">
           <li>
-            <Line icon={<Mail />} wide title="Email" text="Start here if you already have a mail account for your business. Have its password ready.">
+            <Line icon={<Mail />} wide title="Email" text="Use your business mail account.">
               <ButtonLink size="small" look="main"><Link to="/settings/email">Set up<span className="sr-only"> email</span></Link></ButtonLink>
             </Line>
           </li>
           <li>
-            <Line icon={<Message />} wide title="SMS" text="You need an account with an SMS company. It charges for each message.">
+            <Line icon={<Message />} wide title="SMS" text="You need an SMS provider. It charges per message.">
               <ButtonLink size="small"><Link to="/settings/sms">Set up<span className="sr-only"> SMS</span></Link></ButtonLink>
             </Line>
           </li>

@@ -82,9 +82,9 @@ export const kind = (p: Payment, both = false) => {
 
 /** Why money that only moved is in no total. */
 export function notCounted(p: Payment) {
-  if (p.direction.startsWith("settlement_")) return "Not counted as received. Customers had already paid this money."
-  if (p.direction === "deposited") return "Not counted as received. It is cash that was put into this account."
-  if (p.direction === "reversed") return "Not counted as received. It is your own payment that came back."
+  if (p.direction.startsWith("settlement_")) return "Not counted: customers already paid this."
+  if (p.direction === "deposited") return "Not counted: cash put into this account."
+  if (p.direction === "reversed") return "Not counted: your own payment that came back."
   if (p.direction === "withdrawn" && p.account === "till") return "This money left the till. If it went to your M-PESA, it also shows there as received."
 }
 

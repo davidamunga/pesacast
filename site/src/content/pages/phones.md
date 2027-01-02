@@ -2,7 +2,7 @@
 title: Phones
 search: Android phones tested for M-PESA alerts
 description: Which Android phones have been tested with PesaCast, which makers stop background apps, and what a phone needs.
-intro: Any Android 8 or newer phone that gets M-PESA messages should work. Whether it keeps working with the screen off is a different question.
+intro: Any phone with Android 8 or newer should work. Some stop apps when the screen is off.
 ---
 
 ## What has been tested
@@ -11,11 +11,11 @@ intro: Any Android 8 or newer phone that gets M-PESA messages should work. Wheth
 |---|---|---|
 | Nokia G21 | 12 | Set up, connected and tested by the maker of PesaCast. |
 
-That is the whole list. It only has what someone has really tried. Set up another phone? [Tell us how it went](https://github.com/davidamunga/pesacast/issues/new?template=phone_report.yml), good or bad.
+Only phones that someone has tried. Set up another phone? [Tell us how it went](https://github.com/davidamunga/pesacast/issues/new?template=phone_report.yml), good or bad.
 
 ## Phones that stop background apps
 
-These makers are known for closing apps to save battery. PesaCast hasn't been tested on them yet. Its setup steps show which menus to look for on yours.
+These makers are known for closing apps to save battery. PesaCast hasn't been tested on them yet, but its setup steps show which menus to look for.
 
 - Tecno, Infinix and itel
 - Xiaomi, Redmi and Poco
@@ -24,7 +24,7 @@ These makers are known for closing apps to save battery. PesaCast hasn't been te
 - Samsung
 - Huawei and Honor
 
-On all of them: allow background activity, allow auto-start, take PesaCast out of battery saving, and lock it in the list of recent apps if the phone can do that.
+On all of them, allow background activity and auto-start, and turn off battery saving for PesaCast. If the phone can, lock it in the list of recent apps.
 
 ## What a phone needs
 

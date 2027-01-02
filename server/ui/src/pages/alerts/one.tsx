@@ -62,8 +62,8 @@ function Details({ alert: a, all, at }: { alert: Alert; all: All; at: At }) {
   const off = nobody
     ? "Nobody is left to send to. Edit it and choose someone."
     : a.paused === "restored"
-      ? "A backup was put back. Turn it on only if no other server sends the same alerts."
-      : "Payments that arrive while it is off send nothing, also later"
+      ? "Off after a restore. Turn it on only if no other server sends the same alerts."
+      : "Payments that arrive while it’s off send nothing"
   const edit = <Link to="/b/$business/alerts/$alert/edit" params={at}><Pencil />Edit</Link>
   return (
     <>
@@ -94,7 +94,7 @@ function Details({ alert: a, all, at }: { alert: Alert; all: All; at: At }) {
             {to.some((r) => r.kind === "sms") && <Fact name="Limit">{a.sms_limit.toLocaleString("en-US")} SMS a day</Fact>}
           </dl>
         </Panel>
-        <p className="px-1 text-[13px] text-muted">If a payment reaches your server more than an hour late, nothing is sent.</p>
+        <p className="px-1 text-[13px] text-muted">Payments over an hour late send nothing.</p>
       </Part>
       <Results at={at} />
       <Panel>
@@ -171,7 +171,7 @@ function Results({ at }: { at: At }) {
       ) : (
         <div role="status" aria-label="Loading payments that fit" className="wait bone h-24 rounded-2xl" />
       )}
-      {!!found.data?.length && <p className="px-1 text-[13px] text-muted">{found.data.length >= 50 && "The newest 50. "}Kept for 30 days. “Sent” means that your provider took it, not that it arrived.</p>}
+      {!!found.data?.length && <p className="px-1 text-[13px] text-muted">{found.data.length >= 50 && "The newest 50. "}Kept for 30 days. “Sent” means your provider accepted it.</p>}
     </Part>
   )
 }

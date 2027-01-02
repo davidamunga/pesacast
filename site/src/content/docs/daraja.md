@@ -33,6 +33,6 @@ To get payments into your software, use [a webhook from your server](/docs/webho
 
 ## Daraja can't confirm everything PesaCast shows
 
-Daraja covers payments on your business account: your paybill or till. Your software can't ask it about a payment to a phone number, and about a payment to your till only if you have set up Daraja for that till. Otherwise, let a person check the M-PESA or till balance.
+Daraja covers only your paybill or till, and only once you have set it up for that till. It can't confirm a payment to a phone number. For those, let a person check the balance.
 
 You can use both side by side, each for its own payments.

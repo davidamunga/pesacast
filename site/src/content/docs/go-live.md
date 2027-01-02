@@ -12,7 +12,7 @@ intro: Go through this list before real orders depend on it.
 - If your program is stopped halfway, the order is credited once when the payment comes again.
 - `sent` and `paid` are not counted as money received.
 - The amount is checked, not only the code.
-- Nothing is released automatically because of a message. A person checks your M-PESA balance or statement first. If it has to be automatic, [use Daraja](/docs/daraja).
+- A person checks your M-PESA balance before anything is released. If it has to be automatic, [use Daraja](/docs/daraja).
 - The secret and the key are not in your code, your logs or a web page.
 - You [catch up with the API](/docs/api#catch-up-on-what-you-missed) after your own server was off.
 
@@ -25,5 +25,5 @@ intro: Go through this list before real orders depend on it.
 ## The server
 
 - You copied a backup and `secret.key` to another computer, and keep the two apart.
-- Someone looks at **Payments** now and then, because it is where a paused webhook shows.
+- Someone looks at **Payments** now and then. A paused webhook shows there.
 - Someone knows how to [update it](/docs/server-care#update-it).

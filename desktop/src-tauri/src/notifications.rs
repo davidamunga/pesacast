@@ -2,34 +2,47 @@ use tauri::AppHandle;
 
 use crate::model::MpesaTransaction;
 
-pub fn show_notification(app: &AppHandle, txn: &MpesaTransaction) {
-    let till = txn.account.as_deref() == Some("till");
-    let title = match txn.direction.as_str() {
-        "received" if till => format!("Till received {} {:.2}", txn.currency, txn.amount),
-        "withdrawn" if till => format!("Withdrawn from till {} {:.2}", txn.currency, txn.amount),
-        "paid" if till => format!("Paid from till {} {:.2}", txn.currency, txn.amount),
-        "deposited" => format!("Cash deposited {} {:.2}", txn.currency, txn.amount),
-        "reversed" => format!("Payment reversed {} {:.2}", txn.currency, txn.amount),
-        "received" => format!("M-PESA received {} {:.2}", txn.currency, txn.amount),
-        "sent" => format!("M-PESA sent {} {:.2}", txn.currency, txn.amount),
-        "paid" => format!("M-PESA paid {} {:.2}", txn.currency, txn.amount),
-        "withdrawn" => format!("M-PESA withdrawn {} {:.2}", txn.currency, txn.amount),
-        "airtime" => format!("Airtime {} {:.2}", txn.currency, txn.amount),
-        "fuliza" => format!("Fuliza repayment {} {:.2}", txn.currency, txn.amount),
-        _ => format!("M-PESA transaction {} {:.2}", txn.currency, txn.amount),
-    };
+/// 1234567.5 as "1,234,567.50".
+fn amount(value: f64) -> String {
+    let text = format!("{value:.2}");
+    let (whole, cents) = text.split_once('.').unwrap_or((&text, "00"));
+    let mut out = String::new();
+    for (i, c) in whole.chars().enumerate() {
+        if i > 0 && (whole.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    format!("{out}.{cents}")
+}
 
-    let body = if let Some(cost) = txn.transaction_cost {
-        format!(
-            "{} • Ref: {} • Bal: {} {:.2} • Cost: {} {:.2}",
-            txn.from, txn.reference, txn.currency, txn.balance, txn.currency, cost
-        )
-    } else {
-        format!(
-            "{} • Ref: {} • Bal: {} {:.2}",
-            txn.from, txn.reference, txn.currency, txn.balance
-        )
+/// The title and text of a notification. Never the balance: customers may see the screen.
+fn words(txn: &MpesaTransaction) -> (String, String) {
+    let till = txn.account.as_deref() == Some("till");
+    let happened = match txn.direction.as_str() {
+        "received" if till => "received on till",
+        "withdrawn" if till => "withdrawn from till",
+        "paid" if till => "paid from till",
+        "received" => "received",
+        "sent" => "sent",
+        "paid" => "paid",
+        "withdrawn" => "withdrawn",
+        "deposited" => "deposited",
+        "reversed" => "reversed",
+        "airtime" => "of airtime bought",
+        "fuliza" => "of Fuliza repaid",
+        "settlement_in" => "settled in",
+        "settlement_out" => "settled to head office",
+        _ => "moved",
     };
+    (
+        format!("{} {} {happened}", txn.currency, amount(txn.amount)),
+        format!("{}, {}", txn.from, txn.reference),
+    )
+}
+
+pub fn show_notification(app: &AppHandle, txn: &MpesaTransaction) {
+    let (title, body) = words(txn);
 
     let identifier = app.config().identifier.clone();
 
@@ -52,4 +65,40 @@ pub fn show_notification(app: &AppHandle, txn: &MpesaTransaction) {
             eprintln!("Failed to show notification: {e}");
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn txn(direction: &str, account: Option<&str>) -> MpesaTransaction {
+        let mut value = serde_json::json!({
+            "type": "mpesa_txn", "direction": direction, "amount": 1200.0, "currency": "KES",
+            "from": "GRACE ACHIENG", "ref": "TLT8K2M4QA", "time": "2026-12-29T14:30:00+03:00",
+            "balance": 98765.0
+        });
+        if let Some(account) = account {
+            value["account"] = account.into();
+        }
+        serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn says_what_came_in_without_the_balance() {
+        let (title, body) = words(&txn("received", None));
+        assert_eq!(title, "KES 1,200.00 received");
+        assert_eq!(body, "GRACE ACHIENG, TLT8K2M4QA");
+        assert_eq!(
+            words(&txn("received", Some("till"))).0,
+            "KES 1,200.00 received on till"
+        );
+    }
+
+    #[test]
+    fn groups_thousands() {
+        assert_eq!(amount(5.0), "5.00");
+        assert_eq!(amount(999.5), "999.50");
+        assert_eq!(amount(1000.0), "1,000.00");
+        assert_eq!(amount(1234567.5), "1,234,567.50");
+    }
 }

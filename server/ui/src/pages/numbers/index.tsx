@@ -56,8 +56,8 @@ export function Numbers({ business: { id: business, manage } }: { business: Busi
       ) : (
         <div role="status" aria-label="Loading numbers" className="wait bone h-36 rounded-2xl" />
       )}
-      {all.data?.some((n) => n.phone_state) && <p className="px-1 text-[13px] text-muted">Each phone makes contact every 15 minutes, also when no payment arrives. After 45 minutes without contact, it shows as offline.</p>}
-      <p className="px-1 text-[13px] text-muted">Each phone covers one number, because M-PESA messages don’t say which number was paid. Till and M-PESA payments on one phone are shown apart. Two tills on one phone are shown as one.</p>
+      {all.data?.some((n) => n.phone_state) && <p className="px-1 text-[13px] text-muted">A phone shows as offline after 45 minutes without contact.</p>}
+      <p className="px-1 text-[13px] text-muted">Use one phone per number. Two tills on one phone show as one.</p>
     </main>
   )
 }

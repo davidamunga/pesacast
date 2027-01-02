@@ -42,12 +42,11 @@ export function BluetoothSection({
               ) : (
                 <Bluetooth className="size-4 opacity-70" />
               )}
-              Bluetooth LE
+              Bluetooth
             </CardTitle>
             <CardDescription>
-              Open PesaCast on Android, go to Settings{" "}
-              <span className="mx-0.5">→</span> Transport, choose{" "}
-              <strong>BLE</strong>. Then scan here to find your phone.
+              On the phone, open Destinations, then A computer, and tap Use
+              Bluetooth. Then press Find my phone.
             </CardDescription>
             <CardAction>
               <StatusBadge status={bleStatus} label={bleStatus} />
@@ -60,7 +59,7 @@ export function BluetoothSection({
               </Button>
             ) : (
               <Button variant="default" onClick={scanBle} disabled={isScanning}>
-                {isScanning ? "Scanning…" : "Scan for Devices"}
+                {isScanning ? "Looking…" : "Find my phone"}
               </Button>
             )}
 
@@ -73,7 +72,7 @@ export function BluetoothSection({
                   >
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate text-sm font-medium">
-                        {d.name || "Unknown Device"}
+                        {d.name || "Unknown device"}
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">
                         {d.address}
@@ -96,8 +95,8 @@ export function BluetoothSection({
             )}
 
             <p className="text-xs text-muted-foreground">
-              BLE works within ~10m without a shared network. Android must have
-              BLE peripheral mode enabled.
+              Works up to about 10 metres. Some phones can’t connect this way,
+              so use Wi-Fi then.
             </p>
           </CardPanel>
         </Card>

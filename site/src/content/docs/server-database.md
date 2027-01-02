@@ -2,7 +2,7 @@
 title: Your own Postgres
 search: PesaCast server with your own Postgres
 description: Keep the payments of a PesaCast server in your own Postgres in place of SQLite, and move from one to the other without losing any.
-intro: You don't need this. PesaCast keeps payments in a file of its own, and backs it up. Use Postgres only if you already run one and want them there.
+intro: Only if you already run Postgres and want your payments there. Otherwise you don't need this.
 ---
 
 ## Set it up with Postgres

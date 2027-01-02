@@ -18,7 +18,7 @@ const activity = infiniteQueryOptions({
 /** What was done, in words. A new action has none until it is added here, and then this does not compile. */
 const words: Record<Entry["action"], (e: Entry) => string> = {
   "server.set_up": () => "Set up PesaCast",
-  "server.restored": () => "Put a backup back",
+  "server.restored": () => "Restored a backup",
   "server.address_changed": (e) => `Changed the address to ${e.detail}`,
   "server.updates_on": () => "Turned on the check for updates",
   "server.updates_off": () => "Turned off the check for updates",

@@ -35,7 +35,7 @@ function Details({ person, email: e }: { person: Person; email: EmailSettings })
         )}
       </div>
       <Heading title="Email" />
-      {e.paused && <Warn>Email is paused since a backup was put back, so that a copy of your server sends nothing. Send a test to start it again.</Warn>}
+      {e.paused && <Warn>Paused after a restore. Send a test to start it again.</Warn>}
       {e.problem && <Warn>The last test failed. {whyNoEmail(e).message}</Warn>}
       <Part title="What uses it">
         <Lines>
@@ -112,8 +112,8 @@ function Edit({ person, now, free }: { person: Person; now?: EmailSettings; free
   const open = v.security === "none"
   return (
     <>
-      <Heading title={now ? "Change email" : "Set up email"} text={now ? "The old details stay on until the new ones pass a test." : "Works with any provider that gives you SMTP details. Look for “SMTP” in its help pages."} />
-      {tries > 0 && <NotSaved key={tries} kept={!!now} />}
+      <Heading title={now ? "Change email" : "Set up email"} text={now ? "Saved only if the test works." : "Search your provider’s help for “SMTP”."} />
+      {tries > 0 && <NotSaved key={tries} />}
       <Panel>
         <div className="p-5">
           <Form

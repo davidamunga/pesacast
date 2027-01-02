@@ -39,7 +39,7 @@ function App() {
               PesaCast
             </h1>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
-              M-PESA Notifications on PC
+              M-PESA payments on your computer
             </p>
           </div>
         </div>
@@ -48,11 +48,11 @@ function App() {
           <PersistenceSettings />
           <StatusBadge
             status={ble.bleStatus}
-            label={ble.bleStatus === "connected" ? "BLE" : "BLE off"}
+            label={ble.bleStatus === "connected" ? "Bluetooth" : "Bluetooth off"}
           />
           <StatusBadge
             status={wifi.wifiStatus}
-            label={wifi.wifiStatus === "connected" ? "WiFi" : "WiFi off"}
+            label={wifi.wifiStatus === "connected" ? "Wi-Fi" : "Wi-Fi off"}
           />
           <Button
             variant="ghost"
@@ -71,7 +71,7 @@ function App() {
       >
         <TabsList className="w-full">
           <TabsTab value="feed" className="flex-1">
-            Transactions
+            Payments
             {transactions.length > 0 && (
               <Badge className="ml-1.5" size="sm">
                 {transactions.length}

@@ -85,7 +85,7 @@ Use the `code`. The message can change.
 | `400` | A parameter is wrong or misspelled. |
 | `401` | The key is missing, wrong or removed. |
 | `404` | There is no such payment, or the key may not see it. |
-| `409` | `after_too_high`: the server was put back to an older backup. Start again from `0`. |
+| `409` | `after_too_high`: an older backup was restored. Start again from `0`. |
 | `429` | Too many requests. `Retry-After` says how many seconds to wait. |
 | `503` | The server can't answer now. Try again later. |
 

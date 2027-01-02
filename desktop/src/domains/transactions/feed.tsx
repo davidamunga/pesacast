@@ -41,19 +41,19 @@ const TransactionRow = memo(function TransactionRow({ txn }: { txn: MpesaTransac
           </Badge>
         </div>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span>Ref: {txn.ref}</span>
+          <span>Code: {txn.ref}</span>
           <span>·</span>
           <span>{formatTime(txn.time)}</span>
         </div>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span>
-            Bal: {formatAmount(txn.currency, txn.balance)}
+            Balance: {formatAmount(txn.currency, txn.balance)}
           </span>
           {txn.transaction_cost != null && (
             <>
               <span>·</span>
               <span>
-                Cost:{" "}
+                Fee:{" "}
                 {formatAmount(txn.currency, txn.transaction_cost)}
               </span>
             </>
@@ -99,9 +99,9 @@ export function TransactionFeed({ transactions }: TransactionFeedProps) {
           <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
             <Inbox className="size-6" />
           </div>
-          <EmptyTitle>No transactions yet</EmptyTitle>
+          <EmptyTitle>No payments yet</EmptyTitle>
           <EmptyDescription>
-            Connect your Android device and send a test transaction
+            Connect your phone and send a test.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -115,7 +115,7 @@ export function TransactionFeed({ transactions }: TransactionFeedProps) {
           <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="h-8 pl-8 text-xs"
-            placeholder="Search by name, ref, or amount…"
+            placeholder="Search by name, code or amount"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -133,10 +133,7 @@ export function TransactionFeed({ transactions }: TransactionFeedProps) {
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center gap-1 px-4 py-8 text-center">
             <span className="text-sm font-medium text-muted-foreground">
-              No results for "{query}"
-            </span>
-            <span className="text-xs text-muted-foreground">
-              Try a different name, ref, or amount
+              No payments match “{query}”
             </span>
           </div>
         ) : (

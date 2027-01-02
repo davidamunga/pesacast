@@ -37,7 +37,7 @@ export function PersistenceSettings({
     const selected = await open({
       directory: true,
       multiple: false,
-      title: "Choose folder to save transactions database",
+      title: "Choose where to save payments",
     });
     if (selected && typeof selected === "string") {
       setDbPath(`${selected}/pesacast.db`);
@@ -51,7 +51,7 @@ export function PersistenceSettings({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Persistence settings"
+            aria-label="Saving payments"
           >
             <Database className="size-4" />
           </Button>
@@ -64,7 +64,7 @@ export function PersistenceSettings({
               htmlFor="persist-enabled"
               className="cursor-pointer text-sm font-medium leading-none"
             >
-              Enable local persistence
+              Save payments on this computer
             </label>
             <input
               id="persist-enabled"
@@ -80,7 +80,7 @@ export function PersistenceSettings({
           {enabled && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="db-path" className="text-xs">
-                Database file path
+                Folder
               </Label>
               <div className="flex gap-1.5">
                 <input
@@ -103,8 +103,7 @@ export function PersistenceSettings({
               </div>
               {!dbPath && (
                 <p className="text-[11px] text-muted-foreground">
-                  No folder selected — transactions will not be saved until you
-                  choose one.
+                  Choose a folder to start saving.
                 </p>
               )}
               {dbPath && (
@@ -117,8 +116,7 @@ export function PersistenceSettings({
 
           {!enabled && (
             <p className="text-xs text-muted-foreground">
-              When disabled, transactions are only kept in memory and lost when
-              the app closes.
+              Off: payments are lost when you close the app.
             </p>
           )}
         </div>

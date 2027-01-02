@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
   <key>NSBluetoothAlwaysUsageDescription</key>
-  <string>Pesacast uses Bluetooth to receive M-PESA transaction data from paired devices.</string>
+  <string>PesaCast uses Bluetooth to get payments from your phone.</string>
   <key>NSLocalNetworkUsageDescription</key>
-  <string>Pesacast looks for your phone on the local network to connect over WiFi.</string>
+  <string>PesaCast looks for your phone on your Wi-Fi.</string>
   <key>NSBonjourServices</key>
   <array>
     <string>_pesacast._tcp</string>

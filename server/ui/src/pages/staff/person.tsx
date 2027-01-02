@@ -214,7 +214,7 @@ export function ResetSecond() {
         const name = firstName(p.name)
         return (
           <>
-            <Heading title={`Reset how ${name} signs in?`} text={`This removes ${name}’s passkeys, authenticator app and recovery codes. ${name} signs in with a password, then sets them up again.`} />
+            <Heading title={`Reset how ${name} signs in?`} text={`Removes ${name}’s passkeys, app and recovery codes. ${name} signs in with a password only.`} />
             <Warn>Check that it’s really {name} asking. Call them, or ask in person.</Warn>
             <Panel>
               <div className="p-5">

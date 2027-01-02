@@ -573,7 +573,7 @@ func (a *admin) canEmailInvites(r *http.Request, to, address string) (message.SM
 	case err != nil:
 		return s, err
 	case p.Paused != "":
-		return s, invalid("email", "Email is paused since a backup was put back. Send a test in Settings first, or leave this empty.")
+		return s, invalid("email", "Email is paused after a restore. Send a test in Settings first, or leave this empty.")
 	case address == "":
 		return s, invalid("email", "This server does not know its own address, which the email needs. Add it in Settings first, or leave this empty.")
 	case !looksLikeEmail(to):

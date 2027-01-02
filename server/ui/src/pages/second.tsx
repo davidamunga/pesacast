@@ -229,7 +229,7 @@ export function SetUpTwoStep() {
     <Page
       up={on ? twoStep : account}
       title={on ? "Move to another app" : "Turn on two-step sign-in"}
-      text={on ? "Your old app and recovery codes stop working once the new app is set up." : "You’ll enter a code from your phone each time you sign in. A stolen password is then not enough. Devices that used only your password are signed out."}
+      text={on ? "Your old app and recovery codes stop working once the new app is set up." : "Sign in with your password and a code from your phone. Devices that used only your password are signed out."}
     >
       <Inset>
         <Form fields={[yours]} button="Continue" cancel={cancel} send={async (form) => setStart(await ask("post", "/api/account/two-step", form))} />
@@ -281,7 +281,7 @@ function Codes({ codes, title }: { codes: string[]; title: string }) {
         </div>
         <CheckRow label="I saved these somewhere safe" checked={saved} onChange={setSaved} />
       </Inset>
-      <Warn>These are shown only now. Keep them away from the phone with the app.</Warn>
+      <Warn>Shown only once. Keep them away from the phone with the app.</Warn>
       <div className="flex *:w-auto *:min-w-24">
         <Button disabled={!saved} onClick={() => void done("Two-step sign-in is on, and you saved your recovery codes.")}>
           Done
@@ -335,7 +335,7 @@ export function AddPasskey() {
           }}
         />
       </Inset>
-      <p className="px-1 text-[13px] text-muted">Your browser then asks where to keep it. A passkey works only at {at}. Devices that used only your password are signed out.</p>
+      <p className="px-1 text-[13px] text-muted">Works only at {at}. Devices that used only your password are signed out.</p>
     </Page>
   )
 }
@@ -370,7 +370,7 @@ export function MustSetUp() {
   const you = useQuery(session)
   const works = passkeysWork(you.data?.passkeys_at)
   return (
-    <Card title="One more thing" text="Owners and managers here need more than a password to sign in.">
+    <Card title="One more thing" text="Owners and managers need a code or passkey.">
       {works && (
         <div className="grid gap-1.5">
           <ButtonLink look="main">

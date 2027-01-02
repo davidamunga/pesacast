@@ -26,7 +26,7 @@ export function whyNoEmail({ problem, status = 0 }: Why): Said {
     case "refused":
       return status >= 500 ? { field: "from", message: `Your provider refused the message${code(status)}. It may not let this account send from this address.` } : { message: `Your provider can’t take the message now${code(status)}. Try again in a few minutes.` }
     case "no_receipt":
-      return { message: "The connection broke before your provider said that it has the message. See if it arrived, then try again." }
+      return { message: "The connection dropped. Check if it arrived before you try again." }
   }
   return { message: "The email could not be sent. Try again." }
 }
@@ -65,7 +65,7 @@ export function whyNoSMS({ problem, status = 0 }: Why, s: Pick<SMSSettings, "sig
 
 /** What needs a look, in a few words. */
 export function trouble(p: Pick<EmailSettings, "paused" | "problem">) {
-  if (p.paused) return "Paused since a backup was put back"
+  if (p.paused) return "Paused after a restore"
   if (p.problem) return "The last test failed"
 }
 
