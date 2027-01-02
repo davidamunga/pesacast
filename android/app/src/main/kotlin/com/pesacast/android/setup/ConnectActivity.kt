@@ -109,7 +109,6 @@ class ConnectActivity : AppCompatActivity() {
         binding.title.setText(if (again) R.string.connect_again_title else R.string.connect_title)
         binding.hostLabel.setText(if (again) R.string.connect_again_host else R.string.connect_host)
         binding.body.setText(if (again) R.string.connect_again_body else R.string.connect_body)
-        binding.others.isVisible = !again
         val warning = getString(if (again) R.string.connect_again_warning else R.string.connect_warning)
         val unusual = if (model.link?.isPunycode == true) "\n\n" + getString(R.string.provision_punycode) else ""
         showWarning(warning + unusual)
@@ -125,7 +124,6 @@ class ConnectActivity : AppCompatActivity() {
         binding.title.setText(title)
         binding.hostLabel.setText(R.string.connect_ended_host)
         binding.body.text = if (body == R.string.connect_full_body) getString(body, Servers.MAX) else getString(body)
-        binding.others.isVisible = false
         showWarning(null)
         binding.btnFirst.setText(R.string.connect_close)
         binding.btnFirst.setOnClickListener { finish() }
@@ -136,7 +134,6 @@ class ConnectActivity : AppCompatActivity() {
         binding.acceptedText.text = getString(R.string.connect_accepted, host)
         binding.title.setText(R.string.connect_done_title)
         binding.body.setText(R.string.connect_done_body)
-        binding.others.isVisible = false
         sms.startService()
         showWarning(if (sms.granted) null else getString(R.string.connect_sms_off))
         val payments = Intent(this, MainActivity::class.java)
