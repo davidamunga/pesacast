@@ -38,6 +38,6 @@ PesaCast adds no encryption of its own to Bluetooth, so use Wi-Fi if others are 
 ## Get the payments out
 
 - **Export to Excel** saves the list as a file.
-- **Send to your software** posts payments to a web address. It doesn't sign them, so it is better to send [from the phone](/docs/from-the-phone) or [a server](/docs/server).
+- **Webhook** posts payments to a web address. It doesn't sign them, so it is better to send [from the phone](/docs/from-the-phone) or [a server](/docs/server).
 
 The desktop app works with one phone at a time. For more, use a server.
