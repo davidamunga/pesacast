@@ -103,16 +103,17 @@ export function WebhookPush({
         render={
           <Button variant="outline" size="sm" className="gap-1.5">
             <Globe className="size-3.5" />
-            <span>
-              Send<span className="max-sm:sr-only"> to your software</span>
-            </span>
+            Webhook
           </Button>
         }
       />
       <PopoverPopup side="bottom" align="end" className="w-72">
         <div className="flex flex-col gap-3">
           <div>
-            <PopoverTitle>Send to your software</PopoverTitle>
+            <PopoverTitle>Webhook</PopoverTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Sends payment details to your software. No money moves.
+            </p>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -157,7 +158,7 @@ export function WebhookPush({
               htmlFor="auto-push"
               className="cursor-pointer text-xs font-medium leading-none"
             >
-              Send new payments automatically
+              Send new ones automatically
             </label>
           </div>
 
@@ -237,7 +238,7 @@ export function WebhookPush({
             ) : (
               <>
                 <Send className="size-3.5" />
-                Send {targetTransactions.length} payment
+                Send details of {targetTransactions.length} payment
                 {targetTransactions.length !== 1 ? "s" : ""}
               </>
             )}
