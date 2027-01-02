@@ -91,7 +91,7 @@ test("keeps a till and M-PESA apart", async ({ page, server }) => {
   await expect(rows).toHaveCount(2)
   await rows.filter({ hasText: "Settled to head office" }).click()
   await title(page, "KES 1,200")
-  await expect(page.getByText("Not counted as received. Customers had already paid this money.")).toBeVisible()
+  await expect(page.getByText("Not counted: customers already paid this.")).toBeVisible()
   await expect(page.getByRole("definition").filter({ hasText: "Till" })).toBeVisible()
   await look(page, "payment-settlement")
   await page.goBack()

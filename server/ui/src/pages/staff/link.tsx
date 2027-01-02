@@ -20,7 +20,7 @@ export function Emailed({ to, email, link, gives }: { to: string; email: string;
       <Heading title={`${firstName(to)}’s invite`} text={`${gives}. It works once, until ${inSentence(until(link.ends_at))}.`} />
       <Part title="If it doesn’t arrive">
         <Once values={[["Link", link.address + link.path]]} />
-        <p className="px-1 text-[13px] text-muted">Ask {firstName(to)} to check spam first. You can also send this link yourself. It’s shown only now.</p>
+        <p className="px-1 text-[13px] text-muted">Ask {firstName(to)} to check spam first. You can also send this link yourself. It’s shown only once.</p>
       </Part>
       <div className="flex *:w-auto *:min-w-24">
         <ButtonLink look="main"><Link to="/settings/staff">Done</Link></ButtonLink>
@@ -50,7 +50,7 @@ export function PassOn({ to, link, gives }: { to: string; link: MadeLink; gives:
           <Fact name="Gives">{gives}</Fact>
         </dl>
       </Panel>
-      <Warn>This link is shown only now. It works once, for whoever uses it first.</Warn>
+      <Warn>Shown only once. Works for the first person who opens it.</Warn>
       <p role="alert" className="px-1 text-sm text-bad empty:hidden">{problem}</p>
       <div className="flex flex-wrap gap-2.5 *:w-auto *:min-w-24">
         {/* Phones have it, and some computers. */}

@@ -69,7 +69,7 @@ function ChangeHowLong({ now }: { now: Settings["sign_ins"] }) {
       <Up>
         <Link to="/settings/staff">Staff</Link>
       </Up>
-      <Heading title="How long sign-ins last" text="After this, people sign in again. It counts at once, so some may be signed out now, and so may you." />
+      <Heading title="How long sign-ins last" text="Applies now, so some people may be signed out, including you." />
       <Panel>
         <div className="p-5">
           <Form

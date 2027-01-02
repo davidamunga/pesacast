@@ -13,7 +13,7 @@ export function SilentPhones({ business, numbers, opens }: { business: string; n
   if (all.length > 2)
     return (
       <Panel label="Phones">
-        <Line wide warn icon={<Warning />} title={`${all.length} phones don’t send payments now`} text="Some payments may be missing here. Check the tills or M-PESA itself.">
+        <Line wide warn icon={<Warning />} title={`${all.length} phones don’t send payments now`} text="Some payments may be missing. Check the tills or M-PESA.">
           {opens && (
             <ButtonLink look="main" size="small">
               <Link to="/b/$business/numbers" params={{ business }}>See which</Link>
@@ -29,7 +29,7 @@ export function SilentPhones({ business, numbers, opens }: { business: string; n
         warn
         icon={<Warning />}
         title={n.phone_state?.offline ? `${n.name}’s phone is offline` : `${n.name}’s phone can’t read M-PESA messages`}
-        text={`${n.phone_state?.offline ? `Its payments since ${since(n.phone_state.heard_at)} may be missing here.` : "Its new payments don’t show here."} Check the till or M-PESA itself.`}
+        text={`${n.phone_state?.offline ? `Payments since ${since(n.phone_state.heard_at)} may be missing.` : "Its new payments don’t show here."} Check the till or M-PESA.`}
       >
         {opens && (
           <ButtonLink look="main" size="small">

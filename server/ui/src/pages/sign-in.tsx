@@ -29,7 +29,7 @@ export function SignIn() {
   if (next?.need === "code") return <Code typed={next.typed} shared={shared} back={back} />
   if (next)
     return (
-      <Card title="Now use your passkey" text="Owners and managers here need more than a password to sign in.">
+      <Card title="Now use your passkey" text="Owners and managers need a code or passkey.">
         {passkeys ? (
           <Act act={withPasskey}>
             <KeyIcon />

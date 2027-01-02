@@ -82,7 +82,7 @@ test("sets the address that phones use", async ({ page, server }) => {
   await expect(page.getByText("https://pay.example.co.ke", { exact: true })).toBeVisible()
 
   await page.getByRole("link", { name: "Change address" }).click()
-  await expect(page.getByText("Connected phones keep using the old address.")).toBeVisible()
+  await expect(page.getByText("Keep the old address working")).toBeVisible()
   await look(page, "settings-address")
 
   await page.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Numbers" }).click()

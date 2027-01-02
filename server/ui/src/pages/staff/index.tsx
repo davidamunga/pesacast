@@ -41,7 +41,7 @@ export function Staff({ person, all }: { person: Person; all: Business[] }) {
               </li>
             ))}
           </Lines>
-          <p className="px-1 text-[13px] text-muted">Someone you removed knows their secret details. This stays here until each phone is connected again.</p>
+          <p className="px-1 text-[13px] text-muted">Someone you removed still knows these phones’ secrets. Connect each phone again.</p>
         </Part>
       )}
       <Heading beside title="Staff" text="Who can sign in, and what they see.">

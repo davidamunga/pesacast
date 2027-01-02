@@ -30,7 +30,7 @@ export function AddKey({ business: { id: business } }: { business: Business }) {
       <Back business={business} />
       {token ? (
         <>
-          <Heading title="Copy your key" text="It is shown only now." />
+          <Heading title="Copy your key" text="Shown only once." />
           <Once values={[["API key", token]]} />
           <Warn>Keep it on your server, never in a web page or an app. Anyone who has it can read these payments.</Warn>
           <Part title="Try it">

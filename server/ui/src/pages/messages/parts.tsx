@@ -76,12 +76,12 @@ export function More({ title, text, open, toggle, children }: { title: string; t
 }
 
 /** On top after a test that failed. The field that is most likely wrong says the rest. */
-export function NotSaved({ kept }: { kept: boolean }) {
+export function NotSaved() {
   // It is above what was pressed.
   useEffect(() => void window.scrollTo({ top: 0 }), [])
   return (
     <Warn>
-      <strong className="font-semibold">The test failed, so nothing was saved.</strong> {kept ? "What you had before stays on. " : ""}Everything you filled in is still here.
+      <strong className="font-semibold">The test failed.</strong> Nothing was saved.
     </Warn>
   )
 }

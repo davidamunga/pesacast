@@ -85,7 +85,7 @@ export function Connect({ business, name, to: first }: { business: string; name:
           )}
         </div>
       </Panel>
-      {byHand ? <Private /> : <p className="px-1 text-[13px] text-muted">Don’t send a picture of this code to anyone. Whoever uses it first is connected as {name}.</p>}
+      {byHand ? <Private /> : <p className="px-1 text-[13px] text-muted">Keep this code private. The first phone to use it connects as {name}.</p>}
       <WaitingForPhone />
     </>
   )
@@ -149,7 +149,7 @@ const Steps = ({ of }: { of: ReactNode[] }) => (
   </ol>
 )
 
-const Private = () => <p className="px-1 text-[13px] text-muted">These are shown only now. Keep them private: anyone who has them can make false payments show up here.</p>
+const Private = () => <p className="px-1 text-[13px] text-muted">Shown only once. Anyone who has them can add false payments.</p>
 
 const WaitingForPhone = () => (
   <Panel>

@@ -311,7 +311,7 @@ function Editor({ you, business, all, now, start }: { you: Person; business: Bus
               <div className="border-t border-line px-4 py-2.5">
                 {adding ? (
                   <>
-                    <p className="pt-1 pb-2 text-[13px] text-muted">Only payments that fit everything above count. Add:</p>
+                    <p className="pt-1 pb-2 text-[13px] text-muted">Add a condition:</p>
                     <div className="flex flex-wrap gap-2 pb-1.5">
                       {extras.filter(([k]) => !has(k)).map(([k, name]) => (
                         <Chip key={k} onPress={() => (setAdding(false), set({ has: [...v.has, k] }))}>{name}</Chip>
@@ -338,7 +338,6 @@ function Editor({ you, business, all, now, start }: { you: Person; business: Bus
               remove={() => set({ actions: v.actions.filter((b) => b !== a) })}
             />
           ))}
-          <p className="px-1 text-[13px] text-muted">If a payment reaches your server more than an hour late, nothing is sent.</p>
           {v.actions.length < 5 && (
             <div className="flex">
               <Button type="button" look="raised" size="small" onClick={() => set({ actions: [...v.actions, another(all, v.direction, v.actions, you)] })}>
@@ -448,7 +447,7 @@ function OneMessage({ draft: a, index, alone, all, business, direction, name, ex
               // Not of type email: the server says what is wrong, also with a space at the end.
               <TextField {...text} key="email" name={`address-${a.key}`} label="Email address" inputMode="email" autoCapitalize="none" spellCheck={false} placeholder="jane@example.com" value={a.address} problem={see("address")} onEdit={(address) => change({ address })} />
             )}
-            <p className="text-[13px] text-muted">They will get names and amounts of your payments, which your {kindName[a.kind]} provider sees too. We ask for your password when you save.</p>
+            <p className="text-[13px] text-muted">They and your {kindName[a.kind]} provider will see names and amounts.</p>
           </div>
         )}
         <div className="grid gap-1 rounded-xl bg-fill p-3.5">
@@ -522,10 +521,10 @@ function WouldHave({ fits, found, error, sms, limit }: { fits: boolean; found?: 
           <p className="text-lg leading-snug font-semibold tracking-[-0.01em]">
             {!fits ? "Fix what is marked in red to see what this alert finds" : found ? (found.matches ? `${count(found.matches, "payment")} in the last ${found.days} days` : `No payment in the last ${found.days} days`) : error ? "This can’t be shown now" : "Looking at your payments…"}
           </p>
-          {found && <p className="text-muted">{!found.matches ? "The alert can still be right. Check what it looks for." : went && `This alert would have sent ${went}.`}</p>}
+          {found && <p className="text-muted">{!found.matches ? "Check the conditions." : went && `This alert would have sent ${went}.`}</p>}
           {!fits ? null : !found && error && <p className="text-muted">{error instanceof Refusal ? error.message : "You can still save."}</p>}
-          {found && found.matches > 0 && sms && limit && (found.over ? <p className="text-warn">{many(found.over)} of these SMS would not have gone out, because of the limit of {many(limit)} a day.</p> : <p className="text-muted">Busiest day: {many(found.busiest)} SMS. Its limit is {many(limit)} a day.</p>)}
-          {found?.partly && <p className="text-muted">You have so many payments that only the newest were looked at.</p>}
+          {found && found.matches > 0 && sms && limit && (found.over ? <p className="text-warn">{many(found.over)} would be over the limit of {many(limit)} a day.</p> : <p className="text-muted">Busiest day: {many(found.busiest)} SMS. Its limit is {many(limit)} a day.</p>)}
+          {found?.partly && <p className="text-muted">Checked the newest payments only.</p>}
         </div>
         {!!found?.matches && <button type="button" aria-expanded={see} onClick={() => setSee(!see)} className={`${plainText} mt-0.5 -mb-2.5`}>{see ? "Hide them" : "Show them"}</button>}
       </div>
@@ -556,7 +555,7 @@ function Confirm({ title, button, what, fresh, back, send }: { title: string; bu
         <Back />
         <span className="truncate">{title}</span>
       </button>
-      <Heading title={several ? `Send payment details to ${fresh.length} new people?` : "Send payment details to someone new?"} text="They will get a message for every payment that fits this alert, with the name and amount." />
+      <Heading title={several ? `Send payment details to ${fresh.length} new people?` : "Send payment details to someone new?"} text="They’ll see the name and amount of each payment." />
       <Panel>
         <dl>
           {fresh.map((a) => (

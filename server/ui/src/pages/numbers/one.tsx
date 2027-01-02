@@ -88,7 +88,7 @@ export function OneNumber({ person, business: { id: business } }: { person: Pers
                 {n.heard_at && !n.phone_state && <Fact name="Phone’s last contact"><span className="inline-block first-letter:uppercase">{lastContact(n.heard_at)}</span></Fact>}
               </dl>
             </Panel>
-            {n.heard_at && !n.phone_state && <p className="px-1 text-[13px] text-muted">This phone makes contact only when a payment arrives, so a quiet number isn’t always a problem. To see here if it’s working, update PesaCast on it, then send a test from it.</p>}
+            {n.heard_at && !n.phone_state && <p className="px-1 text-[13px] text-muted">Update PesaCast on this phone to see if it’s working.</p>}
           </Part>
           {n.phone_state && <PhoneFacts phone={n.phone_state} />}
           {mayChange && <Part title="Manage">

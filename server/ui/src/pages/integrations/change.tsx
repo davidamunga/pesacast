@@ -25,7 +25,7 @@ function Secret({ at, secret, replaced }: { at: { business: string; webhook: str
   const go = useNavigate()
   return (
     <>
-      <Heading title="Copy the signing secret" text="It is shown only now." />
+      <Heading title="Copy the signing secret" text="Shown only once." />
       <Once values={[["Signing secret", secret]]} />
       <p className="px-1 text-muted">
         Put it in your software, which checks with it that payments really come from here.{" "}

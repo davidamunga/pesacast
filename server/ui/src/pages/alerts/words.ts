@@ -54,7 +54,7 @@ export function sentence(o: Only, to: Pick<Recipient, "kind" | "name">[], number
 /** How it is doing, in a few words for the list. */
 export function note(a: Alert, to: Recipient[]): { text: string; bad?: boolean } {
   if (a.paused && a.actions.length === 0) return { text: "Off. Nobody is left to send to", bad: true }
-  if (a.paused === "restored") return { text: "Off since a backup was put back", bad: true }
+  if (a.paused === "restored") return { text: "Off after a restore", bad: true }
   if (a.paused) return { text: "Off" }
   const { last } = a
   if (last?.problem === "alert_limit" && dayName(last.at) === "Today") return { text: `Stopped until midnight. Its limit of ${many(a.sms_limit)} SMS a day is used up.`, bad: true }
@@ -87,17 +87,17 @@ export function why(kind: Kind, problem: Problem): string {
     case "not_allowed":
       return `Your ${of} provider is on a private network, which this server does not allow.`
     case "no_receipt":
-      return `Your provider did not answer. It is not sent again, so that ${kind === "sms" ? "you do not pay twice" : "nobody gets it twice"}.`
+      return `Your provider didn’t answer. Not sent again, to avoid ${kind === "sms" ? "paying" : "sending it"} twice.`
     case "late":
       return "The payment reached your server more than an hour late."
     case "alert_limit":
-      return "This alert had sent as many SMS as it may in a day."
+      return "This alert reached its daily limit."
     case "limit":
-      return kind === "sms" ? "Your server had sent as many SMS as it may in a day." : "Your server had sent as many emails as it may in a day."
+      return kind === "sms" ? "Your server reached its daily limit of SMS." : "Your server reached its daily limit of emails."
     case "not_set_up":
       return `${kind === "sms" ? "SMS" : "Email"} is not set up.`
     case "paused":
-      return `${kind === "sms" ? "SMS" : "Email"} waits for a test, since a backup was put back.`
+      return `${kind === "sms" ? "SMS" : "Email"} is paused after a restore. Send a test.`
     case "changed":
       return "The alert was changed or turned off before it went out."
   }
@@ -109,7 +109,7 @@ export function trouble(all: Alerts, kind: Kind): { title: string; text: string 
   const channel = all[kind]
   const name = kind === "sms" ? "SMS" : "Email"
   if (!channel.daily_limit) return { title: `${name} is not set up.`, text: `Alerts can’t send ${kind === "sms" ? "SMS" : "email"} until it is.` }
-  if (!channel.ready) return { title: `${name} is paused since a backup was put back.`, text: "Send a test to start it again." }
+  if (!channel.ready) return { title: `${name} is paused after a restore.`, text: "Send a test to start it again." }
   const [last] = all.alerts.flatMap((a) => (a.last?.kind === kind ? [a.last] : [])).sort((a, b) => b.at.localeCompare(a.at))
   if (last?.state !== "failed" || !provider.includes(last.problem)) return
   return { title: "The last message did not go out.", text: why(kind, last.problem) }

@@ -34,9 +34,9 @@ function Details({ all, sms: s }: { all: Messages; sms: SMSSettings }) {
     <>
       <Said />
       <Heading title="SMS" />
-      {s.paused && <Warn>SMS is paused since a backup was put back, so that a copy of your server sends nothing. Send a test to start it again.</Warn>}
+      {s.paused && <Warn>Paused after a restore. Send a test to start it again.</Warn>}
       {s.problem && <Warn>The last test failed. {whyNoSMS(s, s).message}</Warn>}
-      {near && <Warn>{near}. {s.sent_today >= s.daily_limit ? "No more SMS go out until midnight, unless you raise the limit." : "Raise the limit if you need more."}</Warn>}
+      {near && <Warn>{near}. {s.sent_today >= s.daily_limit ? "SMS stop until midnight. Raise the limit to send more." : "Raise the limit if you need more."}</Warn>}
       <Part title="What uses it">
         <Panel>
           <Line icon={<Bell />} title="Alerts" text="About payments that you choose, for each business" />
@@ -124,8 +124,8 @@ function Edit({ now }: { now?: SMSSettings }) {
   const summary = [v.format === "json" ? "JSON" : "Form", key && (v.key_in === "header" ? `key in the ${v.header || "…"} header` : "key inside the message"), `at most ${v.daily_limit || "…"} messages a day`].filter(Boolean).join(", ")
   return (
     <>
-      <Heading title={now ? "Change SMS" : "Set up SMS"} text={now ? "The old details stay on until the new ones pass a test." : "Works with any provider that takes messages over the web. You need its guide for developers."} />
-      {tries.n > 0 && <NotSaved key={tries.n} kept={!!now} />}
+      <Heading title={now ? "Change SMS" : "Set up SMS"} text={now ? "Saved only if the test works." : "You need your provider’s guide for developers."} />
+      {tries.n > 0 && <NotSaved key={tries.n} />}
       {tries.request && <Request key={`request ${tries.n}`} text={tries.request} />}
       <Panel>
         <div className="p-5">
@@ -197,7 +197,7 @@ function Edit({ now }: { now?: SMSSettings }) {
                     )}
                     <Rule />
                     <PickField label="How it writes numbers" value={v.numbers} onPick={(numbers) => change({ numbers: numbers as typeof v.numbers })} items={[{ value: "plain", label: "254712345678" }, { value: "plus", label: "+254712345678" }, { value: "local", label: "0712345678" }]} />
-                    <TextField {...field("daily_limit")} required={false} label="Most messages in a day" inputMode="numeric" hint="So that a mistake can’t use up your credit." missing="" />
+                    <TextField {...field("daily_limit")} required={false} label="Most messages in a day" inputMode="numeric" hint="Protects your credit." missing="" />
                   </More>
                   <Rule />
                   <TextField {...field("to")} {...testTo} />
@@ -282,7 +282,7 @@ export function SMSLimit() {
       {({ sms }) =>
         sms ? (
           <>
-            <Heading title="Daily limit" text="So that a mistake can’t use up your credit." />
+            <Heading title="Daily limit" text="Protects your credit." />
             <Panel>
               <div className="p-5">
                 <Form

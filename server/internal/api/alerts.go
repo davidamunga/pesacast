@@ -32,7 +32,7 @@ var (
 	errNobody         = &refusal{Status: http.StatusConflict, Code: "no_recipient", Message: "This alert has nobody to send to. Change it and choose someone first."}
 	errTooManyHere    = &refusal{Status: http.StatusConflict, Code: "too_many", Message: "There are as many as there can be. Remove one that you no longer need."}
 	errNotSetUp       = &refusal{Status: http.StatusConflict, Code: "not_set_up", Message: "Set this up in Settings first."}
-	errWaitsTest      = &refusal{Status: http.StatusConflict, Code: "not_set_up", Message: "A backup was put back, so nothing is sent until a test works. Send one in Settings."}
+	errWaitsTest      = &refusal{Status: http.StatusConflict, Code: "not_set_up", Message: "Paused after a restore. Send a test in Settings first."}
 	errTooManyActions = invalid("actions", fmt.Sprintf("An alert can send to %d people. Make another alert for the rest.", maxActions))
 	errEmailLimit     = &refusal{Status: http.StatusConflict, Code: "limit", Message: "As many emails as this server allows went out today. Wait until tomorrow."}
 )
